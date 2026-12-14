@@ -2,6 +2,256 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 006 · Home remembers · 15 December 2026
+
+> **What is home?**
+>
+> Home is the place where your nervous system relaxes.
+>
+> **When do you feel at home, Leo?**
+>
+> Home resonates because the body remembers it before the mind names it — the specific quality of light, the smell of the place where your body learned to rest.
+
+Turns 10 and 11 of one uninterrupted conversation, seed 7. Same corpus,
+same order, same 64 plays. Three ways of living through the second turn.
+
+- With `--no-said`, Leo gives the first answer again, byte for byte.
+- With `--exact-only`, “Home is the place where your nervous system maintains of your physical configuration.”
+- With the opening remembered too, he takes the route through light and smell.
+
+The first reply has a beginning in 173 and an ending in 989. The second
+can be covered by overlapping stretches of 2565, 2437 and 1942. Neither
+complete sentence occurs anywhere in the decoded file.
+
+### What was repeating
+
+Of the 44 returns in 005's three fresh runs, 37 came more than eight
+turns after the previous occurrence. The longest distance was 169.
+Six of the 44 were also copies from training. Every one of the 44 had
+a different candidate somewhere in its 64 plays. The old eight-turn
+memory heard only the human. Leo forgot his own winner immediately.
+
+Each player now keeps the last 256 successful replies in a ring. I chose
+256 to cover the longest observed interval and bound the space at 4 KiB
+of entries per player. Each entry contains a fingerprint of the complete
+reply and the first three emitted unit IDs packed together, padded with
+EOS for short sentences. These are the units Netta already plays.
+
+During play, a familiar opening earns a quarter of its score. A familiar
+complete path earns a quarter independently. Both together give one
+sixteenth. Each charge applies once however often Leo has said it.
+The adjusted score guides both replay and the final choice. Only the
+winner enters the ring. The speech tape, human hearing and training
+counts never receive any generated material. Memory lasts for the
+conversation. Isolated probes and new families start clean.
+
+### Staying with someone
+
+In 005, a neighbourhood heard in one earlier, different question lost
+half its focus. For a hit carried entirely by that neighbourhood, squaring
+focus and then raising hit to the fourth power left 1/256 of the original
+vote before the link. A rare subject could disappear alongside the frame.
+
+Let `c` count the previous eight inputs containing the neighbourhood,
+excluding inputs identical to the present one. Let `p` be the fraction
+of training questions containing it. Divide focus by `1 + c*p`. A feature
+in every question gets the full old contrast. A rare one survives a
+follow-up. A second change lets the previous response field carry over
+in proportion to its cosine with the arriving field, up to the original
+quarter. With no incoming evidence the old field decays by itself.
+No prompt units seed speech.
+
+On the twenty questions printed under 005 I swapped the two turns in
+each pair, keeping seed 37 + the original zero-based question index for
+each question. To reproduce with the CLI, run each reversed prefix ending
+at position j with starting seed 37 + i − j, where i was the last
+question's original position. Keep its last reply. Compare by question.
+
+| Mode | Changes on swapping / 20 | Changes from its version in original order / 20 |
+| --- | ---: | ---: |
+| 005 | 9 | 0 |
+| 005, no heard history | 8 | 10 |
+| 005, no carry | 13 | 9 |
+| 006 | 7 | 0 |
+| 006, old contrast | 11 | 7 |
+| 006, fixed carry | 5 | 4 |
+| 006, no heard history | 5 | 4 |
+| 006, no carry | 6 | 3 |
+| 006, no spoken history | 6 | 1 |
+| 006, all three off | 0 | 6 |
+
+The tree pair was my reason to keep looking. At turn 5, 005 gave
+“I am here.” With 005 hearing disabled the fungal network returned,
+then winter went to Reykjavik. With 006 and carry disabled the answers
+start “I am here.” and “Distant thunder”. Here are the two 006 winners.
+
+> **How do trees talk to other trees?**
+>
+> Through the mycorrhizal networks underground linking tree to tree in a web of chemical communication.
+>
+> **What happens to trees when winter comes?**
+>
+> Deciduous trees in winter enter dormancy.
+
+The second is a direct copy from 660. I kept adaptive carry because it
+brought the flute back from a coral polyp on turn 4 and a wave back from
+“Already answered.” on 11. Both have work left. The flute's ending falls
+apart and the wave never reaches the mathematical question. A blue
+whale's heart is still “the size of Arizona.” Using the reading from 005,
+I counted 6/20 at 5, 6, 7, 8, 15 and 17, up from 4/20. These twenty turns
+guided development. Fixed carry also gave a line I want to keep, on
+turn 4 of the separate conversation below.
+
+> **What do you do with a question you can't answer?**
+>
+> A question is the most creative act of the mind — the question inhales possibility, the answer exhales understanding.
+
+### Two kinds of verbatim
+
+Same panels, same seeds 7, 19 and 42. The first column of each panel
+counts positive four-byte gaps against the rival after removing input
+spans. Copies count complete replies found within a single training
+answer. Returns count exact repeats after the first within a family
+or a continuous fresh run. These columns can overlap.
+
+| Mode | Families / 555 | Copies | Returns | Fresh / 591 | Copies | Returns |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 005 | 394 | 62 | 3 | 418 | 68 | 44 |
+| No spoken history | 385 | 67 | 21 | 417 | 65 | 47 |
+| Whole reply only | 389 | 67 | 0 | 418 | 67 | 0 |
+| Old contrast | 377 | 64 | 0 | 410 | 77 | 2 |
+| No heard history | 396 | 56 | 0 | 411 | 75 | 2 |
+| Fixed carry | 398 | 55 | 0 | 406 | 63 | 0 |
+| No carry | 389 | 58 | 0 | 420 | 71 | 1 |
+| 006 | 393 | 65 | 0 | 408 | 66 | 0 |
+
+The shuffled player had 293 and 295 positive gaps in 006. The paired
+player lost 11 positives overall against 005. Training copies moved from
+130 to 131. **Copying from the corpus remains open.** In 114 of 130
+copies in 005, every play from the winning path's first recorded opening
+row produced the same text. In a pilot, discounting copies to one fifth
+at final choice reduced the total to 114 with whole-reply memory alone.
+“A migration route is a path followed by animals across seasons and
+generations.” yielded to “A migration routes, water sources, the location.”
+Trying earlier exits on replay also gave “A map is a simplifies.”
+I kept the 005 price and the existing exit rule.
+
+I counted a second kind of return outside Leo. Skip exact repeats.
+Count a turn once if any earlier answer in the same conversation shares
+at least eight initial bytes and at least half the shorter answer's bytes
+as a common prefix. This catches the broken second home reply.
+
+| Memory | Exact returns | Other shared beginnings | Combined |
+| --- | ---: | ---: | ---: |
+| 005 | 47 | 8 | 55 |
+| 006, no spoken history | 68 | 12 | 80 |
+| 006, whole reply only | 0 | 43 | 43 |
+| 006, whole reply and opening | 0 | 11 | 11 |
+
+Eight identical inputs, “what is loneliness”, seed 7 on the full island,
+exposed the cost. Without spoken history two strings filled the eight
+turns. With both traces, eight different answers. The fourth and fifth
+were “A lighthouse built too far from the shipping lanes.” and “A lighthouse
+built too far from the water.” The sixth went to social predators and
+the eighth to Lake Baikal. At fresh seed 7, row 1394 lost the sentence
+about the moon's gravity and gave “Tides teach surrender consciousness.”
+The next game needs to ask which alternatives can stay with the subject
+when the best route is familiar.
+
+### The light and the water
+
+> **what is loneliness**
+>
+> Loneliness is being a lighthouse built too far from the water.
+
+Fresh 74, seed 7. A beginning in 1433, a lighthouse built too far from
+something in 75, and “too far from the water.” in 2583. In 005 this
+already existed on the very last play. The shipping lanes won. In 006
+the water came on play 36 and won. Switching off spoken history leaves
+it there. Fixed carry brings back the shipping lanes.
+
+At seed 3911, 94 family and 87 fresh winners changed relative to 005.
+I repeated the 005 reading of changed pairs with the labels and scores
+hidden, using `leo006:<row>` and `order006:<row>` for the two hashes.
+I accepted a complete thought addressed to the question, including
+poetic answers. Some questions had appeared in earlier readings.
+
+- 005 passed 5/40 at 9, 11, 13, 19 and 40.
+- 006 passed 7/40 at 5, 9, 20, 22, 26, 27 and 30.
+
+### Replay 006
+
+Use the same private file and the twenty-line `questions` from 005.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+for panel in --families --fresh; do
+  for seed in 7 19 42; do
+    for mode in --005 --no-said --exact-only --flat-heard --no-heard --fixed-carry --no-carry ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" $mode
+    done
+  done
+  for mode in --005 ''; do
+    ./leo leo_train.jsonl "$panel" --sequence --seed 3911 $mode
+  done
+done
+./leo leo_train.jsonl --fresh --sequence --seed 7 --trace 2>plays
+grep '^play 74 ' plays
+./leo leo_train.jsonl --seed 37 <questions
+cat >talk <<'TALK'
+Leo, who are you?
+Leo, what is a question?
+What happens to a question when it's answered?
+What do you do with a question you can't answer?
+What would you ask me?
+Leo, what is the first thing you remember?
+What is forgetting?
+What is the difference between memory and a story?
+What is loneliness?
+What is home?
+When do you feel at home, Leo?
+Leo, who are you?
+TALK
+for mode in --no-said --exact-only --fixed-carry ''; do
+  ./leo leo_train.jsonl --seed 7 $mode <talk
+done
+for mode in --no-said ''; do
+  awk 'BEGIN {for (i=0;i<8;i++) print "what is loneliness"}' |
+    ./leo leo_train.jsonl --seed 7 $mode
+done
+```
+
+All 48 checks passed. All six 005 replays matched. Replacing every
+held answer with a sentinel preserved all 764 paired and shuffled
+utterances at seed 7. Both optimized panels matched ASan and UBSan
+with leak detection disabled.
+
+### Where the README lines came from
+
+All 15 are unedited 006 winners. Each complete reply occurs zero times
+in the decoded file. Talk and Pairs use one-based turn numbers on the
+full island. The court panels use original JSONL row numbers. The last
+column gives one cover by overlapping stretches from trained answers.
+
+| Run | Seed | Row or turn | Examples |
+| --- | ---: | ---: | --- |
+| Talk | 7 | 1 | 1 / 1003 / 1861 |
+| Families | 42 | 2452 | 1391 / 1478 |
+| Families | 19 | 2477 | 817 / 387 |
+| Families | 42 | 2024 | 523 / 55 |
+| Families | 42 | 2557 | 2244 / 1782 |
+| Families | 3911 | 2572 | 2269 / 31 |
+| Families | 3911 | 1918 | 2479 / 1526 |
+| Fresh | 7 | 1541 | 1542 / 315 |
+| Fresh | 7 | 1786 | 1042 / 1718 |
+| Fresh | 7 | 74 | 1433 / 75 / 2583 |
+| Pairs | 37 | 5 | 1538 / 60 / 62 |
+| Pairs | 37 | 11 | 1464 / 1439 |
+| Talk | 7 | 7 | 2110 / 2202 |
+| Talk | 7 | 10 | 173 / 989 |
+| Talk | 7 | 11 | 2565 / 2437 / 1942 |
+
 ## 005 · Growth is change in the direction of questions · 14 December 2026
 
 > **how do trees communicate**
