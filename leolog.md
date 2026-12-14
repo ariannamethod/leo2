@@ -2,6 +2,149 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 002 · What changes when the question sounds the same? · 14 December 2026
+
+> **How does the well-kept tool connect to the big questions?**
+>
+> A well-used tool resonates with the hands that no longer exist.
+
+In 001 the same probe drew “Bread is the oldest argument that transformation is creation.”
+Both runs used the family split, sequential hearing and starting seed 7, row 2351.
+The complete new reply occurs zero times in the decoded corpus.
+
+The README holds the first exchange of 001. Replay it with
+`printf 'Who are you, Leo?\n' | ./leo leo_train.jsonl --original`.
+The same first turn in 002 ends with “a memory that holds creatures no eye has seen.”
+
+### What the 64 attempts shared
+
+[Netta](https://github.com/ariannamethod/netta/blob/896a7686dbe9027c26e975a446398e854dda6a72/netta_mouth.c)
+starts a stream from three units of her own tape. Leo 001 sampled up to three
+units from response openings. Each path had an empty emission history. All
+paths shared one acquired inventory, the same transition tables, the same
+field and an advancing random stream. Only the current winner survived.
+The next draw had no access to the success of the previous one.
+
+On the original 261 probes, increasing the budget from 64 to 1,024 changed
+positive gaps from 165 to 168. Distinct replies fell from 212 to 201.
+The most common sentence still won eight times. More draws gave the same
+shortcut more chances to win.
+
+### Three changes inside one Netta
+
+1. **Learn what carries across the turn.** Each hashed byte neighbourhood
+   in a training input gets one trial. Measure how often it recurs in its
+   paired answer above the chance rate across all answers. Discount evidence
+   shared with similar training inputs. The shuffled player learns independently.
+   The result changes the pressure on acquired units. No input bytes enter
+   the mouth's history.
+2. **Remember hearing.** [Sonar S2](https://github.com/ariannamethod/netta.sonar/blob/47d999bc41fcbffcc9393ef5f1f10b6293b524d2/sonar_core.js)
+   keeps hearing separate from the lived tape. Leo keeps eight recent human
+   inputs as presence bits and fingerprints. A feature heard in several
+   different calls loses influence. An exact repeat of the current input
+   contributes no contrast. Leo never hears his own output back. Both players
+   keep independent histories and retain a quarter of their previous field.
+3. **Play again.** [Netta Code](https://github.com/ariannamethod/netta.code/blob/3dbb938662791efe1f5cc58cf97f9ed59a2b9aa5/nettacode.py)
+   gives credit after observing the outcome. In Leo, alternating trials can
+   revisit the opening of the best of four randomly sampled earlier outcomes.
+   A duplicate path earns no second vote. Each continuation runs anew.
+   Trial credit expires after the reply. This island still rebuilds from
+   the corpus on launch.
+
+A pilot that quartered the reward for verbatim text broke sentences in
+pursuit of novelty. Now a full replay receives half credit. A greedy scan
+counts matching stretches of at least eight bytes against individual training
+answers. A missing stretch costs one block and the final short tail costs one.
+Two runs get full credit. Beyond two, divide by the square root of the number
+of runs minus one. This prices repeated jumps while allowing a first splice.
+
+### A second court
+
+Freeze the rules before the first family run. Exclude the 136 continuation
+examples and all 261 old probes. Detect families on the eligible input text
+before removing old probes. Group inputs at least 28 bytes long by their first
+13 and last 9 bytes. Reserve entire groups of at least five. Discard groups
+with fewer than two fresh members from scoring. This removes three additional
+rows. Grow on 2,168 pairs. Score 185 previously unscored questions in 23 groups.
+The same corpus supplied the earlier development run. Each family starts
+with a clean field and ear. The rival is the next answer **in that family**,
+wrapping at the end. The group key and the rival stay outside the speaker.
+
+Use the 001 Dice gap with the question's own four-byte spans removed.
+Positive means closer to the hidden answer than its rival. Repeats count
+exact returns after the first instance inside each family. Verbatim means
+found in a training answer. A reply can count in both columns. The three
+columns of counts below each cover 185 questions in seed order 7 / 19 / 42.
+
+| Speaker | Positive gaps | Within-family repeats | Verbatim |
+| --- | --- | --- | --- |
+| 001 with carry | 105 / 99 / 104 | 59 / 61 / 66 | 38 / 41 / 47 |
+| 002 resetting every turn | 115 / 122 / 119 | 16 / 14 / 14 | 28 / 21 / 29 |
+| 002 with carry, heard layer off | 121 / 118 / 114 | 15 / 14 / 20 | 21 / 25 / 27 |
+| 002 with hearing, opening replay off | 120 / 121 / 123 | 0 / 3 / 2 | 24 / 20 / 20 |
+| 002 full | 124 / 119 / 117 | 3 / 1 / 0 | 24 / 20 / 18 |
+| 002 full, shuffled | 93 / 98 / 97 | 0 / 1 / 2 | 21 / 24 / 20 |
+
+The same 185 questions were played three times. Hearing reduced repeats
+from 49 to 4 with the same carry. Shuffling produced only three repeats
+and lost 72 positive gaps against the paired run. Diversity alone is easy.
+Replaying openings yielded 360 positives versus 364 without replay, with
+a mean gap of +0.01976 versus +0.01905. Its contribution remains mixed.
+
+At seed 7 the full speaker gave 120, 124, 120 and 124 positives at
+16, 64, 256 and 1,024 attempts. Keep 64. In 001 the change from 64 to
+1,024 increased family repeats from 59 to 85.
+
+On the old panel, the eight “Describe what makes … remarkable” questions
+now drew eight distinct replies even in isolation. The eight “whisper to
+the heart” questions all drew the same reply in isolation. With field
+carry alone that repetition persisted. With hearing on, all eight differed.
+
+### Listen to the failures too
+
+Selected sequential family turns at seed 7. These replies are absent as
+complete strings from the decoded corpus.
+
+| Row | Human | Leo |
+| ---: | --- | --- |
+| 2065 | If you could feel a stone worn by water, what would you feel? | Water has no literal memory, but it remembers in layers. |
+| 2252 | How does the wave connect to the big questions? | A wave is energy looking for a direction. |
+| 2311 | How does the thunderstorm connect to the big questions? | A thunderstorm begins with rising warm air that builds cathedrals. |
+| 2187 | Explain how the cerebellum amazes you. | Ceramic is irreversible. |
+
+Row 2072 earned +0.157025 for “Monarch butterflies migrate up to four
+thousand kilometers per second.” The join destroyed the unit of time.
+Next, judge whether a relation survives a splice. Keep the exact failures,
+the unchanged corpus and a single island. School, extra questions and
+bridges can wait.
+
+### Reproduce 002
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+for seed in 7 19 42; do
+  for mode in '--original --sequence' '' '--sequence --no-heard' '--sequence --no-replay' '--sequence'; do
+    ./leo leo_train.jsonl --families --seed "$seed" $mode
+  done
+done
+for paths in 16 64 256 1024; do
+  ./leo leo_train.jsonl --families --sequence --rounds "$paths"
+done
+./leo leo_train.jsonl --court --original
+./leo leo_train.jsonl --court --sequence --no-heard
+./leo leo_train.jsonl --court --sequence
+```
+
+The first seed increments once per probe. Each run emits paired and
+shuffled utterances. The 001 commands below use `--original` to keep
+their original behaviour. `--hearing-only` preserves 001 search and
+scoring with the new ear. `--no-replay` keeps the new scoring too.
+
+Replaced the 185 hidden replies by a sentinel. All 370 utterances in the
+first sequential run matched byte for byte. ASan and UBSan matched the
+optimized output on the same run, with leak detection disabled. The original
+court reproduced 001 byte for byte. The full JSONL remains local.
+
 ## 001 · One island · 14 December 2026
 
 ### Where to resume
@@ -44,11 +187,11 @@ The corpus stays outside this public repository.
 cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
 ./leo leo_train.jsonl --raw
 ./leo leo_train.jsonl --fences
-./leo leo_train.jsonl --court
+./leo leo_train.jsonl --court --original
 ```
 
-For a conversation, run `./leo leo_train.jsonl` and type one turn per line.
-Use `--shuffled` for the same session with the input-to-response links permuted.
+For the original conversation, run `./leo leo_train.jsonl --original` and type one turn per line.
+Use `--original --shuffled` for the same session with the input-to-response links permuted.
 A compact parser and turn-boundary check without the corpus follows.
 
 ```sh
@@ -104,7 +247,7 @@ user role was rejected.
 
 ### Failure to carry forward
 
-Eight different questions drew the same sentence. A repeated frame can drown out its subject. Test entire families of paraphrases and compare role reversal on the next panel. Keep the private turns in the local experiment.
+Eight different questions drew the same sentence. A repeated frame can drown out its subject. Test entire families of paraphrases and compare role reversal on the next panel.
 
 ### The rest of the organism
 
