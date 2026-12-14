@@ -25,6 +25,7 @@
 static int rounds = 64;
 static int original, families, hearing_only, no_replay, sequence, no_history;
 static int no_echo, final_only, trace;
+static int previous, whole_tape, no_link, unit_forks, third_credit;
 static int local_only, defer_all, half_credit, fresh_panel;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -827,11 +828,12 @@ static unsigned fold(unsigned char c) {
     return c >= 128 || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : ' ';
 }
 
-/* Slide over one space, the utterance, then one space. The last
- * window reads the NUL, which fold maps to that final space. */
-static uint64_t window(const char *s, size_t i) {
+/* Pad the selected span on both sides. A sentence may end before
+ * the input string's NUL, even in the middle of a decimal number. */
+static uint64_t window(const char *s, size_t i, size_t n) {
     uint64_t key = i ? fold(s[i-1]) : ' ';
-    for (size_t j = 0; j < 4; j++) key = (key<<8) | fold(s[i+j]);
+    for (size_t j = 0; j < 4; j++)
+        key = (key<<8) | (i+j < n ? fold(s[i+j]) : ' ');
     return key;
 }
 
@@ -841,7 +843,7 @@ static void map_echoes(void) {
         const char *s = train[i].a;
         size_t n = strlen(s);
         for (size_t j = 0; j+3 <= n; j++)
-            background[nbackground++] = (window(s,j)<<PACK) | i;
+            background[nbackground++] = (window(s,j,n)<<PACK) | i;
     }
     qsort(background, nbackground, sizeof *background, cmp_u64);
     size_t w = 0;
@@ -864,7 +866,7 @@ static void charge(const char *q, const double *focus) {
     while (nactive) active[touched[--nactive]] = (Echo){0};
     size_t n = strlen(q);
     for (size_t i = 0; i+3 <= n; i++) {
-        uint64_t key = window(q,i);
+        uint64_t key = window(q,i,n);
         size_t lo, hi;
         key_range(background, nbackground, key, PACK, &lo, &hi);
         if (lo == hi) continue;
@@ -882,7 +884,7 @@ static double resound(const char *s) {
     double hit = 0;
     size_t n = strlen(s);
     for (size_t i = 0; i+3 <= n; i++)
-        hit = fmax(hit,active[echo_slot(window(s,i))].strength);
+        hit = fmax(hit,active[echo_slot(window(s,i,n))].strength);
     return hit/ceiling;
 }
 
@@ -912,6 +914,91 @@ static void check_echoes(void) {
     background = NULL;
     nbackground = 0;
     puts("8 return checks passed");
+}
+
+enum { FIRST_SENTENCE = 1, PAIRED_CALL = 2, SHUFFLED_CALL = 4 };
+static unsigned char *side;
+static double confirmed[MAX_ROWS], added[MAX_ROWS];
+
+/* A window has one background entry per reply. Mark which side of
+ * each dialogue knows it. The control keeps its own association. */
+static void note(const char *s, size_t n, size_t reply, unsigned flag) {
+    for (size_t i = 0; i+3 <= n; i++) {
+        size_t lo, hi;
+        uint64_t k = (window(s,i,n)<<PACK) | reply;
+        key_range(background, nbackground, k, 0, &lo, &hi);
+        if (lo < hi) side[lo] |= flag;
+    }
+}
+
+static void map_sides(void) {
+    side = alloc(nbackground, sizeof *side);
+    for (size_t i = 0; i < nt; i++) {
+        Pair *p = train+i;
+        size_t end = 0;
+        for (size_t j = 0; j < p->n; j++) {
+            end += exp_lenv[p->tape[j]];
+            if (ends_sentence(p->tape[j])) break;
+        }
+        note(p->a, end, i, FIRST_SENTENCE);
+        note(p->q, strlen(p->q), i, PAIRED_CALL);
+        note(p->q, strlen(p->q), shuffled[i], SHUFFLED_CALL);
+    }
+}
+
+/* Two contributions can meet only in one reply's first sentence.
+ * Count a window once even if either speaker repeats it. */
+static void coincide(int control) {
+    memset(confirmed, 0, nt*sizeof *confirmed);
+    memset(added, 0, nt*sizeof *added);
+    unsigned known = control ? SHUFFLED_CALL : PAIRED_CALL;
+    for (size_t i = 0; i < nactive; i++) {
+        Echo e = active[touched[i]];
+        size_t lo, hi;
+        key_range(background, nbackground, e.key, PACK, &lo, &hi);
+        for (size_t j = lo; j < hi; j++) if (side[j] & FIRST_SENTENCE) {
+            size_t reply = background[j] & PACK_MASK;
+            if (side[j] & known) confirmed[reply] += e.strength/ceiling;
+            else added[reply] += e.strength/ceiling;
+        }
+    }
+}
+
+static void check_links(void) {
+    static double focus[BINS];
+    for (size_t i = 0; i < BINS; i++) focus[i] = 1;
+    uint8_t pool[] = "blue river. Frost.wind.";
+    uint32_t tape[] = {0,1,2}, lengths[] = {11,7,5};
+    size_t offsets[] = {0,11,18};
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    nt = 2;
+    train[0] = (Pair){.q="blue", .a="blue river. Frost.", .tape=tape, .n=2};
+    train[1] = (Pair){.q="wind", .a="wind.", .tape=tape+2, .n=1};
+    shuffled[0] = 1; shuffled[1] = 0;
+    bytes = strlen(train[0].a) + strlen(train[1].a) + 2;
+    map_echoes();
+    map_sides();
+    charge("blue", focus);
+    coincide(0);
+    if (!confirmed[0] || added[0]) die("a single cue became a link");
+    charge("blue river", focus);
+    coincide(0);
+    if (!confirmed[0] || !added[0]) die("lost joint evidence");
+    double total = confirmed[0]+added[0];
+    coincide(1);
+    if (confirmed[0] || fabs(added[0]-total) > 1e-9) die("shuffled call leaked");
+    charge("frost", focus);
+    coincide(0);
+    if (confirmed[0] || added[0]) die("sentence fence leaked");
+    charge("river", focus);
+    coincide(0);
+    if (confirmed[0] || !added[0]) die("unconfirmed evidence became a link");
+    if (window("13.9",0,3) != window("13.",0,3)) die("window overran span");
+    charge("", focus);
+    free(side); free(background);
+    side = NULL; background = NULL; nbackground = 0;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("6 link checks passed");
 }
 
 static void hear(const char *q, int control, double carry) {
@@ -954,6 +1041,8 @@ static void hear(const char *q, int control, double carry) {
             ear->identity[0] = id;
         }
     }
+    if (!no_echo) charge(q, focus);
+    if (!no_link) coincide(control);
     for (size_t i = 0; i < nt; i++) {
         double hit = 0;
         for (char *s = train[i].q; *s; s++) {
@@ -962,11 +1051,20 @@ static void hear(const char *q, int control, double carry) {
         }
         if (!hit) continue;
         double w = hit * hit / (original ? train[i].norm : norm[control][i]);
-        const Pair *a = train + (control ? shuffled[i] : i);
+        size_t r = control ? shuffled[i] : i;
+        const Pair *a = train+r;
         w = w*w / sqrt((double)a->n);
-        for (size_t j = 0; j < a->n; j++) fresh[a->tape[j]] += w;
+        /* Give the joint evidence the same fourth power as hit.
+         * Each vote ends at the boundary the mouth itself observes. */
+        if (!no_link) {
+            double lift = 1 + confirmed[r]*added[r];
+            for (int k = 0; k < 4; k++) w *= lift;
+        }
+        for (size_t j = 0; j < a->n; j++) {
+            fresh[a->tape[j]] += w;
+            if (!whole_tape && ends_sentence(a->tape[j])) break;
+        }
     }
-    if (!no_echo) charge(q, focus);
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
         fresh[u] *= idf[u] * idf[u];
@@ -982,6 +1080,29 @@ static void hear(const char *q, int control, double carry) {
 static int witnessed(uint32_t x, uint32_t y) {
     uint64_t edge = ((uint64_t)x << PACK) | y;
     return bsearch(&edge, across, n_quad, sizeof *across, cmp_u64) != NULL;
+}
+
+/* Multiple unit IDs can still force the same move. Check whether
+ * the shortest alternative is a complete byte prefix of every other
+ * alternative. EOS is an independent choice. */
+static size_t prefix_exits, prefix_deferred;
+static int forced_prefix(size_t n, uint32_t x) {
+    uint32_t head = ccbuf[0].tok;
+    if (head == EOS) return 0;
+    for (size_t i = 1; i < n; i++) {
+        uint32_t u = ccbuf[i].tok;
+        if (u == EOS) return 0;
+        if (exp_lenv[u] < exp_lenv[head]) head = u;
+    }
+    for (size_t i = 0; i < n; i++) {
+        uint32_t u = ccbuf[i].tok;
+        if (memcmp(exp_pool+exp_off[u], exp_pool+exp_off[head], exp_lenv[head])) return 0;
+    }
+    prefix_exits++;
+    for (size_t i = 0; i < n; i++)
+        if (witnessed(x, ccbuf[i].tok)) return 0;
+    prefix_deferred++;
+    return 1;
 }
 
 static uint32_t step(const uint32_t *em, size_t n, unsigned *run) {
@@ -1008,6 +1129,8 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run) {
                     return close;
                 }
             }
+            if (level == 3 && nc > 1 && !unit_forks && forced_prefix(nc, em[n-3]))
+                return close;
             *run = 0;
             break;
         }
@@ -1126,7 +1249,7 @@ static int runs(const char *text, int *verbatim) {
 }
 
 static double run_credit(int spans, int verbatim) {
-    if (verbatim) return half_credit ? 0.5 : 1.0/3.0;
+    if (verbatim) return half_credit ? 0.5 : third_credit ? 1.0/3.0 : 0.25;
     return spans <= 2 ? 1.0 : 1.0 / sqrt(spans-1);
 }
 
@@ -1168,13 +1291,32 @@ static void check_exits(void) {
     edge[0] = 0x00010005;
     if (step(em, 3, &run) != 5 || run != 0) die("lost witnessed exit");
     edge[0] = 0x00010004;
+    /* Alternatives 5 and 6 initially diverge, then both say ab. */
+    uint8_t pool[] = "abxyz";
+    size_t offsets[7] = {0,0,0,0,0,0,2};
+    uint32_t lengths[7] = {0,0,0,0,0,2,3};
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
     n_tri = 3;
     run = 3;
     uint32_t next = step(em, 3, &run);
     if ((next != 5 && next != 6) || run) die("lost open fork");
     if (lone_exits != 2 || deferred != 1) die("exit accounting");
+    offsets[6] = 0;
+    run = 3;
+    if (step(em, 3, &run) != 4 || run != 4) die("unwitnessed common prefix");
+    edge[0] = 0x00010006;
+    run = 3;
+    next = step(em, 3, &run);
+    if ((next != 5 && next != 6) || run) die("lost witnessed prefix");
+    if (prefix_exits != 2 || prefix_deferred != 1) die("prefix accounting");
+    edge[0] = 0x00010004;
+    ccbuf[0].tok = 6; ccbuf[1].tok = 5;
+    if (!forced_prefix(2,1)) die("prefix depends on order");
+    ccbuf[1].tok = EOS;
+    if (forced_prefix(2,1)) die("lost stop choice");
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
     across = tbl_quad = tbl_tri = NULL;
-    puts("3 exit checks passed");
+    puts("7 exit checks passed");
 }
 
 typedef struct {
@@ -1344,13 +1486,15 @@ int main(int argc, char **argv) {
         check_runs();
         check_exits();
         check_echoes();
+        check_links();
         return 0;
     }
     int court = 0, control = 0;
     const char *usage = "usage: leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
-                        "[--local-only|--defer-all] [--half-credit] [--no-echo|--final-only] [--trace]";
+                        "[--local-only|--defer-all] [--half-credit] [--no-echo|--final-only] [--trace] "
+                        "[--004] [--whole-tape] [--no-link] [--unit-forks] [--third-credit]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -1362,6 +1506,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--half-credit")) half_credit = 1;
         else if (!strcmp(argv[i], "--no-echo")) no_echo = 1;
         else if (!strcmp(argv[i], "--final-only")) final_only = 1;
+        else if (!strcmp(argv[i], "--004")) previous = 1;
+        else if (!strcmp(argv[i], "--whole-tape")) whole_tape = 1;
+        else if (!strcmp(argv[i], "--no-link")) no_link = 1;
+        else if (!strcmp(argv[i], "--unit-forks")) unit_forks = 1;
+        else if (!strcmp(argv[i], "--third-credit")) third_credit = 1;
         else if (!strcmp(argv[i], "--trace")) trace = 1;
         else if (!strcmp(argv[i], "--sequence")) sequence = 1;
         else if (!strcmp(argv[i], "--seed") && i+1 < argc) {
@@ -1390,10 +1539,14 @@ int main(int argc, char **argv) {
         original + local_only + defer_all > 1) die(usage);
     if (original || hearing_only) no_echo = 1;
     if (final_only && (no_echo || no_replay)) die(usage);
+    if (previous || no_echo || final_only)
+        whole_tape = no_link = unit_forks = third_credit = 1;
+    if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court);
     grow();
     prepare();
     if (!no_echo) map_echoes();
+    if (!no_link) map_sides();
     if (!original && !hearing_only) index_replies();
     fprintf(stderr, "families=%zu paths=%d\n", groups, rounds);
     fprintf(stderr, "rows=%zu training=%zu held=%zu excluded=%zu merges=%u units=%u\n",
@@ -1417,7 +1570,9 @@ int main(int argc, char **argv) {
     if (court && !original) fprintf(stderr, "lone exits=%zu deferred=%zu\n", lone_exits, deferred);
     for (size_t i = 0; i < nt; i++) { free(train[i].q); free(train[i].a); }
     for (size_t i = 0; i < nv; i++) { free(test[i].q); free(test[i].a); }
-    free(background); free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
+    if (court && !unit_forks)
+        fprintf(stderr, "prefix exits=%zu deferred=%zu\n", prefix_exits, prefix_deferred);
+    free(side); free(background); free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
     free(merge_left); free(merge_right);
     free(across); free(tbl_bi); free(tbl_tri); free(tbl_quad); free(n1); free(alive);
     return 0;
