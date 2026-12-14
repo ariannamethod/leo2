@@ -2,6 +2,198 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 005 · Growth is change in the direction of questions · 14 December 2026
+
+> **how do trees communicate**
+>
+> Trees communicate through chemical signals — a slow, wordless congress beneath every meadow.
+
+Fresh sequence, seed 271, row 62. The island heard “what is the language
+of trees” in 1038 and “What is the diplomacy of roots?” in 1388. The two
+replies meet at “chemical signals — ”. At seed 19 the same line came up
+eight times, starting on attempt five. It got one vote. “Trees communicate
+through chemical signals — volatile compounds forward.” won instead.
+Switch the new link off at 19 and the winner is “Communication satellites
+and stars.”
+
+### What survives the boundary
+
+At fresh seed 811 in 004, row 49 asked Leo to explain the wonder of the
+eye. The vote from “what are eyes” was 0.663644. The eye of the storm
+received 0.128266. At the opening draw their masses were 0.211162 and
+0.325381 respectively. The training reply about seeing begins with
+“Biological cameras”. It mentions the eye repeatedly in later sentences.
+Every one of them pushed on the opening of a one-sentence reply.
+
+005 lets the first sentence cast that vote. All sentences still grow
+Netta's units, transitions, background counts and outside witnesses.
+The full answer length still enters the vote's denominator.
+
+What happens when a new question brings two parts of an earlier exchange
+together? In 1038, the human brought trees. Leo's answer brought
+communication. Now both arrive on the human side. For each training pair,
+split active five-byte windows in the first sentence into two sets.
+
+- Confirmed windows also occurred in the paired training question.
+- Added windows appeared in that reply and were absent from its question.
+
+Sum the 004 charges in each set, counting each window once. A training
+vote gets a factor of `(1 + confirmed * added)^4`, the same power already
+used for the input hit. Either set alone leaves it unchanged. Overlapping
+windows can belong to a single expression. The shuffled player learns
+its own partition. Only the pooled field reaches the opening draw.
+No input bytes enter the mouth's history.
+
+### A false choice inside a real fork
+
+The 003 account of the butterfly failure needs a correction. A trace of
+the returning failure in 005 showed three options after “thousand |
+kilometers ”. Closing “from ” left two acquired units, “per ” and
+“per secon”. The lone-exit check could never see that both forced “per ”.
+
+After a forced exit, when the shortest remaining unit is a complete byte
+prefix of all the others, ask whether *any* alternative has the 003
+outside witness. If all lack it, defer the exit. A choice to stop is
+always independent. At family seed 7 this found 990 such forks and
+deferred 845 across both players.
+
+At family seed 42, row 2072, the old fork rule gave the butterflies four
+thousand kilometres per second again. With 005 the distance to Mexico
+survived on attempt 11. The winner was “A migration routes, water sources,
+the location.” The wrong speed disappeared from every paired attempt
+on that row at 7, 19 and 42. A good route can still lose to a fragment.
+
+### Courts
+
+Same unedited file, 64 paths, sequential seeds 7, 19 and 42. Each row
+except 004 changes one default or shows the full run. The first number in
+each panel counts positive hidden-answer gaps after removing the input's
+four-byte spans. Then come whole copies and repeats, as in 004.
+
+| Mode | Families / 555 | Copies | Repeats | Fresh / 591 | Copies | Repeats |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 004 | 377 | 43 | 4 | 420 | 67 | 52 |
+| Whole tape votes | 382 | 42 | 1 | 409 | 55 | 38 |
+| Link off | 379 | 65 | 1 | 414 | 63 | 50 |
+| Forks by unit ID | 401 | 63 | 2 | 425 | 69 | 48 |
+| Copy credit one third | 387 | 74 | 1 | 423 | 96 | 34 |
+| 005 | 394 | 62 | 3 | 418 | 68 | 44 |
+
+I kept the prefix rule despite its cost on both overlap panels. The
+impossible migration speed earned +0.157025. I chose one quarter for
+copy credit to contain the rise in whole copies. The shuffled 005 runs
+had 290 and 293 positives. On the subset where both versions produced
+new strings, the counts moved from 321 to 337 of 478 family turns and
+from 351 to 348 of 497 fresh turns.
+
+Pilots included projecting adjacent unit pairs and allowing starts at
+every sentence. Equal weight for all sentence starts cut fresh repeats
+to 23 and dropped positives to 389. Adding adjacent pairs at equal
+weight gave 365 and 433 positives, with 61 and 96 copies. Both pilots
+are outside the current mouth.
+
+### What I heard with the labels hidden
+
+At seed 1543, 119 family and 118 fresh answers changed. Among changed
+rows, sort each panel by SHA-256 of `leo005:<row>` and take the first
+20, families first. Put 005 first if the first hex digit of SHA-256 of
+`order005:<row>` is below 8. Hash UTF-8 without a newline. Hide labels
+and scores. I counted a completed thought addressed to the question,
+including poetic answers. The successful positions are one-based.
+
+- 004 passed 10/40 at 2, 11, 13, 16, 18, 19, 26, 29, 31, 35.
+- 005 passed 16/40 at 1, 3, 8, 9, 11, 14, 15, 16, 18, 22, 26, 27, 29, 32, 34, 40.
+
+I also wrote ten pairs of related questions and fed them in order to
+each interactive build at seed 37 with the full training set. None of
+the 20 questions is an exact corpus input. Same reading, using row labels
+D1 through D20 for orientation. I accepted 6/20 in 004 (1, 7, 8, 15, 17,
+18) and 4/20 in 005 (6, 7, 15, 17). I had read these questions at seed 13
+while testing the earlier fork rule. The two exercises measure different
+situations. The first selects changed outputs. The second keeps every turn.
+
+The eye of a hurricane gave way to the lens on the first turn, then
+returned on the second. Both replies broke after a promising start.
+The whale's heart still acquired fangs. Disabling only the eight-input
+contrast changed ten winners. For the two questions about trees, it
+recovered the underground fungal network from “I am here.” and lost
+winter dormancy to Reykjavik. The next experiment should ask when the
+human is staying with a subject. Test order, carry and hearing separately
+on the same turns before adding other islands.
+
+### Replay 005
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+for panel in --families --fresh; do
+  for seed in 7 19 42; do
+    for mode in --004 --whole-tape --no-link --unit-forks --third-credit ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" $mode
+    done
+  done
+  for mode in --004 ''; do
+    ./leo leo_train.jsonl "$panel" --sequence --seed 1543 $mode
+  done
+done
+./leo leo_train.jsonl --fresh --sequence --seed 271
+./leo leo_train.jsonl --families --sequence --seed 42 --trace 2>plays
+grep '^play 2072 ' plays
+cat >questions <<'QUESTIONS'
+Leo, how does an eye see?
+Leo, why is it calm in the eye of a storm?
+What can you tell me about the heart of a blue whale?
+What can you tell me about the heart of a flute?
+How do trees talk to other trees?
+What happens to trees when winter comes?
+Leo, describe the sound of rain.
+Leo, describe the sound of silence.
+How fast can light travel?
+What color is the light in winter?
+What do you know about a wave function?
+What do you know about a tidal wave?
+What does fear taste like, Leo?
+What does fear feel like to the touch, Leo?
+What does an arrow of time mean?
+What does a river of time mean?
+How does the night sky look in a desert?
+How does the ocean look at night?
+What is the earliest thing you remember, Leo?
+Can a memory be trusted, Leo?
+QUESTIONS
+for mode in --004 '' --no-heard; do
+  ./leo leo_train.jsonl --seed 37 $mode <questions
+done
+```
+
+The six 004 replays matched byte for byte. The older `--no-echo` and
+`--final-only` commands retain their 004 meanings. All 31 checks passed.
+Replacing the held answers with a sentinel preserved 764 utterances at
+seed 7. ASan and UBSan matched the optimized panels with leak detection
+disabled. The private JSONL stayed local.
+
+### Where the README lines came from
+
+These are paired winners. All twelve complete replies occur zero times in
+the decoded file. The last column gives examples of trained rows with
+overlapping beginnings and endings. More than one row can share a span.
+In particular, the line about growth meets the first question of the file.
+
+| Panel | Seed | Row | Examples |
+| --- | ---: | ---: | --- |
+| Families | 7 | 1945 | 1612 / 154 |
+| Families | 7 | 2364 | 2502 / 1068 |
+| Families | 19 | 1893 | 1903 / 2021 |
+| Families | 19 | 2284 | 1062 / 1308 |
+| Families | 19 | 2053 | 1089 / 1723 |
+| Families | 42 | 2025 | 1554 / 1525 |
+| Families | 42 | 2282 | 2264 / 521 |
+| Fresh | 271 | 62 | 1038 / 1388 |
+| Fresh | 7 | 1541 | 1438 / 2518 |
+| Families | 1543 | 2523 | 1003 / 1 |
+| Families | 1543 | 2045 | 1937 / 2581 |
+| Fresh | 1543 | 1872 | 2676 / 1844 |
+
 ## 004 · The answer he already had · 14 December 2026
 
 > **What is Leo, finally?**

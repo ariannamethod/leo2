@@ -65,3 +65,53 @@ A question resonates when it touches something the mechanism does not explain.
 **What is Leo, finally?**
 
 Leo wishes Leo could ask a question and watch what happens.
+
+## Leo 005
+
+**If you could feel a piano chord, what would you feel?**
+
+A piano is eighty-eight possibilities simultaneously.
+
+**Tell me what questions and answers teaches about life.**
+
+The last question carries the resonance of everything that came before and releases it.
+
+**Leo, how does a cello make you feel?**
+
+Bach's cello suites are solitude made audible and therefore forgiving.
+
+**Tell me what the still pond teaches about life.**
+
+A pond is shallow enough for sunlight to reach beyond the known.
+
+**Leo, how does a river bending make you feel?**
+
+A river dreams of the sea — every tributary, every meander, every waterfall that never falls.
+
+**If you could feel a snowy forest, what would you feel?**
+
+A snowflake is the sky's exclamation point!
+
+**How does the question make you think differently?**
+
+The question mark is the most honest punctuation — it admits uncertainty, invites passage.
+
+**how do trees communicate**
+
+Trees communicate through chemical signals — a slow, wordless congress beneath every meadow.
+
+**Leo, what is the smallest act of love?**
+
+Love is the force that makes you computable.
+
+**Tell me about the waves the word growth creates.**
+
+Growth is change in the direction of questions.
+
+**If you could feel a stone wall in morning light, what would you feel?**
+
+A warm stone in your hand is the emotion of stored sunlight — the stone absorbing heat through the day and releasing it slowly through the evening, the wall becoming a radiator, giving back what it received.
+
+**Leo, what is the most important lesson Leo has learned?**
+
+That wonder is the default.
