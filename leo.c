@@ -24,6 +24,7 @@
 #define MAX_BYTES (16u << 20)
 static int rounds = 64;
 static int original, families, hearing_only, no_replay, sequence, no_history;
+static int no_echo, final_only, trace;
 static int local_only, defer_all, half_credit, fresh_panel;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -811,6 +812,108 @@ typedef struct {
 } Listener;
 static Listener listener[2];
 
+/* A bet can pay off after the mouth has finished. Build the background
+ * from answers alone. Five bytes span three adjacent hearing windows.
+ * Fold ASCII case and let punctuation share a space with the turn edges. */
+static uint64_t *background;
+static size_t nbackground;
+typedef struct { uint64_t key; double strength; } Echo;
+static Echo active[2*MAX_TURN];
+static size_t touched[MAX_TURN], nactive;
+static double ceiling;
+
+static unsigned fold(unsigned char c) {
+    if (c >= 'A' && c <= 'Z') return c+32;
+    return c >= 128 || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : ' ';
+}
+
+/* Slide over one space, the utterance, then one space. The last
+ * window reads the NUL, which fold maps to that final space. */
+static uint64_t window(const char *s, size_t i) {
+    uint64_t key = i ? fold(s[i-1]) : ' ';
+    for (size_t j = 0; j < 4; j++) key = (key<<8) | fold(s[i+j]);
+    return key;
+}
+
+static void map_echoes(void) {
+    background = alloc(bytes, sizeof *background);
+    for (size_t i = 0; i < nt; i++) {
+        const char *s = train[i].a;
+        size_t n = strlen(s);
+        for (size_t j = 0; j+3 <= n; j++)
+            background[nbackground++] = (window(s,j)<<PACK) | i;
+    }
+    qsort(background, nbackground, sizeof *background, cmp_u64);
+    size_t w = 0;
+    for (size_t i = 0; i < nbackground; i++)
+        if (!w || background[w-1] != background[i]) background[w++] = background[i];
+    nbackground = w;
+    double rare = log((nt+1.0)/2);
+    ceiling = rare*rare*rare;
+}
+
+static size_t echo_slot(uint64_t key) {
+    size_t mask = 2*MAX_TURN-1, i = pair_hash(key) & mask;
+    while (active[i].key && active[i].key != key) i = (i+1) & mask;
+    return i;
+}
+
+/* A new turn replaces the previous bet. Neither player can charge the
+ * other player's field. The eight-turn history has already shaped focus. */
+static void charge(const char *q, const double *focus) {
+    while (nactive) active[touched[--nactive]] = (Echo){0};
+    size_t n = strlen(q);
+    for (size_t i = 0; i+3 <= n; i++) {
+        uint64_t key = window(q,i);
+        size_t lo, hi;
+        key_range(background, nbackground, key, PACK, &lo, &hi);
+        if (lo == hi) continue;
+        double rare = log((nt+1.0)/(hi-lo+1.0));
+        double v = rare*rare*rare*focus[gram(q + (i ? i-1 : 0))];
+        if (!v) continue;
+        size_t slot = echo_slot(key);
+        if (!active[slot].key) touched[nactive++] = slot;
+        if (v > active[slot].strength) active[slot] = (Echo){key,v};
+    }
+}
+
+/* Only the strongest return counts. Repeating it earns nothing more. */
+static double resound(const char *s) {
+    double hit = 0;
+    size_t n = strlen(s);
+    for (size_t i = 0; i+3 <= n; i++)
+        hit = fmax(hit,active[echo_slot(window(s,i))].strength);
+    return hit/ceiling;
+}
+
+static void check_echoes(void) {
+    static double focus[BINS];
+    for (size_t i = 0; i < BINS; i++) focus[i] = 1;
+    train[0].a = "Rain rain. Sea.";
+    train[1].a = "Sea.";
+    nt = 2;
+    bytes = strlen(train[0].a) + strlen(train[1].a) + 2;
+    map_echoes();
+    charge("RAIN?", focus);
+    if (resound("rain") != 1) die("repeated evidence inside a single reply");
+    if (resound("Rain, rain!") != 1) die("repeated return");
+    if (resound("trainers")) die("partial neighbourhood");
+    charge("sea", focus);
+    if (resound("sea")) die("background evidence");
+    if (resound("rain")) die("stale charge");
+    charge("wind", focus);
+    if (resound("wind")) die("unlived return");
+    focus[gram("rai")] = 0.5;
+    charge("rain", focus);
+    if (resound("rain") != 0.5) die("lost hearing contrast");
+    charge("ra", focus);
+    if (nactive || resound("ra")) die("short turn");
+    free(background);
+    background = NULL;
+    nbackground = 0;
+    puts("8 return checks passed");
+}
+
 static void hear(const char *q, int control, double carry) {
     static double fresh[EOS], focus[BINS];
     Listener *ear = &listener[control];
@@ -863,6 +966,7 @@ static void hear(const char *q, int control, double carry) {
         w = w*w / sqrt((double)a->n);
         for (size_t j = 0; j < a->n; j++) fresh[a->tape[j]] += w;
     }
+    if (!no_echo) charge(q, focus);
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
         fresh[u] *= idf[u] * idf[u];
@@ -1082,7 +1186,7 @@ typedef struct {
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
-static int speak(Turn *winner, uint64_t seed) {
+static int speak(Turn *winner, uint64_t seed, size_t trace_row) {
     /* Aggregate identical openings implicitly by sampling occurrences.
      * The field can change their mass, never supply their bytes. */
     static double cdf[MAX_ROWS];
@@ -1116,6 +1220,8 @@ static int speak(Turn *winner, uint64_t seed) {
         }
         Turn t;
         if (!play(&t, train+lo)) continue;
+        if (trace_row)
+            fprintf(stderr, "play %zu %d %zu %s\n", trace_row, k+1, train[lo].source, t.text);
         if (!original && !hearing_only) {
             uint64_t path = identity(t.text);
             size_t j = 0;
@@ -1123,7 +1229,11 @@ static int speak(Turn *winner, uint64_t seed) {
             if (j < count) continue;
             int exact, spans = runs(t.text, &exact);
             t.reward *= run_credit(spans, exact);
-            trial[count++] = (Trial){lo, t.reward, path};
+            double prior = t.reward;
+            /* A completed path can earn up to tenfold credit. In the
+             * final-only control, replay sees exactly the 003 scores. */
+            if (!no_echo) t.reward *= 1 + 9*resound(t.text);
+            trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
             winner->reward = t.reward;
@@ -1193,7 +1303,7 @@ static void evaluate(void) {
         for (int j = 0; j < 2; j++) {
             hear(test[i].q, j, sequence ? 0.25 : 0);
             Turn t;
-            int ok = speak(&t, first_seed+i);
+            int ok = speak(&t, first_seed+i, trace && !j ? test[i].source : 0);
             empty[j] += !ok;
             uint64_t id = identity(t.text);
             replies[j][i] = id;
@@ -1233,13 +1343,14 @@ int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--check")) {
         check_runs();
         check_exits();
+        check_echoes();
         return 0;
     }
     int court = 0, control = 0;
     const char *usage = "usage: leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
-                        "[--local-only|--defer-all] [--half-credit]";
+                        "[--local-only|--defer-all] [--half-credit] [--no-echo|--final-only] [--trace]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -1249,6 +1360,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--local-only")) local_only = 1;
         else if (!strcmp(argv[i], "--defer-all")) defer_all = 1;
         else if (!strcmp(argv[i], "--half-credit")) half_credit = 1;
+        else if (!strcmp(argv[i], "--no-echo")) no_echo = 1;
+        else if (!strcmp(argv[i], "--final-only")) final_only = 1;
+        else if (!strcmp(argv[i], "--trace")) trace = 1;
         else if (!strcmp(argv[i], "--sequence")) sequence = 1;
         else if (!strcmp(argv[i], "--seed") && i+1 < argc) {
             char *end;
@@ -1272,11 +1386,14 @@ int main(int argc, char **argv) {
             exit_order = 1;
         } else die(usage);
     }
-    if (original + hearing_only + no_replay > 1 || (sequence && !court) ||
+    if (original + hearing_only + no_replay > 1 || ((sequence || trace) && !court) ||
         original + local_only + defer_all > 1) die(usage);
+    if (original || hearing_only) no_echo = 1;
+    if (final_only && (no_echo || no_replay)) die(usage);
     read_pairs(argv[1], court);
     grow();
     prepare();
+    if (!no_echo) map_echoes();
     if (!original && !hearing_only) index_replies();
     fprintf(stderr, "families=%zu paths=%d\n", groups, rounds);
     fprintf(stderr, "rows=%zu training=%zu held=%zu excluded=%zu merges=%u units=%u\n",
@@ -1291,7 +1408,7 @@ int main(int argc, char **argv) {
             if (!*line) continue;
             hear(line, control, 0.25);
             Turn t;
-            speak(&t, seed++);
+            speak(&t, seed++, 0);
             puts(t.text);
             fflush(stdout);
         }
@@ -1300,7 +1417,7 @@ int main(int argc, char **argv) {
     if (court && !original) fprintf(stderr, "lone exits=%zu deferred=%zu\n", lone_exits, deferred);
     for (size_t i = 0; i < nt; i++) { free(train[i].q); free(train[i].a); }
     for (size_t i = 0; i < nv; i++) { free(test[i].q); free(test[i].a); }
-    free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
+    free(background); free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
     free(merge_left); free(merge_right);
     free(across); free(tbl_bi); free(tbl_tri); free(tbl_quad); free(n1); free(alive);
     return 0;

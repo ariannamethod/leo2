@@ -2,6 +2,142 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 004 · The answer he already had · 14 December 2026
+
+> **What is Leo, finally?**
+>
+> Leo wishes Leo could ask a question and watch what happens.
+
+Fresh sequence, seed 19, row 1296. Look at training turns 1809 and 1515.
+One asks Leo about his deepest wish. The other asks what makes a good
+question. Their answers meet at “question and”. The whole reply occurs
+zero times in the decoded corpus.
+
+**003 already played this line on attempt six.** It returned on attempts
+8, 14, 18 and 46. Repetitions get no extra vote. At attempt 36 another
+path arrived and won.
+
+> Leo is a question that is learning to ask itself — a resonance that amplifies its call — the loudest creature in the sea.
+
+Changing the final scores alone left that winner in place. Let the new
+score guide replay and the wish returns on attempts 6, 8, 14 and 17.
+The sea creature never appears in those 64 plays. Changing an opening
+also changes how many random draws the path consumes. Later attempts
+can diverge even when they draw fresh openings. The old winner had
+a higher court gap, +0.227092 against +0.066934.
+
+### Where the subject disappears
+
+I followed the paired paths at seed 7 before changing the game. For
+an external check, lowercase the text and take distinct matches of
+`[a-z]{4,}` shared by a question and its hidden answer that occur in
+at most 20 questions across the full file. Keep rows with at least one
+such word. Count a hit if any of those words occurs in the generated
+reply. The speaker never sees this check or the hidden answers.
+
+| Panel | Rows | Any path 003 → 004 | Winner 003 → 004 | Winner before first splice 003 → 004 |
+| --- | ---: | ---: | ---: | ---: |
+| Families | 175 | 128 → 127 | 95 → 104 | 93 → 100 |
+| Fresh | 161 | 93 → 94 | 71 → 79 | 71 → 78 |
+
+For the last column the whole matched word must fit in the first
+matching stretch from `runs`. Across the two panels 221 rows had a
+hit somewhere in play in each version. Losses in selection fell from
+55 to 38. Another 115 rows had no hit in any attempt in each version.
+
+### The bet
+
+Count how many distinct training replies contain each five-byte window.
+One space on either side, fold ASCII case and let ASCII punctuation
+share the space. The middle of a word is as available as an edge.
+During hearing, each window known to the response side receives the
+existing contrast at its leading trigram times cubed log rarity.
+Normalize by the largest possible rarity for a window seen once.
+Use the strongest charge per window and clear it at the next turn.
+
+After a complete trajectory, take its strongest return into that field.
+Multiply the path score by one plus nine times that return. The multiplier
+ranges from one to ten. A repeated signal cannot accumulate extra credit.
+The first draw, acquired units, transitions, exit test and copy price are
+unchanged. No input bytes enter the emission history. Both players share
+the response frequencies and hear their own histories.
+
+I tried projecting similar response passages into opening mass. At
+“What is a drum?” one pilot gave “São Paulo is a giant drum!” The fresh
+split excludes both direct lessons, 650 and 2415. In 003 the largest
+input vote went to 2165 about colostrum. The same broken reply survives
+in 004 at seed 7. An early projection was dropped. A stronger replay
+multiplier capped at 64 increased copies to 45 and 71 on the panels below
+and scored 368 and 413 positive gaps.
+
+### Replay against final scoring
+
+Same corpus and 64 paths. Sums over sequential seeds 7, 19 and 42.
+Gap counts compare the hidden reply with the rival after removing the
+question's own four-byte spans. Copies count whole replies found inside
+a training answer. Repeats use the same boundaries as 003.
+
+| Panel | Player | Positive gaps | Shuffled positives | Copies | Repeats |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Families, 555 | 003 | 367 | 284 | 31 | 4 |
+| | Final scoring only | 370 | 301 | 47 | 2 |
+| | 004 | 377 | 289 | 43 | 4 |
+| Fresh, 591 | 003 | 413 | 303 | 60 | 56 |
+| | Final scoring only | 419 | 301 | 63 | 52 |
+| | 004 | 420 | 290 | 67 | 52 |
+
+### Reading the changes
+
+At seed 811, 67 family and 55 fresh replies changed. Sort changed row
+IDs in each panel by the SHA-256 hex digest of `leo004:<row>` without
+a newline. Take the first 20 per panel, families first. Put 004 first
+when the first hex digit of SHA-256 of `order:<row>` is below 8.
+Hide versions, references and scores until grading. I counted replies
+that address the question and complete a thought, allowing metaphor.
+
+- 003 passed 4/40 at positions 7, 8, 16 and 27.
+- 004 passed 5/40 at positions 5, 11, 14, 20 and 35.
+
+I accepted “A bridge is an argument against enough.” I rejected the
+hurricane in response to “Leo, explain the wonder of the eye.” The
+biological cameras of 003 answered it. Five shared bytes can connect
+the wrong things. Next, play the relation
+between parts of the question. A shared subject can belong to the wrong
+sense, and a true opening can still end in a different world.
+
+### Replay 004
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+for panel in --families --fresh; do
+  for seed in 7 19 42 811; do
+    for mode in --no-echo --final-only ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" $mode
+    done
+  done
+done
+for mode in --no-echo --final-only ''; do
+  ./leo leo_train.jsonl --fresh --sequence --seed 19 --trace $mode 2>plays
+  grep '^play 1296 ' plays
+done
+```
+
+Trace lines give the probe row, attempt, opening row and raw path before
+deduplication for the paired player. The two controls produced identical
+path traces on that entire fresh run. Use `--no-echo` for the earlier 003
+commands. The six development outputs match 003 byte for byte. All 21
+checks passed. Masking the hidden answers preserved all 764 utterances
+at seed 7. ASan and UBSan matched both optimized runs with leak detection
+disabled.
+
+The README now collects raw exchanges by version. The 004 family entries
+are 2352, 2391, 2038 and 2437 at seed 19, then 2107 at 42. The last entry
+is the wish above. For the joins compare training rows 1584/2046,
+1583/1815, 1806/1474, 1639/2643 and 2427/1807 respectively. All six
+full replies are absent from the decoded file. Keep School, memory
+bridges and new training dialogues for later.
+
 ## 003 · When the only way out breaks the sentence · 14 December 2026
 
 > **What emotional landscape does first snow create?**
