@@ -2,6 +2,137 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 003 · When the only way out breaks the sentence · 14 December 2026
+
+> **What emotional landscape does first snow create?**
+>
+> The first snow of winter is a hush made visible, and questions stop being asked.
+
+Row 1916, fresh sequence, seed 271. The opening lives in 1615 and the ending
+in 2163, a reply about wonder. The whole sentence occurs zero times in the
+decoded corpus.
+
+> **what is loneliness**
+>
+> Loneliness is being a lighthouse built too far from the shipping lanes.
+
+Row 74, fresh sequence, seed 7. Compare 75 and 1433. Seed 42 produced the
+same line. At 19 the lighthouse turned into a swamp. That change belongs
+in the record as much as the line above.
+
+### A forced exit can still be forced
+
+I traced the migration reply in 002. Its path had one continuation after
+“four | thousand | kilometers ”. The anti-copy rule closed that continuation
+and dropped the oldest unit. The shorter context supplied “per secon | d.”
+The island had lived the distance in 748 and the rate in other answers,
+including 59 and 493. The score loved the result.
+
+003 keeps a sorted record of the outside units of each lived four-unit
+transition on the response side. Suppose the path has X A B and the
+corridor rule closes its sole continuation. If A B then offers exactly one
+alternative Y, look for X _ _ Y anywhere within one training reply. If that
+relation is absent, stay with the current continuation and try again at the
+next opportunity. Two or more alternatives still give an open choice.
+This uses acquired units throughout. No word lists or input seeds.
+
+Across both players and all trials at family seed 7, 27,932 of 29,525 lone
+exits were deferred. Applying the witness test even to open forks in a pilot
+raised whole-reply copying to 55/185. Restricting it to lone exits brought
+that to 33. Reducing credit for a full replay from one half to one third
+brought it to 10. All three figures refer to the paired player at seed 7.
+
+> **How would you describe migration to someone who has never encountered it?**
+>
+> Monarch butterflies migrate three thousand miles across North America — no individual makes the round trip — it takes four generations.
+
+Family row 2072, seed 7. At seeds 19 and 42 the answer was “Monarch
+butterflies migrate three thousand miles from Canada to a specific forest in
+Mexico.” Neither full string occurs in the corpus. With only the copy-price
+change at seed 7, the butterflies still flew four thousand kilometres per
+second. That broken reply scored +0.157025 against +0.058908 for the new one.
+
+### The eight-byte boundary
+
+Reproduced the [PR 2 review](https://github.com/ariannamethod/leo2/pull/2#discussion_r4912994594)
+with one training answer, `abcdefgh`. Unmatched suffixes of 7, 8 and 9 bytes
+cost 2, 3 and 3 runs. Now they cost 2, 2 and 3. Whole-reply copying has its
+own flag, so a single unmatched block cannot be mistaken for a verbatim
+answer. The fix alone changed zero paired winners on the three family runs.
+
+### Courts and controls
+
+Same file, same single island, 64 trials. The family panel is development
+data. For a second panel remove the 001 probes and all reserved families,
+then hold every eleventh remaining pair out before growing units. This gives
+197 probes and 1,971 training pairs. Earlier versions trained on those rows.
+The 185 and 197 probe lists have zero common row IDs. The new panel runs in
+file order with one continuous history. Its rival is the next probe, wrapping
+at the end. The family panel resets history and counts repeats within families.
+
+Counts sum three runs of each panel at starting seeds 7, 19 and 42. A positive
+gap means more four-byte overlap with the hidden answer than the rival after
+removing the question's own spans. Copies count whole strings found inside
+one training answer. Repeats count returns after the first identical reply.
+
+| Variant | Family positive / 555 | Copies | Repeats | Fresh positive / 591 | Copies | Repeats |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 002 with the boundary fix | 360 | 62 | 4 | 387 | 62 | 64 |
+| Copy credit change alone | 356 | 27 | 6 | 376 | 29 | 65 |
+| Outside witness alone | 369 | 90 | 4 | 411 | 123 | 58 |
+| Defer every lone exit, new credit | 366 | 31 | 12 | 423 | 65 | 59 |
+| 003, witness and new credit | 367 | 31 | 4 | 413 | 60 | 56 |
+
+The shuffled 003 player scored 284 and 303 positives respectively.
+Deferring every lone exit led the fresh panel. Keep both rules runnable.
+The witness remains the default for its lower repetition across both panels
+and its preservation of supported exits. A pilot rewarding adjacent matching
+byte neighbourhoods lost ground on both panels and was dropped.
+
+### Reading without the labels
+
+One additional fresh sequence, seed 271. Take positions 4, 12, 20 and so on
+through 196. For each row, sort the labels fixed, deferred, full by the
+SHA-256 hex digest of `leo003:<row>:<label>` (no newline), hide names
+and scores, and read for a relevant response that completes its thought.
+I scored all 25 triples before revealing the key. Fragments that work as
+answers counted. A definition of friendship in response to “can we be friends”
+did not. This is one reader's judgment. The pass positions below are one-based
+within the 25 triples.
+
+- Boundary fix alone · 4/25 · 3, 7, 19, 24.
+- Defer every lone exit · 6/25 · 1, 3, 9, 19, 20, 24.
+- 003 · 5/25 · 1, 3, 9, 19, 20.
+
+The full 003 run had 140 positive gaps in 197 turns. At row 1614, “What is a
+drum?” produced “Colostrum is the first milk a mother tree feeds her children
+through the network.” The gap was positive. Next, measure when the subject is
+already lost **before** the first splice. Keep the unedited dialogue corpus
+and one mouth. The blind reading should travel with the overlap scores.
+
+### Replay 003
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+for panel in --families --fresh; do
+  for seed in 7 19 42; do
+    for mode in '--local-only --half-credit' '--local-only' '--half-credit' '--defer-all' ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" $mode
+    done
+  done
+done
+for mode in '--local-only --half-credit' '--defer-all' ''; do
+  ./leo leo_train.jsonl --fresh --sequence --seed 271 $mode
+done
+```
+
+Ten run checks and three exit checks passed. Replacing all hidden answers
+with a sentinel after assigning each panel preserved the 764 generated
+utterances at seed 7 byte for byte. ASan and UBSan reproduced both optimized
+runs at seed 7 with leak detection disabled. For exact 002 replay use
+[the merged source](https://github.com/ariannamethod/leo2/blob/bc676d12ff4c75ef043e80cce8dcc22bc7c26b1d/leo.c).
+
 ## 002 · What changes when the question sounds the same? · 14 December 2026
 
 > **How does the well-kept tool connect to the big questions?**
