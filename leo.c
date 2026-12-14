@@ -27,6 +27,7 @@ static int original, families, hearing_only, no_replay, sequence, no_history;
 static int no_echo, final_only, trace;
 static int previous, whole_tape, no_link, unit_forks, third_credit;
 static int local_only, defer_all, half_credit, fresh_panel;
+static int v005, flat_heard, fixed_carry, no_carry, no_said, exact_only;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -804,14 +805,100 @@ static uint64_t identity(const char *text) {
     return h;
 }
 
-/* Sonar's heard layer has its own clock. Keep eight inputs as sets of
- * neighbourhoods, never their order or any of Leo's own utterances. */
+/* Only a completed winner leaves a trace. Pack its actual opening units
+ * and fingerprint the whole string, independently of its source rows. */
+#define SAID 256
+typedef struct { uint64_t path, opening; } Spoken;
+typedef struct {
+    Spoken recent[SAID];
+    size_t next, used;
+} Voice;
+
+static uint64_t opening_key(const uint32_t *unit, size_t n) {
+    uint64_t key = 0;
+    for (size_t i = 0; i < 3; i++)
+        key = (key << PACK) | (i < n ? unit[i] : EOS);
+    return key;
+}
+
+static void remember(Voice *voice, Spoken spoken) {
+    voice->recent[voice->next] = spoken;
+    voice->next = (voice->next+1) % SAID;
+    if (voice->used < SAID) voice->used++;
+}
+
+/* Charge each kind of return once. A frequently needed opening can still
+ * win without accumulating an exponential penalty over a conversation. */
+static double return_credit(const Voice *voice, Spoken candidate) {
+    int same = 0, familiar = 0;
+    for (size_t i = 0; i < voice->used; i++) {
+        same |= voice->recent[i].path == candidate.path;
+        familiar |= voice->recent[i].opening == candidate.opening;
+    }
+    return (same ? 0.25 : 1) * (familiar && !exact_only ? 0.25 : 1);
+}
+
+/* The two clocks reset together. Sonar's heard layer keeps eight human
+ * inputs as sets of neighbourhoods, separate from the spoken paths. */
 typedef struct {
     uint8_t past[BINS];
     uint64_t identity[8];
     double state[EOS];
-} Listener;
-static Listener listener[2];
+    Voice said;
+} Dialogue;
+static Dialogue dialogue[2];
+
+static double heard_divisor(unsigned count, size_t frequency, size_t total) {
+    /* Common frames weaken faster than the rare subject of a follow-up. */
+    return 1 + count * (flat_heard ? 1.0 : (double)frequency / total);
+}
+
+/* Compare the incoming response field with the one that survived the
+ * last turn. With no new evidence, leave the old field to decay alone. */
+static double carry_over(const double *past, const double *incoming, size_t n) {
+    if (no_carry) return 0;
+    if (fixed_carry) return 0.25;
+    double a = 0, b = 0, dot = 0;
+    for (size_t i = 0; i < n; i++) {
+        a += past[i]*past[i];
+        b += incoming[i]*incoming[i];
+        dot += past[i]*incoming[i];
+    }
+    return a && b ? 0.25 * (dot/sqrt(a*b)) : 0.25;
+}
+
+static void check_memory(void) {
+    const double a[] = {1,0}, b[] = {0,1}, c[] = {3,4}, zero[] = {0,0};
+    if (carry_over(a,a,2) != 0.25) die("lost aligned field");
+    if (carry_over(a,b,2) != 0) die("unrelated field carried");
+    if (carry_over(a,c,2) != 0.15) die("field scale changed carry");
+    if (carry_over(a,zero,2) != 0.25) die("silent turn erased field");
+    if (heard_divisor(0,8,8) != 1) die("first hearing discounted");
+    if (heard_divisor(2,8,8) != 3) die("lost frame contrast");
+    if (heard_divisor(2,1,8) != 1.25) die("lost rare subject");
+
+    const uint32_t units[] = {1, 2, 3, 4};
+    if (opening_key(units,2) == opening_key(units,3)) die("lost short opening");
+    if (opening_key(units,3) != opening_key(units,4)) die("opening overrun");
+    Voice *v = &dialogue[0].said;
+    Spoken first = {0,0}, other = {1,1};
+    if (return_credit(v,first) != 1) die("empty slots counted");
+    remember(v,first);
+    if (return_credit(v,first) != 0.0625 || return_credit(&dialogue[1].said,first) != 1)
+        die("spoken memory crossed players");
+    if (return_credit(v,(Spoken){1,0}) != 0.25) die("lost opening");
+    if (return_credit(v,(Spoken){0,1}) != 0.25) die("lost path");
+    remember(v,first);
+    if (return_credit(v,first) != 0.0625) die("compounded charge");
+    for (unsigned i = 0; i < SAID-2; i++) remember(v,other);
+    if (return_credit(v,first) != 0.0625) die("early eviction");
+    remember(v,other);
+    if (return_credit(v,first) != 0.0625) die("wrong eviction");
+    remember(v,other);
+    if (return_credit(v,first) != 1) die("stale spoken path");
+    memset(dialogue, 0, sizeof dialogue);
+    puts("17 memory checks passed");
+}
 
 /* A bet can pay off after the mouth has finished. Build the background
  * from answers alone. Five bytes span three adjacent hearing windows.
@@ -1001,10 +1088,10 @@ static void check_links(void) {
     puts("6 link checks passed");
 }
 
-static void hear(const char *q, int control, double carry) {
+static void hear(const char *q, int control, int continuous) {
     static double fresh[EOS], focus[BINS];
-    Listener *ear = &listener[control];
-    if (!carry) memset(ear, 0, sizeof *ear);
+    Dialogue *ear = &dialogue[control];
+    if (!continuous) memset(ear, 0, sizeof *ear);
     memset(marks, 0, sizeof marks);
     memset(fresh, 0, sizeof fresh);
     for (const char *s = q; *s; s++) {
@@ -1028,13 +1115,13 @@ static void hear(const char *q, int control, double carry) {
                 if (marks[h] && focus[h] > contrast) focus[h] = contrast;
             }
         }
-        if (carry && !no_history) {
+        if (continuous && !no_history) {
             uint64_t id = identity(q);
             for (unsigned h = 0; h < BINS; h++) {
                 unsigned count = 0;
                 for (unsigned j = 0; j < 8 && marks[h]; j++)
                     if ((ear->past[h] & (1u<<j)) && ear->identity[j] != id) count++;
-                if (count) focus[h] /= 1 + count;
+                if (count) focus[h] /= heard_divisor(count, df[h], nt);
                 ear->past[h] = (uint8_t)((ear->past[h]<<1) | marks[h]);
             }
             memmove(ear->identity+1, ear->identity, 7*sizeof id);
@@ -1070,6 +1157,7 @@ static void hear(const char *q, int control, double carry) {
         fresh[u] *= idf[u] * idf[u];
         if (fresh[u] > peak) peak = fresh[u];
     }
+    double carry = continuous ? carry_over(ear->state, fresh, nunits) : 0;
     for (size_t u = 0; u < nunits; u++)
         field[u] = ear->state[u] = carry * ear->state[u] + (peak ? fresh[u] / peak : 0);
 }
@@ -1328,7 +1416,8 @@ typedef struct {
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
-static int speak(Turn *winner, uint64_t seed, size_t trace_row) {
+static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
+    Voice *voice = &dialogue[control].said;
     /* Aggregate identical openings implicitly by sampling occurrences.
      * The field can change their mass, never supply their bytes. */
     static double cdf[MAX_ROWS];
@@ -1375,6 +1464,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row) {
             /* A completed path can earn up to tenfold credit. In the
              * final-only control, replay sees exactly the 003 scores. */
             if (!no_echo) t.reward *= 1 + 9*resound(t.text);
+            if (!no_said)
+                t.reward *= return_credit(voice, (Spoken){path, opening_key(t.unit,t.n)});
             trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
@@ -1384,6 +1475,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row) {
             memcpy(winner->unit, t.unit, t.n*sizeof *t.unit);
         }
     }
+    if (!no_said && winner->reward >= 0)
+        remember(voice, (Spoken){identity(winner->text), opening_key(winner->unit,winner->n)});
     return winner->reward >= 0;
 }
 
@@ -1437,15 +1530,15 @@ static void evaluate(void) {
     for (size_t i = 0; i < nv; i++) {
         if (families && (!i || rival[i-1] != i)) {
             first = i;
-            memset(listener, 0, sizeof listener);
+            memset(dialogue, 0, sizeof dialogue);
         }
         double gap[2];
         int both_new = 1;
         printf("\n%zu Q %s\n", test[i].source, test[i].q);
         for (int j = 0; j < 2; j++) {
-            hear(test[i].q, j, sequence ? 0.25 : 0);
+            hear(test[i].q, j, sequence);
             Turn t;
-            int ok = speak(&t, first_seed+i, trace && !j ? test[i].source : 0);
+            int ok = speak(&t, first_seed+i, trace && !j ? test[i].source : 0, j);
             empty[j] += !ok;
             uint64_t id = identity(t.text);
             replies[j][i] = id;
@@ -1487,6 +1580,7 @@ int main(int argc, char **argv) {
         check_exits();
         check_echoes();
         check_links();
+        check_memory();
         return 0;
     }
     int court = 0, control = 0;
@@ -1494,13 +1588,20 @@ int main(int argc, char **argv) {
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
                         "[--local-only|--defer-all] [--half-credit] [--no-echo|--final-only] [--trace] "
-                        "[--004] [--whole-tape] [--no-link] [--unit-forks] [--third-credit]";
+                        "[--004] [--whole-tape] [--no-link] [--unit-forks] [--third-credit] "
+                        "[--005] [--flat-heard] [--fixed-carry|--no-carry] [--no-said|--exact-only]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
         else if (!strcmp(argv[i], "--hearing-only")) hearing_only = 1;
         else if (!strcmp(argv[i], "--no-replay")) no_replay = 1;
         else if (!strcmp(argv[i], "--no-heard")) no_history = 1;
+        else if (!strcmp(argv[i], "--flat-heard")) flat_heard = 1;
+        else if (!strcmp(argv[i], "--fixed-carry")) fixed_carry = 1;
+        else if (!strcmp(argv[i], "--no-carry")) no_carry = 1;
+        else if (!strcmp(argv[i], "--no-said")) no_said = 1;
+        else if (!strcmp(argv[i], "--exact-only")) exact_only = 1;
+        else if (!strcmp(argv[i], "--005")) v005 = 1;
         else if (!strcmp(argv[i], "--local-only")) local_only = 1;
         else if (!strcmp(argv[i], "--defer-all")) defer_all = 1;
         else if (!strcmp(argv[i], "--half-credit")) half_credit = 1;
@@ -1537,10 +1638,13 @@ int main(int argc, char **argv) {
     }
     if (original + hearing_only + no_replay > 1 || ((sequence || trace) && !court) ||
         original + local_only + defer_all > 1) die(usage);
+    if ((fixed_carry && no_carry) || (no_said && exact_only)) die(usage);
     if (original || hearing_only) no_echo = 1;
     if (final_only && (no_echo || no_replay)) die(usage);
     if (previous || no_echo || final_only)
         whole_tape = no_link = unit_forks = third_credit = 1;
+    if (v005 || previous || no_echo || final_only)
+        flat_heard = fixed_carry = no_said = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court);
     grow();
@@ -1559,9 +1663,9 @@ int main(int argc, char **argv) {
             line[strcspn(line, "\r\n")] = 0;
             if (strlen(line) > MAX_TURN || !utf8((unsigned char *)line)) die("invalid input");
             if (!*line) continue;
-            hear(line, control, 0.25);
+            hear(line, control, 1);
             Turn t;
-            speak(&t, seed++, 0);
+            speak(&t, seed++, 0, control);
             puts(t.text);
             fflush(stdout);
         }
