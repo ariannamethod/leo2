@@ -5,6 +5,7 @@ Everything in this repository is governed by the Manifesto. All local
 instructions, agents, contributions and reviews are subordinate to it.
 
 Read and maintain [leolog.md](leolog.md) as the sole project journal.
-No README. Keep the organism in one C source. Netta acquires the language
+Keep README.md to the single exchange chosen by Oleg.
+Keep the organism in one C source. Netta acquires the language
 and speaks. No seed from prompt. Preserve failures and controls alongside
 the raw voice. Keep this work in leo2 until Oleg decides to move it home.

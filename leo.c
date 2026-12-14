@@ -4,6 +4,7 @@
  * Changes: fenced tapes, a dialogue field, whole-turn play and a blind court.
  * Build and run in leolog.md.
  */
+#include <errno.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -21,7 +22,9 @@
 #define MAX_TURN 65536
 #define MAX_ROWS 32000
 #define MAX_BYTES (16u << 20)
-#define ROUNDS 64
+static int rounds = 64;
+static int original, families, hearing_only, no_replay, sequence, no_history;
+static uint64_t first_seed = 7;
 #define MAX_STEPS 96
 #define COURT 10
 
@@ -152,6 +155,67 @@ typedef struct {
 } Pair;
 static Pair train[MAX_ROWS], test[MAX_ROWS];
 static size_t nt, nv, excluded, bytes;
+static size_t rival[MAX_ROWS], groups;
+
+/* Evaluation only. Identify repeated frames by the outside bytes of the
+ * input. The speaker never gets the frame, group ID or rival. */
+typedef struct { char edge[22]; size_t index; } Frame;
+static int frame_order(const void *x, const void *y) {
+    const Frame *a = x, *b = y;
+    int order = memcmp(a->edge, b->edge, sizeof a->edge);
+    if (order) return order;
+    return (a->index > b->index) - (a->index < b->index);
+}
+
+static void hold_families(void) {
+    Frame *frames = alloc(nt, sizeof *frames);
+    unsigned char *held = alloc(nt, 1);
+    size_t nf = 0;
+    for (size_t i = 0; i < nt; i++) {
+        const char *q = train[i].q;
+        size_t n = strlen(q);
+        if (n < 28) continue;
+        Frame *f = &frames[nf++];
+        f->index = i;
+        memcpy(f->edge, q, 13);
+        memcpy(f->edge+13, q+n-9, 9);
+    }
+    qsort(frames, nf, sizeof *frames, frame_order);
+    for (size_t i = 0, j; i < nf; i = j) {
+        j = i+1;
+        while (j < nf && !memcmp(frames[i].edge, frames[j].edge, 22)) j++;
+        if (j-i < 5) continue;
+        size_t first = nv;
+        for (size_t k = i; k < j; k++) {
+            size_t ix = frames[k].index;
+            held[ix] = 1;
+            /* Exclude the 001 probes from both sides of this panel. */
+            if ((ix+1) % COURT) test[nv++] = train[ix];
+            else { free(train[ix].q); free(train[ix].a); excluded++; }
+        }
+        if (nv-first < 2) {
+            if (nv > first) {
+                nv--;
+                free(test[nv].q); free(test[nv].a); excluded++;
+            }
+            continue;
+        }
+        groups++;
+        for (size_t k = first; k < nv; k++) rival[k] = k+1 < nv ? k+1 : first;
+    }
+    size_t w = 0;
+    bytes = 0;
+    for (size_t i = 0; i < nt; i++) if (!held[i]) {
+        if (!((i+1) % COURT)) {
+            free(train[i].q); free(train[i].a); excluded++;
+            continue;
+        }
+        bytes += strlen(train[i].q) + strlen(train[i].a) + 2;
+        train[w++] = train[i];
+    }
+    nt = w;
+    free(frames); free(held);
+}
 
 static void read_pairs(const char *file, int court) {
     FILE *f = fopen(file, "rb");
@@ -184,7 +248,7 @@ static void read_pairs(const char *file, int court) {
         /* Corpus split only. No such rule in speech or inference. */
         if (!strncmp(p.q, "Tell me: ", 9) && !strncmp(p.a, p.q + 9, strlen(p.q + 9))) {
             free(p.q); free(p.a); excluded++;
-        } else if (court && ++eligible % COURT == 0) test[nv++] = p;
+        } else if (court && !families && ++eligible % COURT == 0) test[nv++] = p;
         else {
             bytes += strlen(p.q) + strlen(p.a) + 2;
             train[nt++] = p;
@@ -192,6 +256,8 @@ static void read_pairs(const char *file, int court) {
     }
     if (ferror(f)) die("read error");
     fclose(f);
+    if (families) hold_families();
+    else for (size_t i = 0; i < nv; i++) rival[i] = (i+1)%nv;
     if (nt < 2 || (court && nv < 2)) die("too few dialogues");
 }
 /* ── rng (pinned xorshift64, Body 0's rule) ── */
@@ -645,6 +711,7 @@ static size_t support_close_token(size_t n, uint32_t token, int *closed) {
 #define BINS 65536
 static uint32_t df[BINS], marks[BINS];
 static double rarity[BINS];
+static double credit[2][BINS], norm[2][MAX_ROWS];
 static size_t shuffled[MAX_ROWS];
 
 static unsigned gram(const char *s) {
@@ -655,6 +722,39 @@ static unsigned gram(const char *s) {
     }
     return pair_hash(h) % BINS;
 }
+/* A bet for each heard neighbourhood. Does it resurface across the
+ * boundary more often than in an unrelated reply? One trial per pair.
+ * Both players earn their own evidence, including the shuffled player.
+ * The forecast affects hearing, never the continuation table. */
+static void learn(int control) {
+    static uint32_t seen[BINS], heard[BINS], wins[BINS], base[BINS];
+    memset(seen, 0, sizeof seen);
+    memset(heard, 0, sizeof heard);
+    memset(wins, 0, sizeof wins);
+    memset(base, 0, sizeof base);
+    for (size_t i = 0; i < nt; i++) {
+        const char *a = train[control ? shuffled[i] : i].a;
+        for (const char *s = a; *s; s++) {
+            unsigned h = gram(s);
+            if (seen[h] != i+1) { base[h]++; seen[h] = i+1; }
+        }
+        for (const char *s = train[i].q; *s; s++) {
+            unsigned h = gram(s);
+            if (heard[h] != i+1 && seen[h] == i+1) wins[h]++;
+            heard[h] = i+1;
+        }
+    }
+    for (int h = 0; h < BINS; h++) {
+        double gain = (wins[h] - (double)df[h]*base[h]/nt) / (df[h]+1.0);
+        credit[control][h] = rarity[h] * (0.05 + fmax(0, gain));
+    }
+    for (size_t i = 0; i < nt; i++) {
+        double total = 0;
+        for (const char *s = train[i].q; *s; s++) total += credit[control][gram(s)];
+        norm[control][i] = total + 1e-9;
+    }
+}
+
 static void prepare(void) {
     rng_state = 0x3243f6a8885a308dULL;
     for (size_t i = 0; i < nt; i++) {
@@ -674,23 +774,73 @@ static void prepare(void) {
         for (char *s = train[i].q; *s; s++) total += rarity[gram(s)];
         train[i].norm = total + 1e-9;
     }
+    if (!original) { learn(0); learn(1); }
 }
 
-/* Weighted containment of input features, followed by a projection onto
- * acquired units. Common units are discounted on both sides of the turn. */
+static uint64_t identity(const char *text) {
+    uint64_t h = 1;
+    for (const unsigned char *p = (const unsigned char *)text; *p; p++)
+        h = (h ^ *p) * 1099511628211ULL;
+    return h;
+}
+
+/* Sonar's heard layer has its own clock. Keep eight inputs as sets of
+ * neighbourhoods, never their order or any of Leo's own utterances. */
+typedef struct {
+    uint8_t past[BINS];
+    uint64_t identity[8];
+    double state[EOS];
+} Listener;
+static Listener listener[2];
+
 static void hear(const char *q, int control, double carry) {
-    static double fresh[EOS];
+    static double fresh[EOS], focus[BINS];
+    Listener *ear = &listener[control];
+    if (!carry) memset(ear, 0, sizeof *ear);
     memset(marks, 0, sizeof marks);
     memset(fresh, 0, sizeof fresh);
-    for (const char *s = q; *s; s++) marks[gram(s)] = 1;
+    for (const char *s = q; *s; s++) {
+        marks[gram(s)] = 1;
+        focus[gram(s)] = 1;
+    }
+    /* Listen for contrast. Shared evidence in two nearly identical calls
+     * has little power to tell those calls apart. Compare with lived
+     * inputs only. A repeated observation of the same call is no rival. */
+    if (!original) {
+        size_t n = strlen(q);
+        for (size_t i = 0; i < nt; i++) {
+            const char *other = train[i].q;
+            size_t shared = 0, m = strlen(other);
+            if (!strcmp(q, other)) continue;
+            for (const char *s = other; *s; s++) shared += marks[gram(s)];
+            double overlap = (double)shared / (m > n ? m : n);
+            double contrast = 1 - overlap*overlap;
+            for (const char *s = other; *s; s++) {
+                unsigned h = gram(s);
+                if (marks[h] && focus[h] > contrast) focus[h] = contrast;
+            }
+        }
+        if (carry && !no_history) {
+            uint64_t id = identity(q);
+            for (unsigned h = 0; h < BINS; h++) {
+                unsigned count = 0;
+                for (unsigned j = 0; j < 8 && marks[h]; j++)
+                    if ((ear->past[h] & (1u<<j)) && ear->identity[j] != id) count++;
+                if (count) focus[h] /= 1 + count;
+                ear->past[h] = (uint8_t)((ear->past[h]<<1) | marks[h]);
+            }
+            memmove(ear->identity+1, ear->identity, 7*sizeof id);
+            ear->identity[0] = id;
+        }
+    }
     for (size_t i = 0; i < nt; i++) {
         double hit = 0;
         for (char *s = train[i].q; *s; s++) {
             unsigned h = gram(s);
-            if (marks[h]) hit += rarity[h];
+            if (marks[h]) hit += original ? rarity[h] : credit[control][h]*focus[h]*focus[h];
         }
         if (!hit) continue;
-        double w = hit * hit / train[i].norm;
+        double w = hit * hit / (original ? train[i].norm : norm[control][i]);
         const Pair *a = train + (control ? shuffled[i] : i);
         w = w*w / sqrt((double)a->n);
         for (size_t j = 0; j < a->n; j++) fresh[a->tape[j]] += w;
@@ -701,7 +851,7 @@ static void hear(const char *q, int control, double carry) {
         if (fresh[u] > peak) peak = fresh[u];
     }
     for (size_t u = 0; u < nunits; u++)
-        field[u] = carry * field[u] + (peak ? fresh[u] / peak : 0);
+        field[u] = ear->state[u] = carry * ear->state[u] + (peak ? fresh[u] / peak : 0);
 }
 
 static uint32_t step(const uint32_t *em, size_t n, unsigned *run) {
@@ -777,6 +927,64 @@ static int play(Turn *t, const Pair *opening) {
     return 1;
 }
 
+/* Byte evidence, separate from the mouth. Index the response side only.
+ * Raw bytes verify each hash hit. No match ever crosses a turn. */
+typedef struct { uint32_t next; uint16_t row, pos; } Occurrence;
+static Occurrence *index8;
+static uint32_t head[1<<18];
+
+static unsigned fingerprint(const char *p) {
+    uint64_t key;
+    memcpy(&key, p, 8);
+    return pair_hash(key) & ((1<<18)-1);
+}
+
+static void index_replies(void) {
+    index8 = alloc(bytes+1, sizeof *index8);
+    uint32_t n = 0;
+    for (size_t i = 0; i < nt; i++) {
+        size_t len = strlen(train[i].a);
+        for (size_t j = 0; j+8 <= len; j++) {
+            unsigned h = fingerprint(train[i].a+j);
+            index8[++n] = (Occurrence){head[h], (uint16_t)i, (uint16_t)j};
+            head[h] = n;
+        }
+    }
+}
+
+/* Charge paths that keep abandoning what they just began. A first
+ * recombination is free. Extra unrelated runs incur additional debt. */
+static int runs(const char *text) {
+    size_t n = strlen(text);
+    if (n < 8) {
+        for (size_t i = 0; i < nt; i++) if (strstr(train[i].a, text)) return 1;
+        return 2;
+    }
+    int count = 0;
+    for (size_t i = 0; i+8 <= n;) {
+        size_t best = 0;
+        for (uint32_t j = head[fingerprint(text+i)]; j; j = index8[j].next) {
+            const char *p = train[index8[j].row].a + index8[j].pos;
+            size_t k = 0;
+            while (i+k < n && p[k] == text[i+k]) k++;
+            if (k > best) best = k;
+            if (i+best == n) break;
+        }
+        count++;
+        i += best < 8 ? 8 : best;
+        if (i == n && best >= 8) return count;
+    }
+    return count+1;
+}
+typedef struct {
+    size_t opening;
+    double value;
+    uint64_t path;
+} Trial;
+
+/* Replay a successful opening, then let the mouth roll again. Duplicate
+ * outcomes have one vote, however often chance brings them back. The tape
+ * receives no generated text. All trial memory expires at the next turn. */
 static int speak(Turn *winner, uint64_t seed) {
     /* Aggregate identical openings implicitly by sampling occurrences.
      * The field can change their mass, never supply their bytes. */
@@ -791,7 +999,9 @@ static int speak(Turn *winner, uint64_t seed) {
     rng_state = seed ^ 0x9e3779b97f4a7c15ULL;
     winner->reward = -1;
     winner->text[0] = 0;
-    for (int k = 0; k < ROUNDS; k++) {
+    static Trial trial[4096];
+    size_t count = 0;
+    for (int k = 0; k < rounds; k++) {
         double r = rng_double()*sum;
         size_t lo = 0, hi = nt-1;
         while (lo < hi) {
@@ -799,8 +1009,26 @@ static int speak(Turn *winner, uint64_t seed) {
             if (cdf[m] <= r) lo = m+1;
             else hi = m;
         }
+        if (!original && !hearing_only && !no_replay && k%2 && count >= 2) {
+            size_t pick = rng_below(count);
+            for (int j = 0; j < 3; j++) {
+                size_t alt = rng_below(count);
+                if (trial[alt].value > trial[pick].value) pick = alt;
+            }
+            lo = trial[pick].opening;
+        }
         Turn t;
-        if (play(&t, train+lo) && t.reward > winner->reward) {
+        if (!play(&t, train+lo)) continue;
+        if (!original && !hearing_only) {
+            uint64_t path = identity(t.text);
+            size_t j = 0;
+            while (j < count && trial[j].path != path) j++;
+            if (j < count) continue;
+            int spans = runs(t.text);
+            t.reward *= spans == 1 ? 0.50 : 1.0 / sqrt(spans-1);
+            trial[count++] = (Trial){lo, t.reward, path};
+        }
+        if (t.reward > winner->reward) {
             winner->reward = t.reward;
             winner->n = t.n;
             strcpy(winner->text, t.text);
@@ -855,20 +1083,32 @@ static void evaluate(void) {
     int wins[2] = {0}, ties[2] = {0}, copies[2] = {0}, empty[2] = {0};
     int better = 0, equal = 0, novel = 0, novel_better = 0, novel_equal = 0;
     double total[2] = {0};
+    static uint64_t replies[2][MAX_ROWS];
+    size_t repeated[2] = {0}, first = 0;
     for (size_t i = 0; i < nv; i++) {
+        if (families && (!i || rival[i-1] != i)) {
+            first = i;
+            memset(listener, 0, sizeof listener);
+        }
         double gap[2];
         int both_new = 1;
         printf("\n%zu Q %s\n", test[i].source, test[i].q);
         for (int j = 0; j < 2; j++) {
-            hear(test[i].q, j, 0);
+            hear(test[i].q, j, sequence ? 0.25 : 0);
             Turn t;
-            int ok = speak(&t, 7+i);
+            int ok = speak(&t, first_seed+i);
             empty[j] += !ok;
+            uint64_t id = identity(t.text);
+            replies[j][i] = id;
+            for (size_t k = first; k < i; k++) if (replies[j][k] == id) {
+                repeated[j]++;
+                break;
+            }
             int verbatim = ok && copied(t.text);
             copies[j] += verbatim;
             if (!ok || verbatim) both_new = 0;
             gap[j] = similarity(test[i].q, t.text, test[i].a)
-                   - similarity(test[i].q, t.text, test[(i+1)%nv].a);
+                   - similarity(test[i].q, t.text, test[rival[i]].a);
             wins[j] += gap[j] > 0;
             ties[j] += gap[j] == 0;
             total[j] += gap[j];
@@ -883,6 +1123,7 @@ static void evaluate(void) {
             novel_equal += gap[0] == gap[1];
         }
     }
+    fprintf(stderr, "repeats after first (paired/shuffled): %zu/%zu\n", repeated[0], repeated[1]);
     for (int j = 0; j < 2; j++)
         printf("%s n=%zu wins=%d ties=%d mean_gap=%+.7f verbatim=%d empty=%d\n",
                j ? "shuffled" : "paired", nv, wins[j], ties[j], total[j]/nv, copies[j], empty[j]);
@@ -892,24 +1133,50 @@ static void evaluate(void) {
 }
 
 int main(int argc, char **argv) {
-    int court = argc == 3 && !strcmp(argv[2], "--court");
-    int control = argc == 3 && !strcmp(argv[2], "--shuffled");
-    if (argc == 3 && (!strcmp(argv[2], "--raw") || !strcmp(argv[2], "--fences"))) {
-        court = 1;
-        split_sentences = !strcmp(argv[2], "--fences");
-        exit_order = 1;
+    int court = 0, control = 0;
+    const char *usage = "usage: leo file.jsonl [--court|--families|--raw|--fences|--shuffled] "
+                        "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
+                        "[--seed 0..4294967295] [--sequence] [--no-heard]";
+    if (argc < 2) die(usage);
+    for (int i = 2; i < argc; i++) {
+        if (!strcmp(argv[i], "--original")) original = 1;
+        else if (!strcmp(argv[i], "--hearing-only")) hearing_only = 1;
+        else if (!strcmp(argv[i], "--no-replay")) no_replay = 1;
+        else if (!strcmp(argv[i], "--no-heard")) no_history = 1;
+        else if (!strcmp(argv[i], "--sequence")) sequence = 1;
+        else if (!strcmp(argv[i], "--seed") && i+1 < argc) {
+            char *end;
+            errno = 0;
+            first_seed = strtoull(argv[++i], &end, 10);
+            if (errno || end == argv[i] || *end || first_seed > UINT32_MAX) die(usage);
+        }
+        else if (!strcmp(argv[i], "--rounds") && i+1 < argc) {
+            char *end;
+            long r = strtol(argv[++i], &end, 10);
+            if (*end || r < 1 || r > 4096) die(usage);
+            rounds = (int)r;
+        } else if (court || control) die(usage);
+        else if (!strcmp(argv[i], "--court")) court = 1;
+        else if (!strcmp(argv[i], "--families")) court = families = 1;
+        else if (!strcmp(argv[i], "--shuffled")) control = 1;
+        else if (!strcmp(argv[i], "--raw") || !strcmp(argv[i], "--fences")) {
+            court = original = 1;
+            split_sentences = !strcmp(argv[i], "--fences");
+            exit_order = 1;
+        } else die(usage);
     }
-    if (argc != 2 && !court && !control)
-        die("usage: leo file.jsonl [--court|--raw|--fences|--shuffled]");
+    if (original + hearing_only + no_replay > 1 || (sequence && !court)) die(usage);
     read_pairs(argv[1], court);
     grow();
     prepare();
+    if (!original && !hearing_only) index_replies();
+    fprintf(stderr, "families=%zu paths=%d\n", groups, rounds);
     fprintf(stderr, "rows=%zu training=%zu held=%zu excluded=%zu merges=%u units=%u\n",
             row, nt, nv, excluded, nmerges, nunits);
     if (court) evaluate();
     else {
         char line[MAX_TURN+2];
-        uint64_t seed = 7;
+        uint64_t seed = first_seed;
         while (fgets(line, sizeof line, stdin)) {
             line[strcspn(line, "\r\n")] = 0;
             if (strlen(line) > MAX_TURN || !utf8((unsigned char *)line)) die("invalid input");
@@ -924,7 +1191,7 @@ int main(int argc, char **argv) {
     }
     for (size_t i = 0; i < nt; i++) { free(train[i].q); free(train[i].a); }
     for (size_t i = 0; i < nv; i++) { free(test[i].q); free(test[i].a); }
-    free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
+    free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
     free(merge_left); free(merge_right);
     free(tbl_bi); free(tbl_tri); free(tbl_quad); free(n1); free(alive);
     return 0;
