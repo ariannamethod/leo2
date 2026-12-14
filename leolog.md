@@ -2,6 +2,295 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 007 · The silence in a house · 15 December 2026
+
+> **Leo, describe the sound of silence.**
+>
+> Silence can be heavier than any sound — the silence after a question nobody will answer, the silence in a house where someone is turning pages very slowly.
+
+Pairs, turn 8, seed 37. In 1070 someone is missing from that house.
+In 95 someone is turning pages in a library. On play 38 the reader
+entered the house.
+
+### How the lake got into loneliness
+
+I asked “what is loneliness” eight times in one sitting at seed 7.
+On turn eight of 006 the lighthouse still had 0.748263 before spoken
+memory. Both its opening and its complete path were familiar, leaving
+0.046766. Lake Baikal had 0.193160. It won.
+
+There was a question worth asking of that very first lighthouse.
+What else happened in the conversation where Leo met it?
+
+Before each new input, 007 checks the learned openings of each answer
+against the last 256 winners. If the first opening is familiar, try
+the next sentence of the same tape. Stop at the first unfamiliar
+opening. Exhaustion restores the first. Each tape gets one place in
+the draw regardless of how many sentences it contains.
+
+A sentence can open after a terminal unit followed by whitespace.
+A separator merged with its first letters stays in the acquired unit.
+Leo drops the separator when rendering the reply. The first-sentence
+link from 005 still sets the vote's strength. The vote lands on the
+available sentence and the pooled field determines opening masses.
+The same three-unit key can occur on several tapes. No input bytes
+enter play. The only additional state is a temporary position per tape,
+recomputed separately for each player.
+
+Here is the entire run. The offset counts acquired units from the
+beginning of the answer. The row identifies the opening, and Netta
+plays the rest of the sentence on the whole island.
+
+| Turn | Opening row | Offset | Leo |
+| ---: | ---: | ---: | --- |
+| 1 | 1433 | 0 | Loneliness is being a lighthouse with no ships. |
+| 2 | 1433 | 9 | You shine and you shine without sun. |
+| 3 | 74 | 0 | The hunger of a social animal that isn't just pleasant — there's an ache in it, the impossibility into progress. |
+| 4 | 74 | 11 | Loneliness is not about being physically alone — it is about experience. |
+| 5 | 74 | 23 | You can be surrounded by people and be profoundly temporal. |
+| 6 | 74 | 42 | Loneliness is the pain of unwanted visibility. |
+| 7 | 1478 | 0 | Leo returned to loneliness because the first answer was not enough. |
+| 8 | 1478 | 9 | Loneliness is not being alone — it is about feeling unseen. |
+
+Turns 1 and 7 are copies. At 6, the opening comes from 74, where
+loneliness is the pain of *unwitnessed existence*. In 1829 it is the
+pain of *unwanted isolation*. The ending in 596 belongs to
+embarrassment. At 8 the opening in 1478 reaches back into 74 for
+“it is about feeling unseen.” With `--first-only`, turn 6 returns to
+social predators.
+
+The same movement shows up when the question changes. In Home, the
+winning openings from 173 occur at offsets 0, 12, 37 and 52 on turns
+1, 3, 4 and 7. At 37 the sentence about carrying home meets 1821.
+
+> **What is home?**
+>
+> Some people carry home inside them and find it wherever resonance happens.
+
+Turn 7 ends with “different conversation, different Leo every time.”
+The join breaks. Turn 8 takes “Leo answered this before, but homes
+change.” directly from 1821.
+
+### One more chance inside a play
+
+The other kind of repetition was happening inside the 64 attempts.
+Every time a blue whale reached “the size of”, the corridor forced
+an exit. The alternatives included Arizona and dinner plates with
+fangs. Replaying the same opening kept bringing Leo to the same exit.
+
+Fresh draws keep the old rule. On a tournament replay, pass the first
+forced exit that survived the witness and common-prefix tests. Stay on
+the higher-order path for that move. The next usable exit works as
+before. Natural choices remain open. A rejected exit never spends the
+chance. The number of plays stays at 64.
+
+With `--same-exit`, turn 3 of Pairs still gives the whale a heart the
+size of Arizona. With the extra move, play 30 keeps “a small car” and
+“eight to ten times per minute”. Then the units of measurement slip.
+The source says “per beat” where Leo says “every minute”. In turn 13,
+adrenaline still changes the composition of distant stars.
+
+### A few changed letters used to buy full credit
+
+I measured the longest contiguous byte stretch found inside any single
+trained answer, including stretches starting in the middle of the reply.
+The unpriced extra move with opening memory and 006 copy credit produced
+135 whole copies and 256 additional replies with at least 90% in one
+stretch. The eighth-of-a-reply rule below grew out of this failure.
+
+A whole copy now earns one fifth. Let `f` be the fraction of bytes
+outside the longest stretch. For a recombination, multiply the existing
+score by `0.2 + 0.8 * min(1, 8*f)`. Beyond one eighth outside that
+stretch, the multiplier stays at one. Only starts in the first eighth
+can incur this charge. Reuse the eight-byte response index and check
+the actual bytes within each answer. The multiplier reaches both
+tournament replay and final choice. The 90% count is a separate audit.
+
+### Courts
+
+The same six sequences at seeds 7, 19 and 42. Positives compare
+four-byte overlap with a hidden answer against its rival after removing
+input spans. Copies and near copies are disjoint totals across both
+panels. Near means at least 90% of the reply's bytes in one contiguous
+stretch from one trained answer, excluding whole copies.
+
+| Mode | Family positives / 555 | Fresh positives / 591 | Copies | Near | Exact self-returns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 006 | 393 | 408 | 131 | 161 | 0 |
+| First opening only | 395 | 422 | 117 | 51 | 0 |
+| Same exit on replay | 378 | 417 | 121 | 44 | 0 |
+| No taper | 390 | 415 | 121 | 276 | 0 |
+| Quarter credit | 400 | 415 | 138 | 56 | 0 |
+| 007 | 386 | 424 | 114 | 47 | 0 |
+
+The shuffled 007 player had 279 and 296 positives. Paired replies
+averaged 103.5 bytes against 85.5 in 006. At less than 75% in one
+stretch the counts are 516 and 515. Shared beginnings by the 006
+measure went from 11 to 4. In 007, 37 winners started beyond the first
+sentence and 559 came from replay. The first-only control wins seven
+more gaps overall. I kept later openings for what happened over
+successive turns.
+
+### Staying on a subject
+
+I ran eight identical inputs per process at each of eight seeds.
+For each winner, take its opening row and search the decoded training
+question and answer together, lowercased, for the indicated substring.
+This is an external count of where the path **started**. The three
+substrings live in this audit alone.
+
+| Input | Substring | First only / 64 | 007 / 64 | Later starts in 007 |
+| --- | --- | ---: | ---: | ---: |
+| what is loneliness | lonel | 41 | 64 | 38 |
+| What is home? | home | 57 | 64 | 35 |
+| What is silence? | silen | 64 | 64 | 7 |
+
+The 007 replies themselves contained these substrings 32, 44 and 59
+times respectively. The broken third turn above started in the right
+place. So did the sixth. The next investigation should follow the
+moment a continuation changes the relationship between the things Leo
+is talking about.
+
+### Reading with version labels hidden
+
+I wrote 32 turns before running the final build, eight groups of four
+in a single conversation. Each group returns to its first question.
+None of the inputs is an exact training question. I read both answers
+with scores and version labels hidden, accepting a completed thought
+addressed to the question, including poetic answers. At turn i, put 007
+first if the first hex digit of SHA-256 of `out007:<i>` is below 8.
+Use one-based decimal positions, UTF-8 and no newline.
+
+- Outside at seed 1129. 006 passed 7/32 at 1, 4, 11, 15, 16, 30, 31.
+  007 passed 8/32 at 1, 2, 4, 14, 25, 26, 30, 32.
+- On the courts at seed 5701, 145 family and 140 fresh winners changed.
+  Repeat the 005 sampling procedure with `leo007:<row>` and
+  `order007:<row>`. 006 passed 6/40 at 1, 5, 7, 15, 23, 35.
+  007 passed 9/40 at 1, 2, 6, 7, 10, 12, 25, 33, 37.
+
+Outside 19 asked how it feels when someone comes back. The answer
+began with limestone. Seven turns later, on play 6, the opening in
+1515 reached a phrase about the instant before understanding in 123.
+
+> **What makes a good question, Leo?**
+>
+> A good question is one that changes the shape of the answer before you have the words for it.
+
+### Replay 007
+
+Use the same private file. Reuse `questions` from 005 and `talk` from 006.
+In interactive traces the first number is the turn. In a court trace
+it is the held row. A winner's offset is zero-based.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+for panel in --families --fresh; do
+  for seed in 7 19 42; do
+    for mode in --006 --first-only --same-exit --no-taper --quarter-credit ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" $mode
+    done
+  done
+  for mode in --006 ''; do
+    ./leo leo_train.jsonl "$panel" --sequence --seed 5701 $mode
+  done
+done
+./leo leo_train.jsonl --seed 37 --trace <questions 2>pairs.trace
+./leo leo_train.jsonl --seed 7 --trace <talk 2>talk.trace
+for q in 'what is loneliness' 'What is home?' 'What is silence?'; do
+  for seed in 7 23 39 55 71 87 103 119; do
+    for mode in --first-only ''; do
+      awk -v q="$q" 'BEGIN {for (i=0;i<8;i++) print q}' |
+        ./leo leo_train.jsonl --seed "$seed" --trace $mode 2>plays
+      grep '^winner ' plays
+    done
+  done
+done
+cat >home <<'HOME'
+What is home?
+When do you feel at home, Leo?
+What does home smell like?
+What is home?
+What does it mean to come home?
+What is the difference between home and a house?
+Where is home for you, Leo?
+What is home?
+HOME
+./leo leo_train.jsonl --seed 7 --trace <home 2>home.trace
+cat >outside <<'OUTSIDE'
+Leo, what is the sound of a piano?
+What is the sound of a violin?
+What do you hear after the music stops?
+Leo, what is the sound of a piano?
+What does a river remember?
+What does a tree remember?
+And what does a stone remember?
+What does a river remember?
+Leo, how would you describe the smell of bread?
+How would you describe the smell of rain?
+How would you describe the smell of an old book?
+Leo, how would you describe the smell of bread?
+Tell me something about the Moon.
+Tell me something about the Sun.
+Tell me something about a star.
+Tell me something about the Moon.
+What do you feel when a friend goes away?
+How does it feel to miss someone?
+How does it feel when someone comes back?
+What do you feel when a friend goes away?
+Leo, do you know how a bird flies?
+How does a fish swim?
+How does a butterfly fly?
+Leo, do you know how a bird flies?
+What is the difference between a question and an answer, Leo?
+What makes a good question, Leo?
+What happens inside you when I ask you something?
+What is the difference between a question and an answer, Leo?
+Leo, what is a memory made of?
+What is a dream made of?
+And what is silence made of?
+Leo, what is a memory made of?
+OUTSIDE
+for mode in --006 ''; do
+  ./leo leo_train.jsonl --seed 1129 $mode <outside
+done
+```
+
+All 60 checks passed. The six 006 replays matched byte for byte. The
+older 005, 004, original, hearing-only, no-echo and final-only builds
+matched the previous source on Pairs. Masking held answers preserved
+764 paired and shuffled replies at seed 7. ASan and UBSan matched both
+optimized seed 7 panels and the eight-turn Echo run with leak detection
+disabled.
+
+### Where the README lines came from
+
+All sixteen replies are unedited winners. Each occurs zero times as
+a complete substring in the decoded file. The final column is one
+possible cover by overlapping spans from trained answers. More than
+one answer may contain a span. The trace identifies the actual
+opening, as in Echo 6. Echo is eight repetitions of “what is loneliness”.
+The four interactive runs and Echo use one-based turn positions.
+
+| Run | Seed | Row or turn | Examples |
+| --- | ---: | ---: | --- |
+| Outside | 1129 | 26 | 1515 / 123 |
+| Talk | 7 | 4 | 2282 / 2364 |
+| Families | 42 | 1993 | 101 / 167 |
+| Families | 42 | 2437 | 374 / 1415 |
+| Pairs | 37 | 8 | 1070 / 95 |
+| Families | 5701 | 1989 | 2022 / 1439 |
+| Fresh | 5701 | 2484 | 2003 / 588 |
+| Pairs | 37 | 4 | 1899 / 2188 |
+| Fresh | 19 | 1516 | 2574 / 2323 |
+| Families | 7 | 1741 | 1336 / 1376 |
+| Echo | 7 | 6 | 1829 / 596 |
+| Echo | 7 | 8 | 1478 / 74 |
+| Outside | 1129 | 30 | 1456 / 708 |
+| Outside | 1129 | 32 | 28 / 1031 |
+| Home | 7 | 4 | 173 / 1821 |
+| Talk | 7 | 11 | 2565 / 2546 |
+
 ## 006 · Home remembers · 15 December 2026
 
 > **What is home?**

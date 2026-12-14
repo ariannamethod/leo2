@@ -28,6 +28,7 @@ static int no_echo, final_only, trace;
 static int previous, whole_tape, no_link, unit_forks, third_credit;
 static int local_only, defer_all, half_credit, fresh_panel;
 static int v005, flat_heard, fixed_carry, no_carry, no_said, exact_only;
+static int v006, first_only, same_exit, no_taper, quarter_credit;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -838,6 +839,37 @@ static double return_credit(const Voice *voice, Spoken candidate) {
     return (same ? 0.25 : 1) * (familiar && !exact_only ? 0.25 : 1);
 }
 
+/* A response has more than one possible beginning. Find the first
+ * unspent one before hearing the next input. The draw still gets one
+ * ticket per tape. Decimals and punctuation inside a unit stay intact. */
+static size_t start_at[MAX_ROWS];
+
+static int spacing(unsigned char c) {
+    return c == ' ' || c == '\n' || c == '\t' || c == '\r';
+}
+
+static size_t next_opening(const Pair *p, const Voice *voice) {
+    if (!voice->used) return 0;
+    for (size_t i = 0; i < p->n;) {
+        size_t n = 0;
+        while (n < 3 && i+n < p->n) {
+            n++;
+            if (ends_sentence(p->tape[i+n-1])) break;
+        }
+        uint64_t key = opening_key(p->tape+i,n);
+        size_t j = 0;
+        while (j < voice->used && voice->recent[j].opening != key) j++;
+        if (j == voice->used) return i;
+        do {
+            i++;
+        } while (i < p->n && !(ends_sentence(p->tape[i-1]) &&
+                               spacing(exp_pool[exp_off[p->tape[i]]])));
+        while (i < p->n && exp_lenv[p->tape[i]] == 1 &&
+               spacing(exp_pool[exp_off[p->tape[i]]])) i++;
+    }
+    return 0;
+}
+
 /* The two clocks reset together. Sonar's heard layer keeps eight human
  * inputs as sets of neighbourhoods, separate from the spoken paths. */
 typedef struct {
@@ -1092,6 +1124,8 @@ static void hear(const char *q, int control, int continuous) {
     static double fresh[EOS], focus[BINS];
     Dialogue *ear = &dialogue[control];
     if (!continuous) memset(ear, 0, sizeof *ear);
+    for (size_t i = 0; i < nt; i++)
+        start_at[i] = first_only ? 0 : next_opening(train+i, &ear->said);
     memset(marks, 0, sizeof marks);
     memset(fresh, 0, sizeof fresh);
     for (const char *s = q; *s; s++) {
@@ -1147,7 +1181,7 @@ static void hear(const char *q, int control, int continuous) {
             double lift = 1 + confirmed[r]*added[r];
             for (int k = 0; k < 4; k++) w *= lift;
         }
-        for (size_t j = 0; j < a->n; j++) {
+        for (size_t j = start_at[r]; j < a->n; j++) {
             fresh[a->tape[j]] += w;
             if (!whole_tape && ends_sentence(a->tape[j])) break;
         }
@@ -1193,7 +1227,7 @@ static int forced_prefix(size_t n, uint32_t x) {
     return 1;
 }
 
-static uint32_t step(const uint32_t *em, size_t n, unsigned *run) {
+static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
     int level = 4;
     size_t nc = 0;
     while (level && !(nc = support_collect(em, n, level))) level--;
@@ -1219,6 +1253,12 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run) {
             }
             if (level == 3 && nc > 1 && !unit_forks && forced_prefix(nc, em[n-3]))
                 return close;
+            /* Replay can pass one usable exit and look for the next.
+             * An unsupported fork above does not spend this chance. */
+            if (*wait) {
+                *wait = 0;
+                return close;
+            }
             *run = 0;
             break;
         }
@@ -1255,15 +1295,14 @@ static double reward(const uint32_t *em, size_t n) {
     return credit / sqrt((double)n);
 }
 
-/* Start a fresh Netta trajectory. An opening is the first (up to) three
- * acquired units of a lived response. Never continue into the next tape. */
-static int play(Turn *t, const Pair *opening) {
+/* Play from up to three acquired units at a lived sentence opening. */
+static int play(Turn *t, const Pair *opening, size_t start, int wait) {
     unsigned run = 0;
     size_t len = 0;
     t->n = 0;
     while (t->n < MAX_STEPS) {
-        if (t->n < 3 && t->n == opening->n) break;
-        uint32_t u = t->n < 3 ? opening->tape[t->n] : step(t->unit, t->n, &run);
+        if (t->n < 3 && start+t->n == opening->n) break;
+        uint32_t u = t->n < 3 ? opening->tape[start+t->n] : step(t->unit, t->n, &run, &wait);
         if (u == EOS) break;
         if (len + exp_lenv[u] > MAX_TURN) return 0;
         memcpy(t->text+len, exp_pool + exp_off[u], exp_lenv[u]);
@@ -1272,6 +1311,14 @@ static int play(Turn *t, const Pair *opening) {
         if (ends_sentence(u)) break;
     }
     t->text[len] = 0;
+    /* A merge can hold both a sentence separator and the first letters.
+     * Keep the acquired unit in play and drop the separator in speech. */
+    if (start) {
+        size_t pad = 0;
+        while (pad < len && spacing((unsigned char)t->text[pad])) pad++;
+        if (pad == len) return 0;
+        if (pad) memmove(t->text,t->text+pad,len-pad+1);
+    }
     if (!utf8((unsigned char *)t->text)) return 0;
     if (t->n == MAX_STEPS && !ends_sentence(t->unit[t->n-1])) return 0;
     t->reward = reward(t->unit, t->n);
@@ -1303,8 +1350,21 @@ static void index_replies(void) {
     }
 }
 
-/* Charge paths that keep abandoning what they just began. A first
- * recombination is free. Extra unrelated runs incur additional debt. */
+/* Caller guarantees at least eight bytes from this position. */
+static size_t stretch(const char *text, size_t n) {
+    size_t best = 0;
+    for (uint32_t j = head[fingerprint(text)]; j; j = index8[j].next) {
+        const char *p = train[index8[j].row].a + index8[j].pos;
+        size_t k = 0;
+        while (k < n && p[k] == text[k]) k++;
+        if (k > best) best = k;
+        if (best == n) break;
+    }
+    return best;
+}
+
+/* Count changes of source separately from the longest single stretch.
+ * Two runs incur no jump debt. */
 static int runs(const char *text, int *verbatim) {
     size_t n = strlen(text);
     *verbatim = 0;
@@ -1318,14 +1378,7 @@ static int runs(const char *text, int *verbatim) {
     }
     int count = 0;
     for (size_t i = 0; i+8 <= n;) {
-        size_t best = 0;
-        for (uint32_t j = head[fingerprint(text+i)]; j; j = index8[j].next) {
-            const char *p = train[index8[j].row].a + index8[j].pos;
-            size_t k = 0;
-            while (i+k < n && p[k] == text[i+k]) k++;
-            if (k > best) best = k;
-            if (i+best == n) break;
-        }
+        size_t best = stretch(text+i,n-i);
         count++;
         i += best < 8 ? 8 : best;
         if (i == n) {
@@ -1337,8 +1390,22 @@ static int runs(const char *text, int *verbatim) {
 }
 
 static double run_credit(int spans, int verbatim) {
-    if (verbatim) return half_credit ? 0.5 : third_credit ? 1.0/3.0 : 0.25;
+    if (verbatim) return half_credit ? 0.5 : third_credit ? 1.0/3.0 : quarter_credit ? 0.25 : 0.2;
     return spans <= 2 ? 1.0 : 1.0 / sqrt(spans-1);
+}
+
+/* A tiny edit used to buy full credit. Interpolate from the copy price
+ * until an eighth of the bytes lie outside the longest single stretch.
+ * Any stretch longer than seven eighths must start in the first eighth. */
+static double taper(const char *text) {
+    size_t n = strlen(text), best = 0;
+    for (size_t i = 0; i+8 <= n && 8*i < n && i+best < n; i++) {
+        size_t length = stretch(text+i,n-i);
+        if (length > best) best = length;
+    }
+    if (8*(n-best) >= n) return 1;
+    double price = run_credit(1,1);
+    return price + (1-price)*(8.0*(n-best)/n);
 }
 
 static void check_runs(void) {
@@ -1359,8 +1426,14 @@ static void check_runs(void) {
         if (!exact && spans <= 2 && run_credit(spans, exact) != 1)
             die("unearned tail charge");
     }
+    if (taper("abcdefghi") >= 1 || taper("zabcdefgh") != taper("abcdefghi"))
+        die("missed long prefix or suffix");
+    if (taper("zabcdefghi") != 1 || taper("zzzzzzzzz") != 1)
+        die("unearned copy charge");
+    if (taper("abcdefgh") != 0.2 || taper("abc") != 1)
+        die("copy floor or short span");
     free(index8);
-    puts("10 run boundary checks passed");
+    puts("13 run boundary checks passed");
 }
 
 /* X A B has one continuation. A B has that one plus Y. Check that
@@ -1375,9 +1448,10 @@ static void check_exits(void) {
     across = edge;
     rng_state = 7;
     unsigned run = 3;
-    if (step(em, 3, &run) != 4 || run != 4) die("unwitnessed exit");
+    int wait = 0;
+    if (step(em, 3, &run, &wait) != 4 || run != 4) die("unwitnessed exit");
     edge[0] = 0x00010005;
-    if (step(em, 3, &run) != 5 || run != 0) die("lost witnessed exit");
+    if (step(em, 3, &run, &wait) != 5 || run != 0) die("lost witnessed exit");
     edge[0] = 0x00010004;
     /* Alternatives 5 and 6 initially diverge, then both say ab. */
     uint8_t pool[] = "abxyz";
@@ -1386,17 +1460,25 @@ static void check_exits(void) {
     exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
     n_tri = 3;
     run = 3;
-    uint32_t next = step(em, 3, &run);
+    uint32_t next = step(em, 3, &run, &wait);
     if ((next != 5 && next != 6) || run) die("lost open fork");
     if (lone_exits != 2 || deferred != 1) die("exit accounting");
     offsets[6] = 0;
     run = 3;
-    if (step(em, 3, &run) != 4 || run != 4) die("unwitnessed common prefix");
+    if (step(em, 3, &run, &wait) != 4 || run != 4) die("unwitnessed common prefix");
     edge[0] = 0x00010006;
     run = 3;
-    next = step(em, 3, &run);
+    next = step(em, 3, &run, &wait);
     if ((next != 5 && next != 6) || run) die("lost witnessed prefix");
     if (prefix_exits != 2 || prefix_deferred != 1) die("prefix accounting");
+    n_tri = 2;
+    wait = 1;
+    run = 3;
+    edge[0] = 0x00010004;
+    if (step(em,3,&run,&wait) != 4 || !wait) die("spent replay on unsupported exit");
+    edge[0] = 0x00010005;
+    if (step(em,3,&run,&wait) != 4 || wait) die("lost replay opportunity");
+    if (step(em,3,&run,&wait) != 5 || run) die("second replay deferral");
     edge[0] = 0x00010004;
     ccbuf[0].tok = 6; ccbuf[1].tok = 5;
     if (!forced_prefix(2,1)) die("prefix depends on order");
@@ -1404,7 +1486,32 @@ static void check_exits(void) {
     if (forced_prefix(2,1)) die("lost stop choice");
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
     across = tbl_quad = tbl_tri = NULL;
-    puts("7 exit checks passed");
+    puts("10 exit checks passed");
+}
+
+static void check_openings(void) {
+    /* One. [space]Two. Three.  The last separator lives inside a unit. */
+    uint8_t pool[] = "One. Two. Three.";
+    size_t offsets[] = {0,4,5,9};
+    uint32_t lengths[] = {4,1,4,7}, units[] = {0,1,2,3};
+    Pair p = {.tape=units, .n=4};
+    Voice v = {0};
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    if (next_opening(&p,&v)) die("skipped first opening");
+    remember(&v,(Spoken){1,opening_key(units,1)});
+    if (next_opening(&p,&v) != 2) die("missed separate separator");
+    remember(&v,(Spoken){2,opening_key(units+2,1)});
+    if (next_opening(&p,&v) != 3) die("missed merged separator");
+    Turn t;
+    if (!play(&t,&p,3,0) || strcmp(t.text,"Three.") || t.n != 1 || t.unit[0] != 3)
+        die("changed sentence opening");
+    remember(&v,(Spoken){3,opening_key(units+3,1)});
+    if (next_opening(&p,&v)) die("exhausted tape lost its beginning");
+    pool[4] = '5';
+    v.used = 1;
+    if (next_opening(&p,&v) != 3) die("split at internal dot");
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("6 opening checks passed");
 }
 
 typedef struct {
@@ -1423,14 +1530,16 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     static double cdf[MAX_ROWS];
     double sum = 0;
     for (size_t i = 0; i < nt; i++) {
-        size_t n = train[i].n < 3 ? train[i].n : 3;
-        double r = reward(train[i].tape, n);
+        size_t n = train[i].n - start_at[i];
+        double r = reward(train[i].tape+start_at[i], n < 3 ? n : 3);
         sum += 0.001 + r*r;
         cdf[i] = sum;
     }
     rng_state = seed ^ 0x9e3779b97f4a7c15ULL;
     winner->reward = -1;
     winner->text[0] = 0;
+    size_t source = 0;
+    int attempt = 0, replayed = 0;
     static Trial trial[4096];
     size_t count = 0;
     for (int k = 0; k < rounds; k++) {
@@ -1441,7 +1550,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             if (cdf[m] <= r) lo = m+1;
             else hi = m;
         }
-        if (!original && !hearing_only && !no_replay && k%2 && count >= 2) {
+        int replay = !original && !hearing_only && !no_replay && k%2 && count >= 2;
+        if (replay) {
             size_t pick = rng_below(count);
             for (int j = 0; j < 3; j++) {
                 size_t alt = rng_below(count);
@@ -1450,7 +1560,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             lo = trial[pick].opening;
         }
         Turn t;
-        if (!play(&t, train+lo)) continue;
+        if (!play(&t, train+lo, start_at[lo], replay && !same_exit)) continue;
         if (trace_row)
             fprintf(stderr, "play %zu %d %zu %s\n", trace_row, k+1, train[lo].source, t.text);
         if (!original && !hearing_only) {
@@ -1466,15 +1576,22 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             if (!no_echo) t.reward *= 1 + 9*resound(t.text);
             if (!no_said)
                 t.reward *= return_credit(voice, (Spoken){path, opening_key(t.unit,t.n)});
+            if (!exact && !no_taper) t.reward *= taper(t.text);
             trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
+            source = lo;
+            attempt = k+1;
+            replayed = replay;
             winner->reward = t.reward;
             winner->n = t.n;
             strcpy(winner->text, t.text);
             memcpy(winner->unit, t.unit, t.n*sizeof *t.unit);
         }
     }
+    if (trace_row && attempt && !v006 && !v005 && !previous && !no_echo && !final_only)
+        fprintf(stderr,"winner %zu attempt=%d row=%zu offset=%zu replay=%d\n",
+                trace_row,attempt,train[source].source,start_at[source],replayed);
     if (!no_said && winner->reward >= 0)
         remember(voice, (Spoken){identity(winner->text), opening_key(winner->unit,winner->n)});
     return winner->reward >= 0;
@@ -1581,6 +1698,7 @@ int main(int argc, char **argv) {
         check_echoes();
         check_links();
         check_memory();
+        check_openings();
         return 0;
     }
     int court = 0, control = 0;
@@ -1589,7 +1707,8 @@ int main(int argc, char **argv) {
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
                         "[--local-only|--defer-all] [--half-credit] [--no-echo|--final-only] [--trace] "
                         "[--004] [--whole-tape] [--no-link] [--unit-forks] [--third-credit] "
-                        "[--005] [--flat-heard] [--fixed-carry|--no-carry] [--no-said|--exact-only]";
+                        "[--005] [--flat-heard] [--fixed-carry|--no-carry] [--no-said|--exact-only] "
+                        "[--006] [--first-only] [--same-exit] [--no-taper] [--quarter-credit]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -1602,6 +1721,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--no-said")) no_said = 1;
         else if (!strcmp(argv[i], "--exact-only")) exact_only = 1;
         else if (!strcmp(argv[i], "--005")) v005 = 1;
+        else if (!strcmp(argv[i], "--006")) v006 = 1;
+        else if (!strcmp(argv[i], "--first-only")) first_only = 1;
+        else if (!strcmp(argv[i], "--same-exit")) same_exit = 1;
+        else if (!strcmp(argv[i], "--no-taper")) no_taper = 1;
+        else if (!strcmp(argv[i], "--quarter-credit")) quarter_credit = 1;
         else if (!strcmp(argv[i], "--local-only")) local_only = 1;
         else if (!strcmp(argv[i], "--defer-all")) defer_all = 1;
         else if (!strcmp(argv[i], "--half-credit")) half_credit = 1;
@@ -1636,7 +1760,7 @@ int main(int argc, char **argv) {
             exit_order = 1;
         } else die(usage);
     }
-    if (original + hearing_only + no_replay > 1 || ((sequence || trace) && !court) ||
+    if (original + hearing_only + no_replay > 1 || (sequence && !court) ||
         original + local_only + defer_all > 1) die(usage);
     if ((fixed_carry && no_carry) || (no_said && exact_only)) die(usage);
     if (original || hearing_only) no_echo = 1;
@@ -1645,6 +1769,8 @@ int main(int argc, char **argv) {
         whole_tape = no_link = unit_forks = third_credit = 1;
     if (v005 || previous || no_echo || final_only)
         flat_heard = fixed_carry = no_said = 1;
+    if (v006 || v005 || previous || no_echo || final_only)
+        first_only = same_exit = no_taper = quarter_credit = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court);
     grow();
@@ -1659,13 +1785,15 @@ int main(int argc, char **argv) {
     else {
         char line[MAX_TURN+2];
         uint64_t seed = first_seed;
+        size_t turn = 0;
         while (fgets(line, sizeof line, stdin)) {
             line[strcspn(line, "\r\n")] = 0;
             if (strlen(line) > MAX_TURN || !utf8((unsigned char *)line)) die("invalid input");
             if (!*line) continue;
             hear(line, control, 1);
             Turn t;
-            speak(&t, seed++, 0, control);
+            turn++;
+            speak(&t, seed++, trace ? turn : 0, control);
             puts(t.text);
             fflush(stdout);
         }
