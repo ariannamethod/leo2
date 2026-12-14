@@ -24,6 +24,8 @@
 #define MAX_BYTES (16u << 20)
 static int rounds = 64;
 static int original, families, hearing_only, no_replay, sequence, no_history;
+static int local_only, defer_all, half_credit, fresh_panel;
+static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
 #define COURT 10
@@ -203,11 +205,20 @@ static void hold_families(void) {
         groups++;
         for (size_t k = first; k < nv; k++) rival[k] = k+1 < nv ? k+1 : first;
     }
-    size_t w = 0;
+    if (fresh_panel) {
+        for (size_t i = 0; i < nv; i++) { free(test[i].q); free(test[i].a); }
+        excluded += nv;
+        nv = groups = 0;
+    }
+    size_t w = 0, eligible = 0;
     bytes = 0;
     for (size_t i = 0; i < nt; i++) if (!held[i]) {
         if (!((i+1) % COURT)) {
             free(train[i].q); free(train[i].a); excluded++;
+            continue;
+        }
+        if (fresh_panel && ++eligible % 11 == 0) {
+            test[nv++] = train[i];
             continue;
         }
         bytes += strlen(train[i].q) + strlen(train[i].a) + 2;
@@ -248,7 +259,7 @@ static void read_pairs(const char *file, int court) {
         /* Corpus split only. No such rule in speech or inference. */
         if (!strncmp(p.q, "Tell me: ", 9) && !strncmp(p.a, p.q + 9, strlen(p.q + 9))) {
             free(p.q); free(p.a); excluded++;
-        } else if (court && !families && ++eligible % COURT == 0) test[nv++] = p;
+        } else if (court && !families && !fresh_panel && ++eligible % COURT == 0) test[nv++] = p;
         else {
             bytes += strlen(p.q) + strlen(p.a) + 2;
             train[nt++] = p;
@@ -256,8 +267,8 @@ static void read_pairs(const char *file, int court) {
     }
     if (ferror(f)) die("read error");
     fclose(f);
-    if (families) hold_families();
-    else for (size_t i = 0; i < nv; i++) rival[i] = (i+1)%nv;
+    if (families || fresh_panel) hold_families();
+    if (!families) for (size_t i = 0; i < nv; i++) rival[i] = (i+1)%nv;
     if (nt < 2 || (court && nv < 2)) die("too few dialogues");
 }
 /* ── rng (pinned xorshift64, Body 0's rule) ── */
@@ -560,6 +571,7 @@ static void grow_units(uint32_t *t, size_t *pn) {
 
 /* ── lived tables: uni, bi, tri, quad over the lived stream ── */
 static uint64_t *tbl_bi, *tbl_tri, *tbl_quad;
+static uint64_t *across;
 static size_t n_bi, n_tri, n_quad;
 static uint32_t *n1;
 static uint32_t *alive; static size_t nalive;
@@ -629,6 +641,12 @@ static void grow(void) {
     qsort(tbl_bi, n_bi, sizeof *tbl_bi, cmp_u64);
     qsort(tbl_tri, n_tri, sizeof *tbl_tri, cmp_u64);
     qsort(tbl_quad, n_quad, sizeof *tbl_quad, cmp_u64);
+    if (!original && !local_only && !defer_all) {
+        across = alloc(n_quad, sizeof *across);
+        for (size_t i = 0; i < n_quad; i++)
+            across[i] = ((tbl_quad[i] >> (3*PACK)) << PACK) | (tbl_quad[i] & PACK_MASK);
+        qsort(across, n_quad, sizeof *across, cmp_u64);
+    }
 }
 static void key_range(const uint64_t *keys, size_t n, uint64_t prefix, unsigned shift,
                       size_t *lo_out, size_t *hi_out) {
@@ -854,6 +872,14 @@ static void hear(const char *q, int control, double carry) {
         field[u] = ear->state[u] = carry * ear->state[u] + (peak ? fresh[u] / peak : 0);
 }
 
+/* A forced exit drops X from X A B and borrows Y from A B Y.
+ * If Y is the only alternative, ask whether X _ _ Y has survived
+ * anywhere on this island. No words or reply identities enter the test. */
+static int witnessed(uint32_t x, uint32_t y) {
+    uint64_t edge = ((uint64_t)x << PACK) | y;
+    return bsearch(&edge, across, n_quad, sizeof *across, cmp_u64) != NULL;
+}
+
 static uint32_t step(const uint32_t *em, size_t n, unsigned *run) {
     int level = 4;
     size_t nc = 0;
@@ -868,6 +894,16 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run) {
             int closed;
             nc = support_close_token(alt, close, &closed);
             if (!closed) die("lost corridor");
+            /* Removing the lived continuation can leave a second forced
+             * move. With no evidence for that move, let the current path
+             * survive. Keep the run open and ask again at the next fork. */
+            if (!original && level == 3 && nc == 1) {
+                lone_exits++;
+                if (defer_all || (!local_only && !witnessed(em[n-3], ccbuf[0].tok))) {
+                    deferred++;
+                    return close;
+                }
+            }
             *run = 0;
             break;
         }
@@ -954,11 +990,16 @@ static void index_replies(void) {
 
 /* Charge paths that keep abandoning what they just began. A first
  * recombination is free. Extra unrelated runs incur additional debt. */
-static int runs(const char *text) {
+static int runs(const char *text, int *verbatim) {
     size_t n = strlen(text);
+    *verbatim = 0;
+    if (!n) return 0;
     if (n < 8) {
-        for (size_t i = 0; i < nt; i++) if (strstr(train[i].a, text)) return 1;
-        return 2;
+        for (size_t i = 0; i < nt; i++) if (strstr(train[i].a, text)) {
+            *verbatim = 1;
+            break;
+        }
+        return 1;
     }
     int count = 0;
     for (size_t i = 0; i+8 <= n;) {
@@ -972,10 +1013,66 @@ static int runs(const char *text) {
         }
         count++;
         i += best < 8 ? 8 : best;
-        if (i == n && best >= 8) return count;
+        if (i == n) {
+            *verbatim = best == n;
+            return count;
+        }
     }
     return count+1;
 }
+
+static double run_credit(int spans, int verbatim) {
+    if (verbatim) return half_credit ? 0.5 : 1.0/3.0;
+    return spans <= 2 ? 1.0 : 1.0 / sqrt(spans-1);
+}
+
+static void check_runs(void) {
+    static const struct { const char *text; int spans, verbatim; } cases[] = {
+        {"",0,0}, {"abc",1,1}, {"xyz",1,0}, {"abcdefgh",1,1},
+        {"ijklmnop",1,0}, {"abcdefghijklmno",2,0}, {"abcdefghijklmnop",2,0},
+        {"abcdefghijklmnopq",3,0}, {"abcdefghabcdefgh",2,0},
+        {"abcdefghijklmnopqrstuvwx",3,0}
+    };
+    train[0].a = "abcdefgh";
+    nt = 1;
+    bytes = 8;
+    index_replies();
+    for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
+        int exact, spans = runs(cases[i].text, &exact);
+        if (spans != cases[i].spans || exact != cases[i].verbatim)
+            die("run boundary regression");
+        if (!exact && spans <= 2 && run_credit(spans, exact) != 1)
+            die("unearned tail charge");
+    }
+    free(index8);
+    puts("10 run boundary checks passed");
+}
+
+/* X A B has one continuation. A B has that one plus Y. Check that
+ * the outside relation alone can change the exit decision. */
+static void check_exits(void) {
+    uint32_t em[] = {1, 2, 3};
+    uint64_t quad[] = {0x0001000200030004ULL};
+    uint64_t tri[] = {0x000200030004ULL, 0x000200030005ULL, 0x000200030006ULL};
+    uint64_t edge[] = {0x00010004};
+    tbl_quad = quad; n_quad = 1;
+    tbl_tri = tri; n_tri = 2;
+    across = edge;
+    rng_state = 7;
+    unsigned run = 3;
+    if (step(em, 3, &run) != 4 || run != 4) die("unwitnessed exit");
+    edge[0] = 0x00010005;
+    if (step(em, 3, &run) != 5 || run != 0) die("lost witnessed exit");
+    edge[0] = 0x00010004;
+    n_tri = 3;
+    run = 3;
+    uint32_t next = step(em, 3, &run);
+    if ((next != 5 && next != 6) || run) die("lost open fork");
+    if (lone_exits != 2 || deferred != 1) die("exit accounting");
+    across = tbl_quad = tbl_tri = NULL;
+    puts("3 exit checks passed");
+}
+
 typedef struct {
     size_t opening;
     double value;
@@ -1024,8 +1121,8 @@ static int speak(Turn *winner, uint64_t seed) {
             size_t j = 0;
             while (j < count && trial[j].path != path) j++;
             if (j < count) continue;
-            int spans = runs(t.text);
-            t.reward *= spans == 1 ? 0.50 : 1.0 / sqrt(spans-1);
+            int exact, spans = runs(t.text, &exact);
+            t.reward *= run_credit(spans, exact);
             trial[count++] = (Trial){lo, t.reward, path};
         }
         if (t.reward > winner->reward) {
@@ -1133,16 +1230,25 @@ static void evaluate(void) {
 }
 
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--check")) {
+        check_runs();
+        check_exits();
+        return 0;
+    }
     int court = 0, control = 0;
-    const char *usage = "usage: leo file.jsonl [--court|--families|--raw|--fences|--shuffled] "
+    const char *usage = "usage: leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
-                        "[--seed 0..4294967295] [--sequence] [--no-heard]";
+                        "[--seed 0..4294967295] [--sequence] [--no-heard] "
+                        "[--local-only|--defer-all] [--half-credit]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
         else if (!strcmp(argv[i], "--hearing-only")) hearing_only = 1;
         else if (!strcmp(argv[i], "--no-replay")) no_replay = 1;
         else if (!strcmp(argv[i], "--no-heard")) no_history = 1;
+        else if (!strcmp(argv[i], "--local-only")) local_only = 1;
+        else if (!strcmp(argv[i], "--defer-all")) defer_all = 1;
+        else if (!strcmp(argv[i], "--half-credit")) half_credit = 1;
         else if (!strcmp(argv[i], "--sequence")) sequence = 1;
         else if (!strcmp(argv[i], "--seed") && i+1 < argc) {
             char *end;
@@ -1158,6 +1264,7 @@ int main(int argc, char **argv) {
         } else if (court || control) die(usage);
         else if (!strcmp(argv[i], "--court")) court = 1;
         else if (!strcmp(argv[i], "--families")) court = families = 1;
+        else if (!strcmp(argv[i], "--fresh")) court = fresh_panel = 1;
         else if (!strcmp(argv[i], "--shuffled")) control = 1;
         else if (!strcmp(argv[i], "--raw") || !strcmp(argv[i], "--fences")) {
             court = original = 1;
@@ -1165,7 +1272,8 @@ int main(int argc, char **argv) {
             exit_order = 1;
         } else die(usage);
     }
-    if (original + hearing_only + no_replay > 1 || (sequence && !court)) die(usage);
+    if (original + hearing_only + no_replay > 1 || (sequence && !court) ||
+        original + local_only + defer_all > 1) die(usage);
     read_pairs(argv[1], court);
     grow();
     prepare();
@@ -1189,10 +1297,11 @@ int main(int argc, char **argv) {
         }
         if (ferror(stdin)) die("input error");
     }
+    if (court && !original) fprintf(stderr, "lone exits=%zu deferred=%zu\n", lone_exits, deferred);
     for (size_t i = 0; i < nt; i++) { free(train[i].q); free(train[i].a); }
     for (size_t i = 0; i < nv; i++) { free(test[i].q); free(test[i].a); }
     free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
     free(merge_left); free(merge_right);
-    free(tbl_bi); free(tbl_tri); free(tbl_quad); free(n1); free(alive);
+    free(across); free(tbl_bi); free(tbl_tri); free(tbl_quad); free(n1); free(alive);
     return 0;
 }
