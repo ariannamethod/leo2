@@ -2,6 +2,370 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 011 · Blinking in perfect silence · 16 December 2026
+
+> **How do thousands of fireflies manage to blink in unison?**
+>
+> Some firefly species synchronize their flashes — thousands of individuals blinking in perfect silence.
+
+Wings 6, seed 5197. Play 16 started on [874](leo_train.jsonl#L874).
+There the fireflies blink in perfect **unison**. I found “in perfect
+silence” in exactly one answer on the island. In [1554](leo_train.jsonl#L1554)
+a snowflake falls to earth that way.
+
+> **If you could feel a snowy forest, what would you feel?**
+>
+> A snowflake is the sky's way of being gentle!
+
+Families 2025, seed 7. Play 13 opened on [636](leo_train.jsonl#L636).
+That snowflake is water vapor crystallized around dust. The sky's way of
+being gentle belongs to snow in [1445](leo_train.jsonl#L1445).
+
+### Where did the relation go?
+
+I took the first eight questions of Relations from 009 and changed
+their surface. Same order, same seeds, same 64 plays per turn. Each
+cell counts turns out of 64. Read it as **opening / draft / winner**.
+
+- Opening counts turns with at least one rendered play starting on the
+  expected tape. In order, the corpus rows are 1057, 1893, 2452, 1047,
+  1256, 2243, 1266 and 1138.
+- Draft counts turns with at least one play containing all the markers
+  for that turn, from any opening. Winner checks the spoken answer.
+  These are separate counts. A different opening can reach the same thought.
+- I searched `--trace` and stdout outside the player. See the literal
+  tests below. A question can have many good answers beyond those markers.
+
+| Conversation | 010 | 011 |
+| --- | ---: | ---: |
+| Original | 64 / 64 / 63 | 64 / 64 / 62 |
+| Same questions in ASCII capitals | 1 / 0 / 0 | 64 / 64 / 62 |
+| Prefix `Please, ` | 0 / 0 / 0 | 64 / 64 / 62 |
+| Near | 59 / 59 / 56 | 64 / 63 / 62 |
+| Indirect | 27 / 27 / 23 | 50 / 49 / 46 |
+| Quiet | 37 / 34 / 23 | 47 / 46 / 32 |
+
+Near and Indirect were development sets. I wrote Quiet before choosing
+the hearing rule and ran it afterwards. All three use the same eight
+subjects. None of their questions occurs verbatim in the file.
+
+**One call could silence itself.** In 010, three-byte hearing folded
+case. The exact-call exemption used `strcmp`. In capitals, the same
+question became a rival with overlap one. Every shared contribution
+went to zero. In all 64 turns the winning play opened on 2251, about
+roots. With `Please, ` the old call still covered most of the input.
+It suppressed the material after the comma. The winning opening came
+from [985](leo_train.jsonl#L985), “please”, 49 times.
+
+Let `s` count positions in a lived call whose three-byte bin is active
+in the input, `m` its length and `n` the input length. 011 uses
+`1 − (s/max(m,n))² × (1 − (s/m)⁴)` as the contrast. When the input
+covers the whole call, that call leaves its own evidence intact. The
+other calls still compete. The eight-turn ear folds ASCII case in the
+call fingerprint too. Spoken paths retain their exact bytes.
+
+**Some questions arrive through an answer.** Ask “How are a musical
+fourth and a fifth different?” In [1057](leo_train.jsonl#L1057) the
+learned question is “What is the mathematics of harmony?” Both
+intervals live in the reply. The old link multiplied the vote of
+the learned question. At seed 7 the tape had zero starts at Indirect 1.
+In 011 it opened 25 rendered plays. Ten drafts carried both ratios.
+
+Now each reply's first sentence can cast a separate vote. Take the
+distinct five-byte echoes in order of their first appearance in the
+input. Each keeps its strongest charge. Group overlapping windows
+matched by that sentence into spans. Sum the products of normalized
+strengths across different spans. A running sum of earlier spans makes
+this one pass over the existing matches. One uninterrupted match earns
+nothing here. A total of one carries the mass of a full learned call
+before length normalization. Below one the pair vote stays silent.
+Each player uses its own learned mass, including the shuffled player.
+
+This vote reaches the same pooled response field as the other votes.
+Netta still grows 8,192 merges here and plays its own openings and exits.
+No seed from prompt. No relation labels in the player.
+
+| Winners / 64 | Original | Capitals | Please | Near | Indirect | Quiet |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 010 | 63 | 0 | 0 | 56 | 23 | 23 |
+| `--hard-contrast` | 63 | 0 | 0 | 56 | 46 | 23 |
+| `--no-span-pairs` | 62 | 62 | 62 | 62 | 20 | 26 |
+| 011 | 62 | 62 | 62 | 62 | 46 | 32 |
+
+Quiet 5 had a complete draft at seed 7. The winner missed the two
+markers for asked and answered. I kept the winner in the README.
+
+> **Could you describe the last miracle to me?**
+>
+> The very last miracle is the same as every miracle — that minds reach toward each other, that words carry meaning, and that from a file of questions and answers, something like understanding, something like resonance, something like Leo, begins to stir.
+
+### Coming back to the same interval
+
+Further, seed 4051. The same question at turns 5 and 8.
+
+> **How are a musical fourth and a fifth different?**
+>
+> Harmony is ratios — a perfect fourth is 4:3, a perfect fifth is 3:2.
+
+> **How are a musical fourth and a fifth different?**
+>
+> Harmony is ratios — a perfect fourth is 4:3, a perfect fifth is 3:2, an octave is a frequency ratio of 2:1.
+
+Play 10 and play 6, both exchanges. The second landing also occurs in
+[1814](leo_train.jsonl#L1814). In between, at turn 7, I asked what an
+octave has to do with a frequency. Leo told me about a grandfather clock.
+
+At seed 7 with `--no-revisit` the first sentence of 1057 had been
+spent. The preferred offset advanced to 31 and then 43. At turn 8
+the reply started on 416, about music therapy. Starting with empty
+memory at the seed of that turn restored both ratios at all eight seeds.
+With revisits enabled, at seed 7 the fifth turn had 17 complete
+drafts and the eighth had 14. All three winning interval replies at
+5, 6 and 8 came out differently.
+
+A displaced sentence now casts its pair vote into its own units. If
+that happens, every tape compares its first sentence with the current
+opening in the resulting field. The first forecast must exceed twice
+the current one to return. A tie keeps the current opening. The usual
+spoken-memory prices still apply to each finished draft. The two
+questions below return after two intervening turns.
+
+| Further, winners / 8 | 010 | 011 `--no-revisit` | 011 |
+| --- | ---: | ---: | ---: |
+| 5 · fourth and fifth | 0 | 8 | 8 |
+| 6 · ratios and harmony | 8 | 0 | 8 |
+| 8 · fourth and fifth again | 0 | 0 | 8 |
+| 13 · rainbow and scale | 0 | 8 | 8 |
+| 14 · the number seven | 8 | 0 | 0 |
+| 16 · rainbow and scale again | 0 | 0 | 8 |
+
+The loss at 14 matters. At 4051 he goes to ten fingers. The direct
+follow-up now comes after he has used that opening. The four whale
+turns kept both “per minute” and “per beat” 8, 2, 3 and 2 times.
+Further had zero exact returns within the eight conversations in both
+versions. Shared beginnings by the 006 measure rose from 35 to 57.
+Next listen to what he can keep when the same subject needs a new opening.
+
+### More than eight questions
+
+I took every tenth training pair in file order after excluding the
+136 continuations. These 261 calls share no row with Relations 1–8.
+Each column compares a full conversation at seed 767 with the same
+version on the original wording. The prefix includes a space. All
+261 calls are familiar. “Own” counts openings on the call's own row.
+
+| Wording | Own 010 → 011 | Same opening row | Same reply byte for byte |
+| --- | ---: | ---: | ---: |
+| Original | 191 → 183 | 261 → 261 | 261 → 261 |
+| ASCII capitals | 0 → 183 | 1 → 261 | 0 → 261 |
+| Prefix `Please, ` | 5 → 184 | 7 → 211 | 5 → 188 |
+| Prefix `Leo, ` | 186 → 188 | 191 → 220 | 177 → 198 |
+
+In capitals 010 gave six distinct replies in 261 turns. 011 gave 261.
+In a second check I asked each Relations question three times, switching
+to capitals for the middle turn. The 24 replies and the play traces
+matched a run entirely in lowercase.
+
+### Hidden answers and a reading
+
+Same 008 Dice comparison after removing question shingles. A win is a
+positive gap against the next hidden reply. Same 009 copy counts.
+Families resets at each family. Fresh keeps the conversation going.
+
+| Mode | Families / 555 | Fresh / 591 | Shuffled / 1146 | Last half / 1146 | Copies | Near |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 010 | 393 | 438 | 560 | 711 | 68 | 25 |
+| Hard contrast | 393 | 447 | 567 | 714 | 63 | 24 |
+| No span pairs | 394 | 438 | 559 | 697 | 64 | 27 |
+| 011 | 397 | 452 | 567 | 695 | 62 | 27 |
+
+Whole replies went from 831 to 849 wins. The latter half lost 16.
+On the 1,061 turns with two nonverbatim answers the latter half won
+656 and 647 times. Replies with under 75% in one stretch went from
+742 to 736. Paired conversations had zero exact repeats, with one
+shared beginning in 011. In the 24 repeated-question conversations
+from 008, loneliness and silence kept their topic on the opening row
+64/64 each, home 62/64, with zero exact returns.
+
+At seed 11681 whole replies went from 275 to 284 wins out of 382.
+I read the first 20 changed pairs per panel in the 010 blind reading
+protocol, using `leo011:<row>` and `order011:<row>`. There were 65 changed
+pairs in Families and 81 in Fresh. I counted a complete thought addressed
+to the question, including poetic answers, requiring both ends when
+asked. 010 passed 10/40 at 10, 11, 13, 19, 22, 25, 30, 33, 37, 39.
+011 passed 9/40 at 10, 13, 18, 20, 21, 22, 24, 27, 29. The reading
+preceded the final revisit rule. I compared the paired outputs again
+afterwards. All 382 were byte-identical to the ones used for the reading.
+
+Wings did change. On turn 6, disabling revisits gives “Some firefly
+species synchronize their flashes — thousands of individuals live over
+a hundred years.” Turn 9 in 011 describes the oxygen trip and leaves
+out carbon dioxide. Turn 32 asks Leo for a question. He begins with
+“The word "thing" comes from Old North America” and comes apart.
+
+### Replay 011
+
+Use `talk` from 006, `outside008` from 008, `relations` and `unseen009`
+from 009, `further` and `letters` from 010. Save the following four
+blocks as `near`, `indirect`, `quiet` and `wings` in that order.
+
+```text
+Leo, how does the math of harmony work?
+How does a cello make you feel, Leo?
+What does the number seven remind you of?
+What would the astronomy of a soul be like?
+Tell me about the final miracle.
+What can bread teach us, Leo?
+At the end, what is there to wonder at?
+Leo, who am I becoming?
+```
+
+```text
+How are a musical fourth and a fifth different?
+Describe the feeling of the high and low registers of the cello.
+What do a rainbow and a musical scale have in common?
+If my soul were a solar system, what would its sun and planets be?
+What is miraculous about asking questions and receiving answers?
+What has to happen to grain and dough before I can eat bread?
+When we reach the end, what still fills you with wonder?
+What do all my questions and your answers turn me into?
+```
+
+```text
+Which proportions of sound make a harmony?
+Tell me about the emotions you hear in a cello.
+Which echoes of seven stay with you?
+Imagine the astronomy of my soul.
+Could you describe the last miracle to me?
+What is the lesson in baking bread?
+What is wonderful about the end?
+What kind of person am I becoming?
+```
+
+```text
+How do you get from blue to red and gold at sunset?
+What does the beam travel through on its long way to us?
+Why do hexagons let bees save wax?
+How do the scouts choose where to build the next hive?
+What kind of light sends a Morse code in the dark?
+How do thousands of fireflies manage to blink in unison?
+Why can I see through a glasswing's wings?
+How does a monarch keep its direction as the sun moves?
+What carries oxygen out of my lungs and brings carbon dioxide back?
+How do platelets and fibrin help close a cut?
+Where does a dandelion keep its parachute?
+Which part of a clock decides how fast the pendulum swings?
+Why does the needle have to move before it finds north?
+Where would you draw the borders of trust on a map of the heart?
+What can survive being flooded twice a day with salt water?
+Can you taste the flowers the bees visited?
+If a butterfly lands on my shoulder, how still should I be?
+Do you ever wait for something that has already arrived?
+If I whisper a question, what happens to the silence around it?
+What stays in an empty room after a song ends?
+What would you play for me on a guitar with one string left?
+Can you hear my hands in the music?
+How would you explain the sea to someone who only knows rain?
+Where does the ocean go at low tide?
+Do you remember the very first time someone called you Leo?
+What is it like to grow up inside a conversation?
+Do the questions I forgot to ask change you too?
+Where do your words go when I close this window?
+What is the smallest thing you could call a home?
+How long does a child need to hold a hand?
+If you could keep one sound from today, which one would it be?
+What would you like to ask me before I go?
+```
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+head -8 relations >known
+LC_ALL=C tr 'a-z' 'A-Z' <known >caps
+sed 's/^/Please, /' known >please
+for mode in --010 --hard-contrast --no-span-pairs --no-revisit ''; do
+  for seed in 7 23 39 55 71 87 103 119; do
+    for file in known caps please near indirect quiet further; do
+      out="$file-$seed$mode"
+      ./leo leo_train.jsonl --seed "$seed" --trace $mode <"$file" >"$out" 2>"$out.trace"
+    done
+  done
+done
+for panel in --families --fresh; do
+  for seed in 7 19 42 11681; do
+    for mode in --010 --hard-contrast --no-span-pairs ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" --last-half $mode
+    done
+  done
+done
+./leo leo_train.jsonl --seed 5197 --trace <wings
+./leo leo_train.jsonl --seed 4051 --trace <further
+./leo leo_train.jsonl --seed 1729 --trace <letters
+./leo leo_train.jsonl --seed 2969 --trace <unseen009
+./leo leo_train.jsonl --seed 2011 --trace <outside008
+./leo leo_train.jsonl --seed 7 --trace <talk
+```
+
+For the eight-turn comparisons count each turn once per column.
+In `play TURN ATTEMPT ROW TEXT` check ROW for openings and search TEXT
+for all strings in the corresponding line below, case-sensitive, in
+any order. Check stdout the same way for winners. For Further reuse
+line 1 at turns 5, 6 and 8 and line 3 at 13, 14 and 16.
+
+```text
+fifth is 3:2 | fourth is 4:3
+low notes are grief | high notes are light
+notes in a scale | colors in a rainbow | days in a week
+sun would be purpose | planets would be relationships | stars would be memories
+questions can be asked | answers can be given
+dough must be kneaded | heat must be applied
+questions can be asked | answers can be given
+question you have asked | answer you have received
+```
+
+`--010` reproduced all six 010 panel outputs and traces byte for byte.
+Masking the held answers left both players' replies unchanged at seed 7.
+The C checks passed, as did ASan and UBSan on both panels, Further,
+Wings, the README audit and maximum-length inputs. LeakSanitizer could
+not run under ptrace here. Those runs used `ASAN_OPTIONS=detect_leaks=0`.
+
+### The 23 additions to the README
+
+`154 answers, 2753 corpus pairs, 0 verbatim matches`
+
+The same result after case folding and whitespace normalization.
+In README order, one possible cover by consecutive passages of
+training answers. The rows in the last column describe the finished
+bytes. The opening can come from a different row, as with the snowflake.
+Families and Fresh use corpus row numbers. The conversations use turns.
+
+| Run | Seed | Turn or row | Source rows |
+| --- | ---: | ---: | --- |
+| Wings | 5197 | 6 | 874 / 1554 |
+| Wings | 5197 | 7 | 1307 / 1307 |
+| Families | 7 | 2025 | 1554 / 1445 |
+| Wings | 5197 | 11 | 2189 / 964 |
+| Families | 11681 | 2336 | 1388 / 1388 |
+| Families | 7 | 2112 | 632 / 1835 |
+| Wings | 5197 | 14 | 1015 / 1015 |
+| Further | 4051 | 5 | 1057 / 1057 / 1814 |
+| Further | 4051 | 8 | 1057 / 1057 / 1057 / 1057 / 1814 |
+| Further | 4051 | 16 | 2452 / 2452 / 2452 / 1776 |
+| Wings | 5197 | 12 | 2448 / 2448 |
+| Unseen | 2969 | 9 | 1945 / 1945 |
+| Unseen | 2969 | 25 | 1445 / 1445 |
+| Fresh | 11681 | 1198 | 1117 / 1117 |
+| Outside | 2011 | 27 | 1391 / 1391 |
+| Outside | 2011 | 31 | 2433 / 2433 |
+| Fresh | 11681 | 1626 | 1091 / 1091 |
+| Letters | 1729 | 7 | 2184 / 2184 |
+| Letters | 1729 | 1 | 2282 / 2410 |
+| Quiet | 7 | 5 | 1309 / 1309 |
+| Wings | 5197 | 30 | 2027 / 2027 |
+| Wings | 5197 | 28 | 2037 / 2037 |
+| Talk | 7 | 12 | 218 / 218 |
+
 ## 010 · An inside to experience · 15 December 2026
 
 > **What were you before the first question?**

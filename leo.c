@@ -32,6 +32,7 @@ static int v006, first_only, same_exit, no_taper, quarter_credit;
 static int v007, short_view, no_steer, no_shortcut, last_half;
 static int v008, no_lead, no_pauses, allow_cross, no_landing;
 static int v009, no_exchange, no_unfold, uniform_cut;
+static int v010, hard_contrast, no_span_pairs, no_revisit;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -785,11 +786,14 @@ static double rarity[BINS];
 static double credit[2][BINS], norm[2][MAX_ROWS];
 static size_t shuffled[MAX_ROWS];
 
+static unsigned lower_byte(unsigned char c) {
+    return c >= 'A' && c <= 'Z' ? c + 32 : c;
+}
+
 static unsigned gram(const char *s) {
     uint32_t h = 0;
     for (int i = 0; i < 3 && s[i]; i++) {
-        unsigned c = (unsigned char)s[i];
-        h = (h << 8) | (c >= 'A' && c <= 'Z' ? c + 32 : c);
+        h = (h << 8) | lower_byte(s[i]);
     }
     return pair_hash(h) % BINS;
 }
@@ -848,11 +852,15 @@ static void prepare(void) {
     if (!original) { learn(0); learn(1); }
 }
 
-static uint64_t identity(const char *text) {
+static uint64_t hash_text(const char *text, int ignore_case) {
     uint64_t h = 1;
     for (const unsigned char *p = (const unsigned char *)text; *p; p++)
-        h = (h ^ *p) * 1099511628211ULL;
+        h = (h ^ (ignore_case ? lower_byte(*p) : *p)) * 1099511628211ULL;
     return h;
+}
+
+static uint64_t identity(const char *text) {
+    return hash_text(text, 0);
 }
 
 /* Only a completed winner leaves a trace. Pack its actual opening units
@@ -993,7 +1001,7 @@ static void check_memory(void) {
  * Fold ASCII case and let punctuation share a space with the turn edges. */
 static uint64_t *background;
 static size_t nbackground;
-typedef struct { uint64_t key; double strength; } Echo;
+typedef struct { uint64_t key; double strength; size_t first; } Echo;
 static Echo active[2*MAX_TURN];
 static size_t touched[MAX_TURN], nactive;
 static double ceiling;
@@ -1050,8 +1058,10 @@ static void charge(const char *q, const double *focus) {
         if (focus) v *= focus[gram(q + (i ? i-1 : 0))];
         if (!v) continue;
         size_t slot = echo_slot(key);
-        if (!active[slot].key) touched[nactive++] = slot;
-        if (v > active[slot].strength) active[slot] = (Echo){key,v};
+        if (!active[slot].key) {
+            touched[nactive++] = slot;
+            active[slot] = (Echo){key,v,i};
+        } else if (v > active[slot].strength) active[slot].strength = v;
     }
 }
 
@@ -1122,11 +1132,31 @@ static void map_sides(void) {
     }
 }
 
+/* First occurrences arrive in input order. Overlapping five-byte
+ * windows belong to one span. Accumulate the products of strengths
+ * across separate spans in a single pass, once per distinct pair. */
+typedef struct {
+    size_t last;
+    double earlier, current, pairs;
+} Spans;
+static Spans reply_spans[MAX_ROWS];
+
+static void add_window(Spans *s, size_t pos, double strength) {
+    if (pos >= s->last + 5) {
+        s->earlier += s->current;
+        s->current = 0;
+    }
+    s->last = pos;
+    s->pairs += s->earlier * strength;
+    s->current += strength;
+}
+
 /* Two contributions can meet only in one reply's first sentence.
  * Count a window once even if either speaker repeats it. */
 static void coincide(int control) {
     memset(confirmed, 0, nt*sizeof *confirmed);
     memset(added, 0, nt*sizeof *added);
+    if (!no_span_pairs) memset(reply_spans, 0, nt*sizeof *reply_spans);
     unsigned known = control ? SHUFFLED_CALL : PAIRED_CALL;
     for (size_t i = 0; i < nactive; i++) {
         Echo e = active[touched[i]];
@@ -1134,8 +1164,10 @@ static void coincide(int control) {
         key_range(background, nbackground, e.key, PACK, &lo, &hi);
         for (size_t j = lo; j < hi; j++) if (side[j] & FIRST_SENTENCE) {
             size_t reply = background[j] & PACK_MASK;
-            if (side[j] & known) confirmed[reply] += e.strength/ceiling;
-            else added[reply] += e.strength/ceiling;
+            double v = e.strength/ceiling;
+            if (side[j] & known) confirmed[reply] += v;
+            else added[reply] += v;
+            if (!no_span_pairs) add_window(&reply_spans[reply], e.first, v);
         }
     }
 }
@@ -1178,6 +1210,14 @@ static void map_leads(void) {
     charge("", NULL);
 }
 
+/* One pair at full rarity carries the mass of one complete learned
+ * call. The vote belongs to the sentence where the evidence met. */
+static double span_vote(size_t reply, double mass) {
+    if (no_span_pairs || (no_revisit && start_at[reply])) return 0;
+    if (reply_spans[reply].pairs < 1) return 0;
+    return mass * reply_spans[reply].pairs;
+}
+
 static void check_links(void) {
     static double focus[BINS];
     for (size_t i = 0; i < BINS; i++) focus[i] = 1;
@@ -1201,9 +1241,26 @@ static void check_links(void) {
     double total = confirmed[0]+added[0];
     coincide(1);
     if (confirmed[0] || fabs(added[0]-total) > 1e-9) die("shuffled call leaked");
+    if (span_vote(0, 1)) die("one contiguous span voted twice");
+    charge("BLUE and river", focus);
+    coincide(0);
+    double vote = span_vote(0, 1);
+    if (!vote || span_vote(1, 1)) die("lost or misplaced separated spans");
+    start_at[0] = 1;
+    if (span_vote(0, 1) != vote) die("lost a familiar sentence");
+    no_revisit = 1;
+    if (span_vote(0, 1)) die("disabled revisit crossed a sentence");
+    no_revisit = 0;
+    start_at[0] = 0;
+    charge("blue and river and blue", focus);
+    coincide(0);
+    if (span_vote(0, 1) != vote) die("repeated span gained mass");
+    charge("river and frost", focus);
+    coincide(0);
+    if (span_vote(0, 1)) die("spans crossed a sentence boundary");
     charge("frost", focus);
     coincide(0);
-    if (confirmed[0] || added[0]) die("sentence fence leaked");
+    if (confirmed[0] || added[0] || span_vote(0, 1)) die("sentence fence leaked");
     charge("river", focus);
     coincide(0);
     if (confirmed[0] || !added[0]) die("unconfirmed evidence became a link");
@@ -1225,8 +1282,45 @@ static void check_links(void) {
     free(side); free(background);
     side = NULL; background = NULL; nbackground = 0;
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
-    puts("10 link checks passed");
+    puts("16 link checks passed");
 }
+
+/* A lived call competes in proportion to its unexplained part.
+ * Use the same fourth power as the vote below. Full coverage leaves
+ * the evidence intact even with more material around the call. */
+static double contrast_of(size_t shared, size_t m, size_t n) {
+    double overlap = (double)shared / (m > n ? m : n);
+    if (hard_contrast) return 1 - overlap*overlap;
+    double coverage = (double)shared / m;
+    double square = coverage * coverage;
+    return 1 - overlap*overlap * (1 - square*square);
+}
+
+static void check_contrast(void) {
+    if (contrast_of(8,8,8) != 1 || contrast_of(8,8,12) != 1) die("self suppression");
+    double partial = contrast_of(7,8,8);
+    if (!(partial > 0 && partial < 1) || contrast_of(0,8,8) != 1) die("lost contrast");
+    if (hash_text("Rain?",1) != hash_text("RAIN?",1) ||
+        identity("Rain?") == identity("RAIN?")) die("case crossed the dialogue boundary");
+    Spans test = {0};
+    add_window(&test, 0, 1);
+    add_window(&test, 4, 1);
+    add_window(&test, 8, 1);
+    if (test.pairs) die("overlap chain split");
+    add_window(&test, 13, 0.5);
+    add_window(&test, 18, 1);
+    if (test.pairs != 5) die("lost a pair of spans");
+    puts("5 contrast checks passed");
+}
+
+static void cast_vote(double *pool, const Pair *a, size_t start, double w, int whole) {
+    for (size_t j = start; j < a->n; j++) {
+        pool[a->tape[j]] += w;
+        if (!whole && ends_sentence(a->tape[j])) break;
+    }
+}
+
+static size_t revisit(const Pair *p, size_t current);
 
 static void hear(const char *q, int control, int continuous) {
     static double fresh[EOS], focus[BINS];
@@ -1248,17 +1342,16 @@ static void hear(const char *q, int control, int continuous) {
         for (size_t i = 0; i < nt; i++) {
             const char *other = train[i].q;
             size_t shared = 0, m = strlen(other);
-            if (!strcmp(q, other)) continue;
+            if (hard_contrast && !strcmp(q, other)) continue;
             for (const char *s = other; *s; s++) shared += marks[gram(s)];
-            double overlap = (double)shared / (m > n ? m : n);
-            double contrast = 1 - overlap*overlap;
+            double contrast = contrast_of(shared, m, n);
             for (const char *s = other; *s; s++) {
                 unsigned h = gram(s);
                 if (marks[h] && focus[h] > contrast) focus[h] = contrast;
             }
         }
         if (continuous && !no_history) {
-            uint64_t id = identity(q);
+            uint64_t id = hash_text(q, !hard_contrast);
             for (unsigned h = 0; h < BINS; h++) {
                 unsigned count = 0;
                 for (unsigned j = 0; j < 8 && marks[h]; j++)
@@ -1272,27 +1365,36 @@ static void hear(const char *q, int control, int continuous) {
     }
     if (!no_echo) charge(q, focus);
     if (!no_link) coincide(control);
+    int reconsider = 0;
     for (size_t i = 0; i < nt; i++) {
         double hit = 0;
         for (char *s = train[i].q; *s; s++) {
             unsigned h = gram(s);
             if (marks[h]) hit += original ? rarity[h] : credit[control][h]*focus[h]*focus[h];
         }
-        if (!hit) continue;
-        double w = hit * hit / (original ? train[i].norm : norm[control][i]);
         size_t r = control ? shuffled[i] : i;
+        double mass = original ? train[i].norm : norm[control][i];
+        double pair = no_link ? 0 : span_vote(r, mass);
+        if (!hit && !pair) continue;
+        double w = hit * hit / mass;
         const Pair *a = train+r;
-        w = w*w / sqrt((double)a->n);
+        double length = sqrt((double)a->n);
+        w = w*w / length;
         /* Give the joint evidence the same fourth power as hit.
          * Each vote ends at the boundary the mouth itself observes. */
         if (!no_link) {
             double lift = 1 + confirmed[r]*added[r];
             for (int k = 0; k < 4; k++) w *= lift;
+            if (pair) {
+                double vote = pair*pair / length;
+                if (!start_at[r] && !whole_tape) w += vote;
+                else {
+                    cast_vote(fresh, a, 0, vote, 0);
+                    if (start_at[r]) reconsider = 1;
+                }
+            }
         }
-        for (size_t j = start_at[r]; j < a->n; j++) {
-            fresh[a->tape[j]] += w;
-            if (!whole_tape && ends_sentence(a->tape[j])) break;
-        }
+        if (w) cast_vote(fresh, a, start_at[r], w, whole_tape);
     }
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
@@ -1302,6 +1404,11 @@ static void hear(const char *q, int control, int continuous) {
     double carry = continuous ? carry_over(ear->state, fresh, nunits) : 0;
     for (size_t u = 0; u < nunits; u++)
         field[u] = ear->state[u] = carry * ear->state[u] + (peak ? fresh[u] / peak : 0);
+    /* A displaced first sentence spoke into the field. Let every tape
+     * reconsider its opening against that same pooled field. */
+    if (reconsider)
+        for (size_t i = 0; i < nt; i++)
+            start_at[i] = revisit(train+i, start_at[i]);
 }
 
 /* A forced exit drops X from X A B and borrows Y from A B Y.
@@ -1428,6 +1535,16 @@ static double forecast(const uint32_t *u, size_t n) {
     while (j < n && j < MAX_STEPS)
         if (ends_sentence(u[j++])) break;
     return reward(u, j);
+}
+
+/* Keep the current opening on a tie. The first sentence must still
+ * win on squared forecast after a fourfold discount for returning.
+ * Spoken memory will charge the actual draft in the usual way. */
+static size_t revisit(const Pair *p, size_t current) {
+    if (!current) return 0;
+    double first = forecast(p->tape, p->n);
+    double next = forecast(p->tape+current, p->n-current);
+    return first > 2*next ? 0 : current;
 }
 
 static int lived_three(uint32_t x, uint32_t y, uint32_t z) {
@@ -1829,6 +1946,12 @@ static void check_openings(void) {
         die("changed sentence opening");
     remember(&v,(Spoken){3,opening_key(units+3,1)});
     if (next_opening(&p,&v,0)) die("exhausted tape lost its beginning");
+    field[0] = 1;
+    field[2] = 0.5;
+    if (revisit(&p,2) != 2) die("tie displaced the current opening");
+    field[2] = 0.25;
+    if (revisit(&p,2)) die("strong first sentence stayed closed");
+    field[0] = field[2] = 0;
     pool[4] = '5';
     v.used = 1;
     if (next_opening(&p,&v,0) != 3) die("split at internal dot");
@@ -1836,7 +1959,7 @@ static void check_openings(void) {
     pool[3] = '\n';
     if (next_opening(&p,&v,0) != 1) die("missed unindented line");
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
-    puts("9 opening checks passed");
+    puts("11 opening checks passed");
 }
 
 static void check_joins(void) {
@@ -2196,6 +2319,7 @@ int main(int argc, char **argv) {
         check_exits();
         check_echoes();
         check_links();
+        check_contrast();
         check_memory();
         check_openings();
         check_replay();
@@ -2214,7 +2338,8 @@ int main(int argc, char **argv) {
                         "[--006] [--first-only] [--same-exit] [--no-taper] [--quarter-credit] "
                         "[--007] [--short-view] [--no-steer] [--no-shortcut] [--last-half] "
                         "[--008] [--no-lead] [--no-pauses] [--allow-cross] [--no-landing] "
-                        "[--009] [--no-exchange] [--no-unfold] [--uniform-cut]";
+                        "[--009] [--no-exchange] [--no-unfold] [--uniform-cut] "
+                        "[--010] [--hard-contrast] [--no-span-pairs] [--no-revisit]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -2231,6 +2356,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--007")) v007 = 1;
         else if (!strcmp(argv[i], "--008")) v008 = 1;
         else if (!strcmp(argv[i], "--009")) v009 = 1;
+        else if (!strcmp(argv[i], "--010")) v010 = 1;
+        else if (!strcmp(argv[i], "--hard-contrast")) hard_contrast = 1;
+        else if (!strcmp(argv[i], "--no-span-pairs")) no_span_pairs = 1;
+        else if (!strcmp(argv[i], "--no-revisit")) no_revisit = 1;
         else if (!strcmp(argv[i], "--no-exchange")) no_exchange = 1;
         else if (!strcmp(argv[i], "--no-unfold")) no_unfold = 1;
         else if (!strcmp(argv[i], "--uniform-cut")) uniform_cut = 1;
@@ -2296,6 +2425,7 @@ int main(int argc, char **argv) {
     if (v007) short_view = no_steer = 1;
     if (v007 || v008) no_lead = no_pauses = allow_cross = no_landing = 1;
     if (v007 || v008 || v009) no_exchange = no_unfold = uniform_cut = 1;
+    if (v007 || v008 || v009 || v010) hard_contrast = no_span_pairs = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court, 0);
     grow();
