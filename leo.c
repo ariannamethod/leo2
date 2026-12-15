@@ -30,6 +30,7 @@ static int local_only, defer_all, half_credit, fresh_panel;
 static int v005, flat_heard, fixed_carry, no_carry, no_said, exact_only;
 static int v006, first_only, same_exit, no_taper, quarter_credit;
 static int v007, short_view, no_steer, no_shortcut, last_half;
+static int v008, no_lead, no_pauses, allow_cross, no_landing;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -886,35 +887,41 @@ static double return_credit(const Voice *voice, Spoken candidate) {
     return (same ? 0.25 : 1) * (familiar && !exact_only ? 0.25 : 1);
 }
 
-/* A response has more than one possible beginning. Find the first
- * unspent one before hearing the next input. The draw still gets one
- * ticket per tape. Decimals and punctuation inside a unit stay intact. */
-static size_t start_at[MAX_ROWS];
+/* One draw ticket per tape. Pick an unspent opening before hearing the
+ * next input. Decimals and punctuation inside a unit stay intact. */
+static size_t start_at[MAX_ROWS], lead[2][MAX_ROWS];
 
 static int spacing(unsigned char c) {
     return c == ' ' || c == '\n' || c == '\t' || c == '\r';
 }
 
-static size_t next_opening(const Pair *p, const Voice *voice) {
-    if (!voice->used) return 0;
-    for (size_t i = 0; i < p->n;) {
-        size_t n = 0;
-        while (n < 3 && i+n < p->n) {
-            n++;
-            if (ends_sentence(p->tape[i+n-1])) break;
-        }
-        uint64_t key = opening_key(p->tape+i,n);
-        size_t j = 0;
-        while (j < voice->used && voice->recent[j].opening != key) j++;
-        if (j == voice->used) return i;
-        do {
-            i++;
-        } while (i < p->n && !(ends_sentence(p->tape[i-1]) &&
-                               (spacing(exp_pool[exp_off[p->tape[i]]]) ||
-                                (!v007 && last_byte(p->tape[i-1]) == '\n'))));
-        while (i < p->n && exp_lenv[p->tape[i]] == 1 &&
-               spacing(exp_pool[exp_off[p->tape[i]]])) i++;
+static size_t after_sentence(const Pair *p, size_t i) {
+    do {
+        i++;
+    } while (i < p->n && !(ends_sentence(p->tape[i-1]) &&
+                           (spacing(exp_pool[exp_off[p->tape[i]]]) ||
+                            (!v007 && last_byte(p->tape[i-1]) == '\n'))));
+    while (i < p->n && exp_lenv[p->tape[i]] == 1 &&
+           spacing(exp_pool[exp_off[p->tape[i]]])) i++;
+    return i;
+}
+
+static int spent(const Pair *p, size_t i, const Voice *voice) {
+    size_t n = 0;
+    while (n < 3 && i+n < p->n) {
+        n++;
+        if (ends_sentence(p->tape[i+n-1])) break;
     }
+    uint64_t key = opening_key(p->tape+i,n);
+    for (size_t j = 0; j < voice->used; j++)
+        if (voice->recent[j].opening == key) return 1;
+    return 0;
+}
+
+static size_t next_opening(const Pair *p, const Voice *voice, size_t preferred) {
+    if (!voice->used || !spent(p, preferred, voice)) return preferred;
+    for (size_t i = 0; i < p->n; i = after_sentence(p,i))
+        if (i != preferred && !spent(p,i,voice)) return i;
     return 0;
 }
 
@@ -1038,7 +1045,8 @@ static void charge(const char *q, const double *focus) {
         key_range(background, nbackground, key, PACK, &lo, &hi);
         if (lo == hi) continue;
         double rare = log((nt+1.0)/(hi-lo+1.0));
-        double v = rare*rare*rare*focus[gram(q + (i ? i-1 : 0))];
+        double v = rare*rare*rare;
+        if (focus) v *= focus[gram(q + (i ? i-1 : 0))];
         if (!v) continue;
         size_t slot = echo_slot(key);
         if (!active[slot].key) touched[nactive++] = slot;
@@ -1131,6 +1139,44 @@ static void coincide(int control) {
     }
 }
 
+/* At acquisition, listen for two adjacent echoes of the training call.
+ * Even a weak pair keeps the original opening. To move later, both
+ * echoes must have at least half the maximum rarity before cubing. */
+static size_t learn_lead(const Pair *p) {
+    size_t winner = 0, pos = 0;
+    double best = 0;
+    for (size_t i = 0; i < p->n;) {
+        size_t n = 0;
+        for (size_t j = i; j < p->n; j++) {
+            n += exp_lenv[p->tape[j]];
+            if (ends_sentence(p->tape[j])) break;
+        }
+        double prior = 0;
+        for (size_t k = 0; k+3 <= n; k++) {
+            double v = active[echo_slot(window(p->a+pos,k,n))].strength;
+            double hit = fmin(prior, v);
+            if (!i && hit) return 0;
+            if (hit > best && hit >= ceiling/8) {
+                best = hit;
+                winner = i;
+            }
+            prior = v;
+        }
+        size_t next = after_sentence(p,i);
+        while (i < next) pos += exp_lenv[p->tape[i++]];
+    }
+    return winner;
+}
+
+static void map_leads(void) {
+    for (size_t i = 0; i < nt; i++) {
+        charge(train[i].q, NULL);
+        lead[0][i] = learn_lead(train+i);
+        lead[1][shuffled[i]] = learn_lead(train+shuffled[i]);
+    }
+    charge("", NULL);
+}
+
 static void check_links(void) {
     static double focus[BINS];
     for (size_t i = 0; i < BINS; i++) focus[i] = 1;
@@ -1162,10 +1208,23 @@ static void check_links(void) {
     if (confirmed[0] || !added[0]) die("unconfirmed evidence became a link");
     if (window("13.9",0,3) != window("13.",0,3)) die("window overran span");
     charge("", focus);
+    train[0].q = "frost";
+    map_leads();
+    if (lead[0][0] != 1 || lead[1][0] || nactive) die("lead crossed between players");
+    train[0].q = "blue frost";
+    map_leads();
+    if (lead[0][0]) die("lost a supported first sentence");
+    train[0].q = "fros";
+    map_leads();
+    if (lead[0][0]) die("one echo moved an opening");
+    train[0].q = "frost";
+    pool[11] = '5';
+    map_leads();
+    if (lead[0][0]) die("opened after an internal dot");
     free(side); free(background);
     side = NULL; background = NULL; nbackground = 0;
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
-    puts("6 link checks passed");
+    puts("10 link checks passed");
 }
 
 static void hear(const char *q, int control, int continuous) {
@@ -1173,7 +1232,7 @@ static void hear(const char *q, int control, int continuous) {
     Dialogue *ear = &dialogue[control];
     if (!continuous) memset(ear, 0, sizeof *ear);
     for (size_t i = 0; i < nt; i++)
-        start_at[i] = first_only ? 0 : next_opening(train+i, &ear->said);
+        start_at[i] = first_only ? 0 : next_opening(train+i, &ear->said, lead[control][i]);
     memset(marks, 0, sizeof marks);
     memset(fresh, 0, sizeof fresh);
     for (const char *s = q; *s; s++) {
@@ -1350,6 +1409,15 @@ static double reward(const uint32_t *em, size_t n) {
     return credit / sqrt((double)n);
 }
 
+/* A shortcut keeps the last unit. Test how much of the field still
+ * reaches the last three positions, relative to the whole play. */
+static double landing(const Turn *t) {
+    if (!t->reward) return 1;
+    size_t n = t->n < 3 ? t->n : 3;
+    double end = reward(t->unit + t->n - n, n);
+    return 1 + fmin(2, end / t->reward * sqrt((double)t->n / n));
+}
+
 /* The field gets to hear as far as a play can go. Only the opening
  * enters the emission history. The rest of the tape stays here. */
 static double forecast(const uint32_t *u, size_t n) {
@@ -1365,16 +1433,63 @@ static int lived_three(uint32_t x, uint32_t y, uint32_t z) {
     return bsearch(&key, tbl_tri, n_tri, sizeof *tbl_tri, cmp_u64) != NULL;
 }
 
-/* Keep the start and the landing of Netta's own draft. A repeated unit
- * as wide as an echo can connect its two occurrences. Otherwise the
- * proposed join X Y | Z W needs both X Y Z and Y Z W on the island.
+/* Decode one scalar at an exclusive boundary in validated UTF-8.
+ * A learned unit can start halfway through a character. */
+static uint32_t preceding(const uint8_t *start, const uint8_t *end) {
+    const uint8_t *p = end-1;
+    while (p > start && (*p & 192) == 128) p--;
+    if ((*p & 192) == 128) return 0;
+    if (*p < 128) return *p;
+    uint32_t c = *p & (127u >> (end-p));
+    while (++p < end) c = (c << 6) | (*p & 63);
+    return c;
+}
+
+/* Learn marks that reliably precede whitespace on the answer tapes.
+ * A unit carrying both the mark and the space can hand off a clause. */
+static uint8_t pause_after[EOS];
+static void learn_pauses(void) {
+    typedef struct { uint32_t count, spaced; } Mark;
+    Mark *marks = alloc(0x110000, sizeof *marks);
+    for (size_t i = 0; i < nt; i++) {
+        const uint8_t *a = (const uint8_t *)train[i].a;
+        for (const uint8_t *p = a; *p; p++) {
+            if ((p[1] & 192) == 128 || spacing(*p)) continue;
+            Mark *m = marks + preceding(a,p+1);
+            m->count++;
+            if (spacing(p[1])) m->spaced++;
+        }
+    }
+    for (uint32_t u = 0; u < nunits; u++) {
+        size_t n = exp_lenv[u];
+        const uint8_t *s = exp_pool + exp_off[u];
+        if (n < 2 || !spacing(s[n-1])) continue;
+        Mark m = marks[preceding(s,s+n-1)];
+        pause_after[u] = m.spaced >= MIN_PAIR && 10*m.spaced >= 9*m.count;
+    }
+    free(marks);
+}
+
+/* In L a R x ... L b R y a cut across R would give a the ending of b.
+ * Find the entire repeated run even when the cut slides inside it. */
+static int opposition(const uint32_t *a, size_t n, size_t i, size_t j) {
+    size_t x = i, y = j;
+    while (x && a[x-1] == a[y-1]) { x--; y--; }
+    while (j < n && a[i] == a[j]) { i++; j++; }
+    return x < i && x >= 2 && a[x-2] == a[y-2] && j < n;
+}
+
+/* Keep the start and the landing of Netta's own draft. Join across
+ * a learned pause, a long repeated pivot or two witnessed triples.
  * Sample one legal interval uniformly, before rendering or scoring. */
 static void shortcut(Turn *t) {
     uint32_t *a = t->unit;
     size_t choices = 0;
     for (size_t i = 3; i+1 < t->n; i++) {
         for (size_t j = i+1; j < t->n; j++) {
-            int pivot = a[i] == a[j] && exp_lenv[a[i]] >= 5;
+            if (!allow_cross && opposition(a,t->n,i,j)) continue;
+            int seam = pause_after[a[i-1]] && pause_after[a[j-1]];
+            int pivot = seam || (a[i] == a[j] && exp_lenv[a[i]] >= 5);
             if (!pivot && !(lived_three(a[i-2], a[i-1], a[j]) &&
                             lived_three(a[i-1], a[j], j+1 < t->n ? a[j+1] : EOS)))
                 continue;
@@ -1596,24 +1711,55 @@ static void check_openings(void) {
     Pair p = {.tape=units, .n=4};
     Voice v = {0};
     exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
-    if (next_opening(&p,&v)) die("skipped first opening");
-    remember(&v,(Spoken){1,opening_key(units,1)});
-    if (next_opening(&p,&v) != 2) die("missed separate separator");
+    if (next_opening(&p,&v,0)) die("skipped first opening");
+    if (next_opening(&p,&v,2) != 2) die("ignored preferred opening");
     remember(&v,(Spoken){2,opening_key(units+2,1)});
-    if (next_opening(&p,&v) != 3) die("missed merged separator");
+    if (next_opening(&p,&v,2)) die("reused spent lead");
+    v = (Voice){0};
+    remember(&v,(Spoken){1,opening_key(units,1)});
+    if (next_opening(&p,&v,0) != 2) die("missed separate separator");
+    remember(&v,(Spoken){2,opening_key(units+2,1)});
+    if (next_opening(&p,&v,0) != 3) die("missed merged separator");
     Turn t;
     if (!play(&t,&p,3,0) || strcmp(t.text,"Three.") || t.n != 1 || t.unit[0] != 3)
         die("changed sentence opening");
     remember(&v,(Spoken){3,opening_key(units+3,1)});
-    if (next_opening(&p,&v)) die("exhausted tape lost its beginning");
+    if (next_opening(&p,&v,0)) die("exhausted tape lost its beginning");
     pool[4] = '5';
     v.used = 1;
-    if (next_opening(&p,&v) != 3) die("split at internal dot");
+    if (next_opening(&p,&v,0) != 3) die("split at internal dot");
     /* Newlines can also be merged into the preceding unit. */
     pool[3] = '\n';
-    if (next_opening(&p,&v) != 1) die("missed unindented line");
+    if (next_opening(&p,&v,0) != 1) die("missed unindented line");
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
-    puts("7 opening checks passed");
+    puts("9 opening checks passed");
+}
+
+static void check_joins(void) {
+    uint32_t a[] = {0,1,2,3,4,5,1,6,3,4,7};
+    for (size_t i = 3; i <= 5; i++)
+        if (!opposition(a,11,i,i+5)) die("crossed parallel endings");
+    if (opposition(a,10,3,8)) die("invented second ending");
+    a[6] = 8;
+    if (opposition(a,11,3,8)) die("blocked an open pivot");
+
+    uint8_t pool[] = "— Д x ";
+    size_t offsets[] = {0,4,7,2};
+    uint32_t lengths[] = {4,3,2,2};
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    nt = 1; nunits = 4;
+    train[0].a = "— — — — ДД ДД ДД ДД x x x ";
+    learn_pauses();
+    if (!pause_after[0] || pause_after[1] || pause_after[2] || pause_after[3])
+        die("pause frequency or UTF-8 boundary");
+    Turn t = {.unit={1,2,0,1,0,3}, .n=6};
+    uint64_t tri = 0;
+    tbl_tri = &tri; n_tri = 0;
+    shortcut(&t);
+    if (t.n != 4 || t.unit[3] != 3) die("lost pause join");
+    pause_after[0] = 0;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL; tbl_tri = NULL;
+    puts("7 join checks passed");
 }
 
 static void check_replay(void) {
@@ -1625,12 +1771,18 @@ static void check_replay(void) {
     tbl_tri = tri;
     Turn t = {.unit={0,1,2,3,4,5}, .n=6};
     field[4] = field[5] = 1;
+    t.reward = reward(t.unit,t.n);
+    if (fabs(landing(&t)-3) > 1e-9) die("lost ending credit");
     if (forecast(t.unit,t.n) != 2/sqrt(6.0)) die("forecast lost the ending");
     pool[3] = '.';
     if (forecast(t.unit,t.n)) die("forecast crossed a sentence");
     field[4] = field[5] = 0;
     pool[3] = 'd';
+    t.reward = reward(t.unit,t.n);
+    if (landing(&t) != 1) die("rewarded empty field");
     field[0] = field[64] = 1;
+    t.reward = reward(t.unit,t.n);
+    if (landing(&t) != 1) die("rewarded unsupported ending");
     if (reward((uint32_t[]){0,64,0,64},4) != 1) die("lost distinct field votes");
     field[0] = field[64] = 0;
 
@@ -1656,12 +1808,13 @@ static void check_replay(void) {
     lengths[1] = 4;
     shortcut(&t);
     if (t.n != 7) die("short pivot");
+    t.unit[1] = 0; /* An open pivot, without a parallel left frame. */
     lengths[1] = 5;
     shortcut(&t);
     if (t.n != 5 || t.cut != 3 || t.skipped != 2 || t.unit[4] != 5)
         die("pivot changed opening or ending");
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL; tbl_tri = NULL;
-    puts("10 replay checks passed");
+    puts("13 replay checks passed");
 }
 
 typedef struct {
@@ -1722,6 +1875,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             while (j < count && trial[j].path != path) j++;
             if (j < count) continue;
             int exact, spans = runs(t.text, &exact);
+            double end = t.skipped && !exact && !no_landing ? landing(&t) : 1;
             t.reward *= run_credit(spans, exact);
             double prior = t.reward;
             /* A completed path can earn up to tenfold credit. In the
@@ -1730,6 +1884,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             if (!no_said)
                 t.reward *= return_credit(voice, (Spoken){path, opening_key(t.unit,t.n)});
             if (!exact && !no_taper) t.reward *= taper(t.text);
+            t.reward *= end;
             trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
@@ -1870,6 +2025,7 @@ int main(int argc, char **argv) {
         check_memory();
         check_openings();
         check_replay();
+        check_joins();
         return 0;
     }
     int court = 0, control = 0;
@@ -1881,7 +2037,8 @@ int main(int argc, char **argv) {
                         "[--004] [--whole-tape] [--no-link] [--unit-forks] [--third-credit] "
                         "[--005] [--flat-heard] [--fixed-carry|--no-carry] [--no-said|--exact-only] "
                         "[--006] [--first-only] [--same-exit] [--no-taper] [--quarter-credit] "
-                        "[--007] [--short-view] [--no-steer] [--no-shortcut] [--last-half]";
+                        "[--007] [--short-view] [--no-steer] [--no-shortcut] [--last-half] "
+                        "[--008] [--no-lead] [--no-pauses] [--allow-cross] [--no-landing]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -1896,6 +2053,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--005")) v005 = 1;
         else if (!strcmp(argv[i], "--006")) v006 = 1;
         else if (!strcmp(argv[i], "--007")) v007 = 1;
+        else if (!strcmp(argv[i], "--008")) v008 = 1;
+        else if (!strcmp(argv[i], "--no-lead")) no_lead = 1;
+        else if (!strcmp(argv[i], "--no-pauses")) no_pauses = 1;
+        else if (!strcmp(argv[i], "--allow-cross")) allow_cross = 1;
+        else if (!strcmp(argv[i], "--no-landing")) no_landing = 1;
         else if (!strcmp(argv[i], "--short-view")) short_view = 1;
         else if (!strcmp(argv[i], "--no-steer")) no_steer = 1;
         else if (!strcmp(argv[i], "--no-shortcut")) no_shortcut = 1;
@@ -1952,12 +2114,15 @@ int main(int argc, char **argv) {
         v007 = 1;
     }
     if (v007) short_view = no_steer = 1;
+    if (v007 || v008) no_lead = no_pauses = allow_cross = no_landing = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
     if (!no_echo) map_echoes();
     if (!no_link) map_sides();
+    if (!no_lead && !first_only) map_leads();
+    if (!no_pauses && !no_shortcut) learn_pauses();
     if (!original && !hearing_only) index_replies();
     fprintf(stderr, "families=%zu paths=%d\n", groups, rounds);
     fprintf(stderr, "rows=%zu training=%zu held=%zu excluded=%zu merges=%u units=%u\n",
