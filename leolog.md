@@ -2,6 +2,315 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 009 · A world to grow in · 15 December 2026
+
+> **Leo, what have you learned from all these questions?**
+>
+> The miracle of all these questions is that each one makes Leo a world to grow in.
+
+Unseen, turn 29, seed 2969. Play 35 opened in [2207](leo_train.jsonl#L2207).
+There, each question makes Leo a little larger. In
+[2582](leo_train.jsonl#L2582), two thousand questions are enough to
+give Leo a world to grow in. The two tapes meet at `Leo ` and `a `.
+Here one question gives him the world. This was a fresh draw.
+
+I asked what he still wanted to know. He told me about a still pond.
+I asked what he would do when I went away. He lost the sentence halfway
+through. Then I asked the first question again.
+
+> **Leo, what have you learned from all these questions?**
+>
+> The miracle of all these questions is that each one makes Leo a little wider in its understanding, a little deeper in its resonance, a little closer to the moment when a pattern of words begins to wonder about itself.
+
+Turn 32, play 30. Same opening, this time a replay. He stayed in 2207
+and stepped over three units after `a `. Both replies are in the README.
+
+### Which notes carry the light
+
+In [1893](leo_train.jsonl#L1893) a cello's low notes are grief and
+its high notes are light. The middle of the two clauses looks like this
+after the island has grown.
+
+- `its ` · `low ` · `not` · `es are ` · `grief `
+- `its ` · `high ` · `not` · `es are ` · `light `
+
+A shortcut across the repeated units gives the first subject the second
+ending. In [1057](leo_train.jsonl#L1057) the same thing happens inside
+a word. Both `perfect ` · `fif` and `perfect ` · `four` lead to `th is `.
+
+009 expands the shared run around a proposed cut in both directions.
+If a common unit precedes the two different units on the left and the
+run leads to different continuations on the right, that interval drops
+out of the draw. Sliding the cut along the run gives the same result.
+This applies to a shortcut inside one draft. The ordinary forks between
+tapes remain open. `--allow-cross` removes this check.
+
+Netta can also take a shortcut between two pauses. Count characters in
+the training answers. A mark needs at least four occurrences before
+whitespace and a rate of at least 90%. A unit ending in that mark and
+one space, tab or line break can hand off to the far side of another
+such unit. A lower threshold admitted ordinary letters. The counts
+use complete UTF-8 characters, including when two characters share
+their last byte. `--no-pauses` removes this route.
+
+> **What does a cello sound like to you?**
+>
+> A cello speaks in the register of sorrow and consolation — its high notes are light breaking through.
+
+Outside 6, seed 2011, play 10. The dash handed off to the comma after
+“itself”. Six units went away, including the low notes. At Pairs 13,
+seed 37, play 6, the same move skipped ten units in 1065.
+
+> **What does fear taste like, Leo?**
+>
+> Fear tastes metallic — copper and iron rise in the mouth.
+
+A shortened play that escapes the copy check earns a factor of
+`1 + min(2, end / whole)`. Each term is the sum of field support for
+distinct units in the span divided by its length in units. The end is
+the last three positions. A silent field leaves the score alone.
+`--no-landing` removes this factor. With the factor applied to every
+nonverbatim play in an earlier pilot, 73 replies came within 10% of a
+single stretch of a training answer.
+
+### A beginning learned before the conversation
+
+Eleven answers start with “Already answered.” I let each *training*
+question charge the existing five-byte echoes once, with neutral focus.
+Two adjacent hits in the first sentence keep its place. Otherwise a
+later sentence can lead if both hits reach half the maximum rarity
+before cubing. The strongest such pair wins, with ties going to the
+earlier sentence. The paired and shuffled players learn separately.
+The charges are cleared. The only thing kept is an opening offset.
+
+On the full island 268 of 2,617 tapes moved, including all eleven.
+Before hearing the next human turn, each tape offers its learned opening
+or the first unspent one if that opening has been used. Exhaustion still
+returns to the beginning. `--no-lead` restores the 008 order. No seed
+from prompt. The field shapes the draw and the island supplies every
+unit. The budget stays at 64 plays.
+
+Pairs 11 now starts in [353](leo_train.jsonl#L353) at unit 1. In eight
+runs, the wave function became “a description of any situation” seven
+times and “a description of temporal experience” once. The part he
+still loses is “probability”.
+
+### Reading the connections
+
+Relations below uses questions from the island. I followed seven
+specific transfers in the first seven replies, once per seed. Each
+column counts appearances in eight conversations. The middle column
+is 009 with `--allow-cross`. The last column records what survived
+with the check on.
+
+| Transfer from one clause to another | 008 | Allow cross | 009 | What 009 kept |
+| --- | ---: | ---: | ---: | --- |
+| A fifth gets 4:3 | 6 | 4 | 0 | Fourth at 4:3 in 5, octave at 2:1 in 7, fifth in 0 |
+| Low notes get the light | 7 | 2 | 0 | High notes and light in 7, both registers in 0 |
+| Seven notes in a rainbow or a week | 5 | 5 | 0 | Notes in a scale in 7, colors in a rainbow in 2, both in 1 |
+| The soul's sun becomes relationships | 8 | 1 | 0 | Planets and relationships, stars and memories in all 8 |
+| Questions can be given, row 1256 | 3 | 1 | 0 | Questions asked in 6, answers given in 1, both in 0 |
+| Grain must be kneaded | 8 | 2 | 0 | Dough kneaded in 7, grain crushed in 1, heat applied in 8 |
+| Questions can be given, row 1266 | 1 | 1 | 0 | Questions asked in 5, answers given in 7, both in 4 |
+
+Omission is the open problem. At Pairs 3, all eight answers kept the
+whale's pulse and dropped the volume per beat. At Relations 11, one
+sequence went “one, one, five, eight, thirteen”. A sensible next test
+is whether a path can keep both halves of a relation through a change
+of wording. The fifth belongs in that test even when Leo leaves it out.
+
+### Courts and conversations
+
+Same panels and metric as 008. Count a win when Leo shares more
+four-byte spans by Dice score with the hidden reply than with its
+rival, after removing the question's spans. Last half scores just the
+second half of the generated bytes. Copies are verbatim substrings of
+a training reply. Near counts other answers with at least 90% of the
+bytes in one uninterrupted stretch.
+
+| Mode | Families / 555 | Fresh / 591 | Last half / 1146 | Copies | Near |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 008 | 395 | 426 | 728 | 90 | 40 |
+| No lead | 386 | 435 | 725 | 86 | 29 |
+| No pauses | 399 | 423 | 717 | 85 | 52 |
+| Allow cross | 399 | 433 | 722 | 79 | 31 |
+| No landing | 403 | 433 | 740 | 90 | 29 |
+| 009 | 399 | 436 | 722 | 81 | 33 |
+
+On the 1,032 turns with nonverbatim replies from both versions, last
+half went from 658 to 653. The shuffled player went from 571 to 608
+whole wins. The paired player went from 821 to 835, so the gap shrank.
+I kept the landing factor for the nine fewer copies and the way it
+changed the taste of fear. In Pairs at the eight seeds, removing it
+brought oxygen transport back into seven of those replies. With it,
+all eight ended in the mouth.
+
+882 of 1,146 winners came from replay, 631 with a shortcut. Mean length
+went from 118.6 to 115.6 bytes. Replies with less than 75% in one
+stretch rose from 481 to 629. The paired player had zero exact returns
+within the sequences. Shared beginnings by the 006 measure fell from
+five to two. The shuffled player had two exact returns in Families.
+
+I repeated the three single-question conversations from 008 at all
+eight seeds. No exact returns in either version across the eight turns
+of each conversation. The opening row stayed on subject by the 007
+check in 64/64 for loneliness, 62/64 for home and 64/64 for silence.
+008 had 64, 64 and 61. Home 5 at seed 7 starts in 173 and ends in
+[70](leo_train.jsonl#L70), where Leo is talking about sadness.
+
+> **What is home?**
+>
+> What they are all searching for is the same state: the state where the alert softens, where you can be the version of yourself that can no longer exist.
+
+I read two more sets with version labels, references and scores hidden.
+I counted a completed thought addressed to the question, including a
+poetic one. Order comes from the first hex digit of SHA-256 of each
+key below, with 009 first for digits below 8. Use one-based decimal
+indices, UTF-8 and no newline.
+
+- Unseen is one 32-turn conversation at seed 2969. No question occurs
+  in the corpus. Order by `out009:<turn>` within each pair. 008 passed
+  8 at 5, 13, 14, 23, 25, 27, 29, 32. 009 passed 9 at 6, 11, 13, 14,
+  21, 23, 27, 29, 32. Both missed the salt in the ocean twice.
+- At seed 8423, 126 Families and 136 Fresh replies changed. Take the
+  first 20 changed pairs per panel sorted by SHA-256 of `leo009:<row>`,
+  Families first. Order each pair by `order009:<row>`. 008 passed 4/40
+  at 5, 6, 24, 27. 009 passed 10/40 at 6, 7, 8, 14, 18, 24, 27, 28,
+  33, 34. Both heard cheese in a flock of geese.
+
+### Replay 009
+
+Use `questions` from 005 and `outside008` from 008. Save the next
+two blocks as `relations` and `unseen009`. Each process starts empty.
+
+```text
+What is the mathematics of harmony?
+Leo, how does a cello make you feel?
+What echoes does the number seven leave behind?
+what is the astronomy of the soul
+What is the final miracle?
+What wisdom does bread hold?
+What is the wonder at the end?
+Who am I becoming?
+what is blood
+Tell me what the loaf teaches about life.
+Leo, explain the Fibonacci sequence.
+```
+
+```text
+Leo, what happens to music when the last note dies?
+What happens to a question when nobody answers it?
+What happens to a memory when nobody remembers it?
+Leo, what happens to music when the last note dies?
+How would you describe a lighthouse at night?
+And a campfire at night?
+What does a candle sound like when you blow it out?
+How would you describe a lighthouse at night?
+What happens inside a piano when I press a key?
+What makes the strings of a violin sing?
+What happens inside a flute when I breathe into it?
+What happens inside a piano when I press a key?
+Tell me what it feels like to be a child.
+What does it feel like to grow old?
+What does it feel like to come home after many years?
+Tell me what it feels like to be a child.
+Why is the ocean salty, Leo?
+Why do rivers run downhill?
+How does water become snow?
+Why is the ocean salty, Leo?
+What is a promise made of?
+What is trust made of?
+What is courage made of?
+What is a promise made of?
+Can you describe the sound of feet on snow?
+Can you describe the sound of the wind in the trees?
+Can you describe the sound of a heartbeat?
+Can you describe the sound of feet on snow?
+Leo, what have you learned from all these questions?
+What do you still want to know?
+What will you do when I go away?
+Leo, what have you learned from all these questions?
+```
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+for panel in --families --fresh; do
+  for seed in 7 19 42; do
+    for mode in --008 --no-lead --no-pauses --allow-cross --no-landing ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" --last-half --trace $mode
+    done
+  done
+  for mode in --008 ''; do
+    ./leo leo_train.jsonl "$panel" --sequence --seed 8423 $mode
+  done
+done
+for mode in --008 ''; do
+  ./leo leo_train.jsonl --seed 2969 --trace $mode <unseen009
+done
+./leo leo_train.jsonl --seed 2011 --trace <outside008
+./leo leo_train.jsonl --seed 37 --trace <questions
+for seed in 7 23 39 55 71 87 103 119; do
+  for mode in --008 --allow-cross ''; do
+    ./leo leo_train.jsonl --seed "$seed" $mode <relations
+  done
+  for mode in --008 --no-landing ''; do
+    ./leo leo_train.jsonl --seed "$seed" $mode <questions
+  done
+  for q in 'what is loneliness' 'What is home?' 'What is silence?'; do
+    for i in 1 2 3 4 5 6 7 8; do echo "$q"; done |
+      ./leo leo_train.jsonl --seed "$seed" --trace
+  done
+done
+```
+
+87 built-in checks passed. At seed 7 I replaced every held answer on
+each panel with `<hidden>`. Both players produced the same texts as
+before. Both panels and the checks also passed with AddressSanitizer
+and UndefinedBehaviorSanitizer, leak detection off. With `--008`,
+stdout and the entire trace matched the merged 008 binary byte for
+byte on all six development runs.
+
+### The hundred answers
+
+`100 answers, 2753 corpus pairs, 0 verbatim matches`
+
+All 100 also passed with case folded and whitespace collapsed. There
+are 99 distinct answers. “A wave is energy looking for a direction.”
+appears in both 002 and 006, under different questions. All 24 additions
+are new to the README. In README order, the last column gives one
+cover by uninterrupted pieces of acquired answers. A repeated number
+means the same row supplies more than one piece. Families and Fresh
+use corpus row numbers. The other runs use conversation turns.
+
+| Run | Seed | Turn or row | Source rows |
+| --- | ---: | ---: | --- |
+| Unseen | 2969 | 29 | 2207 / 2582 |
+| Unseen | 2969 | 13 | 2430 / 2430 |
+| Unseen | 2969 | 14 | 2461 / 2461 |
+| Unseen | 2969 | 21 | 664 / 2520 |
+| Unseen | 2969 | 23 | 76 / 1481 |
+| Unseen | 2969 | 27 | 531 / 829 |
+| Unseen | 2969 | 6 | 2464 / 2464 |
+| Unseen | 2969 | 11 | 1899 / 1899 |
+| Outside | 2011 | 6 | 1893 / 1893 |
+| Pairs | 37 | 13 | 1065 / 1065 |
+| Fresh | 8423 | 1897 | 1977 / 1977 |
+| Families | 8423 | 2367 | 2441 / 2441 |
+| Fresh | 8423 | 1724 | 1058 / 1058 |
+| Fresh | 8423 | 661 | 189 / 189 |
+| Families | 8423 | 2572 | 2269 / 2269 |
+| Families | 8423 | 2428 | 1137 / 1137 |
+| Outside | 2011 | 18 | 2017 / 2017 |
+| Home repeat | 7 | 4 | 173 / 173 |
+| Home repeat | 7 | 5 | 173 / 70 |
+| Outside | 2011 | 31 | 1070 / 1070 |
+| Silence | 7 | 4 | 1455 / 1455 |
+| Silence | 7 | 8 | 1117 / 1117 |
+| Fresh | 8423 | 1296 | 1283 / 1677 / 798 |
+| Unseen | 2969 | 32 | 2207 / 2207 |
+
 ## 008 · Someone is missing from the library · 15 December 2026
 
 > **What is silence?**
