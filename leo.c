@@ -31,6 +31,7 @@ static int v005, flat_heard, fixed_carry, no_carry, no_said, exact_only;
 static int v006, first_only, same_exit, no_taper, quarter_credit;
 static int v007, short_view, no_steer, no_shortcut, last_half;
 static int v008, no_lead, no_pauses, allow_cross, no_landing;
+static int v009, no_exchange, no_unfold, uniform_cut;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -1393,6 +1394,7 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
 typedef struct {
     uint32_t unit[MAX_STEPS];
     size_t n, cut, skipped;
+    int exchanged, unfolded;
     double reward;
     char text[MAX_TURN+1];
 } Turn;
@@ -1448,6 +1450,9 @@ static uint32_t preceding(const uint8_t *start, const uint8_t *end) {
 /* Learn marks that reliably precede whitespace on the answer tapes.
  * A unit carrying both the mark and the space can hand off a clause. */
 static uint8_t pause_after[EOS];
+/* First pause in each expansion. A terminal stop can close an arm.
+ * An internal pause can be opened immediately after its whitespace. */
+static uint32_t stop_at[EOS], split_at[EOS];
 static void learn_pauses(void) {
     typedef struct { uint32_t count, spaced; } Mark;
     Mark *marks = alloc(0x110000, sizeof *marks);
@@ -1463,9 +1468,19 @@ static void learn_pauses(void) {
     for (uint32_t u = 0; u < nunits; u++) {
         size_t n = exp_lenv[u];
         const uint8_t *s = exp_pool + exp_off[u];
-        if (n < 2 || !spacing(s[n-1])) continue;
-        Mark m = marks[preceding(s,s+n-1)];
-        pause_after[u] = m.spaced >= MIN_PAIR && 10*m.spaced >= 9*m.count;
+        stop_at[u] = n - ends_sentence(u);
+        split_at[u] = pause_after[u] = 0;
+        for (size_t k = 1; k < n; k++) {
+            if (!spacing(s[k])) continue;
+            Mark m = marks[preceding(s,s+k)];
+            if (m.spaced < MIN_PAIR || 10*m.spaced < 9*m.count) continue;
+            if (k+1 == n) pause_after[u] = 1;
+            if (split_at[u]) continue;
+            size_t first = k-1;
+            while (first && (s[first] & 192) == 128) first--;
+            stop_at[u] = first;
+            if (k+1 < n) split_at[u] = k+1;
+        }
     }
     free(marks);
 }
@@ -1479,29 +1494,116 @@ static int opposition(const uint32_t *a, size_t n, size_t i, size_t j) {
     return x < i && x >= 2 && a[x-2] == a[y-2] && j < n;
 }
 
-/* Keep the start and the landing of Netta's own draft. Join across
- * a learned pause, a long repeated pivot or two witnessed triples.
- * Sample one legal interval uniformly, before rendering or scoring. */
-static void shortcut(Turn *t) {
+/* Open only the merges straddling a boundary. Every emitted piece is
+ * a node of the original merge tree. Build off to the side so overflow
+ * leaves the play intact. */
+typedef struct { uint32_t unit[MAX_STEPS]; size_t n; } Draft;
+
+static int piece(Draft *d, uint32_t u, size_t lo, size_t hi) {
+    if (lo >= hi) return 1;
+    if (!lo && hi == exp_lenv[u]) {
+        if (d->n == MAX_STEPS) return 0;
+        d->unit[d->n++] = u;
+        return 1;
+    }
+    uint32_t l = merge_left[u-BASE_UNITS], r = merge_right[u-BASE_UNITS];
+    size_t mid = exp_lenv[l];
+    if (lo < mid && !piece(d,l,lo,hi < mid ? hi : mid)) return 0;
+    return hi <= mid || piece(d,r,lo > mid ? lo-mid : 0,hi-mid);
+}
+
+static int append_units(Draft *d, const uint32_t *a, size_t i, size_t end) {
+    if (end-i > MAX_STEPS-d->n) return 0;
+    memcpy(d->unit+d->n,a+i,(end-i)*sizeof *a);
+    d->n += end-i;
+    return 1;
+}
+
+static size_t next_pause(const uint32_t *a, size_t i, size_t end) {
+    while (i < end && stop_at[a[i]] == exp_lenv[a[i]]) i++;
+    return i;
+}
+
+/* L a R x, L b R y.  ->  L b R y, L a R x.
+ * Move each contrast with its own continuation. Both copies of L and
+ * the punctuation stay in place, even when merged with the endings. */
+static int exchange(Turn *t) {
     uint32_t *a = t->unit;
-    size_t choices = 0;
-    for (size_t i = 3; i+1 < t->n; i++) {
-        for (size_t j = i+1; j < t->n; j++) {
-            if (!allow_cross && opposition(a,t->n,i,j)) continue;
+    size_t n = t->n;
+    for (size_t i = 4; i+3 < n; i++) {
+        uint32_t left = a[i-2];
+        if (!spacing(last_byte(left)) || stop_at[left] < exp_lenv[left]) continue;
+        for (size_t j = i+3; j+1 < n; j++) {
+            if (left != a[j-2] || a[i-1] == a[j-1] || a[i] != a[j] ||
+                !opposition(a,n,i,j)) continue;
+            size_t x = next_pause(a,i,j-2), y = next_pause(a,j,n);
+            if (x == i || x+1 != j-2 || y == j || y == n) continue;
+            Draft d = {0};
+            if (!append_units(&d,a,0,i-1) ||
+                !append_units(&d,a,j-1,y) || !piece(&d,a[y],0,stop_at[a[y]]) ||
+                !piece(&d,a[x],stop_at[a[x]],exp_lenv[a[x]]) ||
+                !append_units(&d,a,x+1,j-1) ||
+                !append_units(&d,a,i-1,x) || !piece(&d,a[x],0,stop_at[a[x]]) ||
+                !piece(&d,a[y],stop_at[a[y]],exp_lenv[a[y]]) ||
+                !append_units(&d,a,y+1,n)) continue;
+            memcpy(a,d.unit,d.n*sizeof *a);
+            t->n = d.n;
+            t->exchanged = 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Expose pauses hidden inside a merge. Leave the opening and final
+ * unit alone. Only commit the expanded view if a cut succeeds. */
+static int unfold(const Turn *t, Draft *d) {
+    for (size_t i = 0; i < t->n; i++) {
+        uint32_t u = t->unit[i];
+        size_t k = i >= 3 && i+1 < t->n ? split_at[u] : 0;
+        if (!piece(d,u,0,k) || !piece(d,u,k,exp_lenv[u])) return 0;
+    }
+    return d->n > t->n;
+}
+
+/* Prefer the interval that loses the least field support. A surviving
+ * side shorter than an eighth of the result costs one extra field unit.
+ * Use the same random draw per legal interval as in 009 to break ties. */
+static void shortcut(Turn *t) {
+    Draft d = {0};
+    int expanded = !no_unfold && !no_pauses && unfold(t,&d);
+    const uint32_t *a = expanded ? d.unit : t->unit;
+    size_t n = expanded ? d.n : t->n, choices = 0;
+    double least = 0, mass[MAX_STEPS+1] = {0};
+    for (size_t i = 0; i < n; i++) mass[i+1] = mass[i] + field[a[i]];
+    for (size_t i = 3; i+1 < n; i++) {
+        for (size_t j = i+1; j < n; j++) {
+            if (!allow_cross && opposition(a,n,i,j)) continue;
             int seam = pause_after[a[i-1]] && pause_after[a[j-1]];
             int pivot = seam || (a[i] == a[j] && exp_lenv[a[i]] >= 5);
             if (!pivot && !(lived_three(a[i-2], a[i-1], a[j]) &&
-                            lived_three(a[i-1], a[j], j+1 < t->n ? a[j+1] : EOS)))
+                            lived_three(a[i-1], a[j], j+1 < n ? a[j+1] : EOS)))
                 continue;
-            if (!rng_below(++choices)) {
+            size_t shorter = i < n-j ? i : n-j;
+            double cost = uniform_cut ? 0 : mass[j]-mass[i] + (8*shorter < i+n-j);
+            uint64_t draw = rng_next();
+            if (!choices || cost < least) {
+                least = cost;
+                choices = 0;
+            }
+            if (cost > least) continue;
+            choices++;
+            if (draw % choices == 0) {
                 t->cut = i;
                 t->skipped = j-i;
             }
         }
     }
     if (choices) {
-        t->n -= t->skipped;
-        memmove(a+t->cut, a+t->cut+t->skipped, (t->n-t->cut)*sizeof *a);
+        t->n = n-t->skipped;
+        t->unfolded = expanded;
+        if (expanded) memcpy(t->unit,a,t->cut*sizeof *a);
+        memmove(t->unit+t->cut,a+t->cut+t->skipped,(t->n-t->cut)*sizeof *a);
     }
 }
 
@@ -1509,6 +1611,7 @@ static void shortcut(Turn *t) {
 static int play(Turn *t, const Pair *opening, size_t start, int wait) {
     unsigned run = 0;
     t->n = t->cut = t->skipped = 0;
+    t->exchanged = t->unfolded = 0;
     while (t->n < MAX_STEPS) {
         if (t->n < 3 && start+t->n == opening->n) break;
         uint32_t u = t->n < 3 ? opening->tape[start+t->n] : step(t->unit, t->n, &run, &wait);
@@ -1517,7 +1620,8 @@ static int play(Turn *t, const Pair *opening, size_t start, int wait) {
         if (ends_sentence(u)) break;
     }
     if (t->n == MAX_STEPS && !ends_sentence(t->unit[t->n-1])) return 0;
-    if (wait == KEEP_END && !no_shortcut) shortcut(t);
+    if (wait == KEEP_END && !no_shortcut &&
+        (no_exchange || no_pauses || !exchange(t))) shortcut(t);
     size_t len = 0;
     for (size_t i = 0; i < t->n; i++) {
         uint32_t u = t->unit[i];
@@ -1762,6 +1866,64 @@ static void check_joins(void) {
     puts("7 join checks passed");
 }
 
+/* A small merge tree with both ends of a clause hidden in larger units. */
+static void check_drafts(void) {
+    enum { L = BASE_UNITS, COMMA, FIRST, LAST, INSIDE, N };
+    uint32_t left[] = {'L', ',', '1', '2', COMMA};
+    uint32_t right[] = {' ', ' ', COMMA, '.', 'z'};
+    uint8_t pool[BASE_UNITS+32];
+    uint32_t lengths[N];
+    size_t offsets[N], pos = 0;
+    for (size_t i = 0; i < BASE_UNITS; i++) {
+        offsets[i] = pos;
+        pool[pos++] = (uint8_t)i;
+        lengths[i] = 1;
+    }
+    for (size_t i = BASE_UNITS; i < N; i++) {
+        uint32_t l = left[i-BASE_UNITS], r = right[i-BASE_UNITS];
+        offsets[i] = pos;
+        memcpy(pool+pos,pool+offsets[l],lengths[l]);
+        pos += lengths[l];
+        memcpy(pool+pos,pool+offsets[r],lengths[r]);
+        pos += lengths[r];
+        lengths[i] = pos-offsets[i];
+    }
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    merge_left = left; merge_right = right;
+    nt = 1; nunits = N;
+    train[0].a = "a, b, c, d, e";
+    learn_pauses();
+    if (stop_at[FIRST] != 1 || stop_at[LAST] != 1 || split_at[INSIDE] != 2)
+        die("lost internal pause");
+    Turn t = {.unit={'A','B',L,'x','R',FIRST,L,'y','R',LAST}, .n=10};
+    if (!exchange(&t) || !t.exchanged || t.n != 12 ||
+        memcmp(t.unit,(uint32_t[]){'A','B',L,'y','R','2',COMMA,L,'x','R','1','.'},
+               12*sizeof *t.unit)) die("crossed arms or moved punctuation");
+    t.unit[7] = 'C';
+    if (exchange(&t)) die("exchanged across different frames");
+    t = (Turn){.unit={INSIDE,'B','C',INSIDE,L,LAST}, .n=6};
+    Draft d = {0};
+    if (!unfold(&t,&d) || d.n != 7 || d.unit[0] != INSIDE ||
+        d.unit[3] != COMMA || d.unit[4] != 'z' || d.unit[6] != LAST)
+        die("changed an opening or split the wrong merge");
+    d.n = MAX_STEPS-1;
+    if (piece(&d,FIRST,1,3) == 0 || d.unit[MAX_STEPS-1] != COMMA ||
+        piece(&d,L,0,1)) die("lost draft bound");
+    uint64_t tri = 0;
+    n_tri = 0; tbl_tri = &tri;
+    shortcut(&t);
+    if (t.n != 6 || t.unit[3] != INSIDE || t.unfolded) die("committed unused split");
+    t = (Turn){.unit={'A','B','C',INSIDE,'x',COMMA,'y','y','y',COMMA,LAST}, .n=11};
+    field['y'] = 1;
+    shortcut(&t);
+    if (!t.unfolded || t.cut != 4 || t.skipped != 3 || t.n != 9 ||
+        t.unit[3] != COMMA || t.unit[4] != 'y') die("cut through stronger support");
+    field['y'] = 0;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL; tbl_tri = NULL;
+    merge_left = merge_right = NULL;
+    puts("7 draft checks passed");
+}
+
 static void check_replay(void) {
     uint64_t tri[] = {0x000100020004ULL, 0x000200040005ULL};
     uint32_t lengths[] = {1,1,1,1,1,1};
@@ -1875,7 +2037,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             while (j < count && trial[j].path != path) j++;
             if (j < count) continue;
             int exact, spans = runs(t.text, &exact);
-            double end = t.skipped && !exact && !no_landing ? landing(&t) : 1;
+            /* A complete exchange keeps both endings and gets the full
+             * landing bonus. The copy price applies to every move. */
+            double end = 1;
+            if (!exact && !no_landing) {
+                if (t.exchanged) end = 3;
+                else if (t.skipped) end = landing(&t);
+            }
             t.reward *= run_credit(spans, exact);
             double prior = t.reward;
             /* A completed path can earn up to tenfold credit. In the
@@ -1895,6 +2063,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             winner->n = t.n;
             winner->cut = t.cut;
             winner->skipped = t.skipped;
+            winner->exchanged = t.exchanged;
+            winner->unfolded = t.unfolded;
             strcpy(winner->text, t.text);
             memcpy(winner->unit, t.unit, t.n*sizeof *t.unit);
         }
@@ -1902,6 +2072,10 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     if (trace_row && attempt && !v006 && !v005 && !previous && !no_echo && !final_only)
         fprintf(stderr,"winner %zu attempt=%d row=%zu offset=%zu replay=%d\n",
                 trace_row,attempt,train[source].source,start_at[source],replayed);
+    if (trace_row && attempt && winner->exchanged)
+        fprintf(stderr,"exchange %zu\n",trace_row);
+    if (trace_row && attempt && winner->unfolded)
+        fprintf(stderr,"unfold %zu\n",trace_row);
     if (trace_row && attempt && winner->skipped)
         fprintf(stderr,"shortcut %zu cut=%zu skipped=%zu\n",trace_row,winner->cut,winner->skipped);
     if (!no_said && winner->reward >= 0)
@@ -2026,6 +2200,7 @@ int main(int argc, char **argv) {
         check_openings();
         check_replay();
         check_joins();
+        check_drafts();
         return 0;
     }
     int court = 0, control = 0;
@@ -2038,7 +2213,8 @@ int main(int argc, char **argv) {
                         "[--005] [--flat-heard] [--fixed-carry|--no-carry] [--no-said|--exact-only] "
                         "[--006] [--first-only] [--same-exit] [--no-taper] [--quarter-credit] "
                         "[--007] [--short-view] [--no-steer] [--no-shortcut] [--last-half] "
-                        "[--008] [--no-lead] [--no-pauses] [--allow-cross] [--no-landing]";
+                        "[--008] [--no-lead] [--no-pauses] [--allow-cross] [--no-landing] "
+                        "[--009] [--no-exchange] [--no-unfold] [--uniform-cut]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -2054,6 +2230,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--006")) v006 = 1;
         else if (!strcmp(argv[i], "--007")) v007 = 1;
         else if (!strcmp(argv[i], "--008")) v008 = 1;
+        else if (!strcmp(argv[i], "--009")) v009 = 1;
+        else if (!strcmp(argv[i], "--no-exchange")) no_exchange = 1;
+        else if (!strcmp(argv[i], "--no-unfold")) no_unfold = 1;
+        else if (!strcmp(argv[i], "--uniform-cut")) uniform_cut = 1;
         else if (!strcmp(argv[i], "--no-lead")) no_lead = 1;
         else if (!strcmp(argv[i], "--no-pauses")) no_pauses = 1;
         else if (!strcmp(argv[i], "--allow-cross")) allow_cross = 1;
@@ -2115,6 +2295,7 @@ int main(int argc, char **argv) {
     }
     if (v007) short_view = no_steer = 1;
     if (v007 || v008) no_lead = no_pauses = allow_cross = no_landing = 1;
+    if (v007 || v008 || v009) no_exchange = no_unfold = uniform_cut = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court, 0);
     grow();
