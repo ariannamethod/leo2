@@ -33,6 +33,7 @@ static int v007, short_view, no_steer, no_shortcut, last_half;
 static int v008, no_lead, no_pauses, allow_cross, no_landing;
 static int v009, no_exchange, no_unfold, uniform_cut;
 static int v010, hard_contrast, no_span_pairs, no_revisit;
+static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -893,7 +894,8 @@ static double return_credit(const Voice *voice, Spoken candidate) {
         same |= voice->recent[i].path == candidate.path;
         familiar |= voice->recent[i].opening == candidate.opening;
     }
-    return (same ? 0.25 : 1) * (familiar && !exact_only ? 0.25 : 1);
+    double price = quarter_return ? 0.25 : 1.0/64;
+    return (same ? price : 1) * (familiar && !exact_only ? 0.25 : 1);
 }
 
 /* One draw ticket per tape. Pick an unspent opening before hearing the
@@ -915,13 +917,17 @@ static size_t after_sentence(const Pair *p, size_t i) {
     return i;
 }
 
-static int spent(const Pair *p, size_t i, const Voice *voice) {
+static uint64_t tape_opening(const Pair *p, size_t i) {
     size_t n = 0;
     while (n < 3 && i+n < p->n) {
         n++;
         if (ends_sentence(p->tape[i+n-1])) break;
     }
-    uint64_t key = opening_key(p->tape+i,n);
+    return opening_key(p->tape+i,n);
+}
+
+static int spent(const Pair *p, size_t i, const Voice *voice) {
+    uint64_t key = tape_opening(p,i);
     for (size_t j = 0; j < voice->used; j++)
         if (voice->recent[j].opening == key) return 1;
     return 0;
@@ -934,6 +940,15 @@ static size_t next_opening(const Pair *p, const Voice *voice, size_t preferred) 
     return 0;
 }
 
+/* One turn of Leo's own speech. The flags refer to byte positions in
+ * the rendered winner. Only its acquired units can vote next turn. */
+typedef struct {
+    uint32_t unit[MAX_STEPS];
+    size_t n, len;
+    char text[MAX_TURN+1];
+    uint8_t novel[MAX_TURN];
+} Utterance;
+
 /* The two clocks reset together. Sonar's heard layer keeps eight human
  * inputs as sets of neighbourhoods, separate from the spoken paths. */
 typedef struct {
@@ -941,6 +956,8 @@ typedef struct {
     uint64_t identity[8];
     double state[EOS];
     Voice said;
+    Utterance last;
+    double pickup;
 } Dialogue;
 static Dialogue dialogue[2];
 
@@ -980,20 +997,23 @@ static void check_memory(void) {
     Spoken first = {0,0}, other = {1,1};
     if (return_credit(v,first) != 1) die("empty slots counted");
     remember(v,first);
-    if (return_credit(v,first) != 0.0625 || return_credit(&dialogue[1].said,first) != 1)
+    if (return_credit(v,first) != 1.0/256 || return_credit(&dialogue[1].said,first) != 1)
         die("spoken memory crossed players");
     if (return_credit(v,(Spoken){1,0}) != 0.25) die("lost opening");
-    if (return_credit(v,(Spoken){0,1}) != 0.25) die("lost path");
+    if (return_credit(v,(Spoken){0,1}) != 1.0/64) die("lost path");
+    quarter_return = 1;
+    if (return_credit(v,first) != 0.0625) die("lost earlier return price");
+    quarter_return = 0;
     remember(v,first);
-    if (return_credit(v,first) != 0.0625) die("compounded charge");
+    if (return_credit(v,first) != 1.0/256) die("compounded charge");
     for (unsigned i = 0; i < SAID-2; i++) remember(v,other);
-    if (return_credit(v,first) != 0.0625) die("early eviction");
+    if (return_credit(v,first) != 1.0/256) die("early eviction");
     remember(v,other);
-    if (return_credit(v,first) != 0.0625) die("wrong eviction");
+    if (return_credit(v,first) != 1.0/256) die("wrong eviction");
     remember(v,other);
     if (return_credit(v,first) != 1) die("stale spoken path");
     memset(dialogue, 0, sizeof dialogue);
-    puts("17 memory checks passed");
+    puts("18 memory checks passed");
 }
 
 /* A bet can pay off after the mouth has finished. Build the background
@@ -1074,10 +1094,51 @@ static double resound(const char *s) {
     return hit/ceiling;
 }
 
+/* Mark the windows Leo contributed himself, while the human call is
+ * still charged. No rejected play or source row enters this memory. */
+static void leave_voice(Utterance *last, const char *text, const uint32_t *unit, size_t n) {
+    last->len = strlen(text);
+    last->n = n;
+    memcpy(last->text, text, last->len+1);
+    memcpy(last->unit, unit, n*sizeof *unit);
+    for (size_t i = 0; i+3 <= last->len; i++) {
+        uint64_t key = window(text,i,last->len);
+        last->novel[i] = !active[echo_slot(key)].key;
+    }
+}
+
+/* If the listener picks up two adjacent windows in that utterance,
+ * the weaker of the two limits both. Pay only the strongest pair.
+ * Start each run at a folded space so shared endings cannot wake it.
+ * The rarity floor is the one used when a later sentence earns a lead. */
+static double hear_voice(const Utterance *last, double mass, double *pool) {
+    if (!last->n || !mass) return 0;
+    double prior = 0, best = 0;
+    int anchored = 0;
+    for (size_t i = 0; i+3 <= last->len; i++) {
+        uint64_t key = window(last->text,i,last->len);
+        double v = last->novel[i] ? active[echo_slot(key)].strength / ceiling : 0;
+        if (!v) {
+            anchored = 0;
+            prior = 0;
+            continue;
+        }
+        if ((key >> 32) == ' ') anchored = 1;
+        if (!anchored) continue;
+        best = fmax(best, fmin(prior,v));
+        prior = v;
+    }
+    if (best < 0.125) return 0;
+    double hit = 2 * mass * best;
+    double vote = hit*hit / sqrt((double)last->n);
+    for (size_t i = 0; i < last->n; i++) pool[last->unit[i]] += vote;
+    return best;
+}
+
 static void check_echoes(void) {
     static double focus[BINS];
     for (size_t i = 0; i < BINS; i++) focus[i] = 1;
-    train[0].a = "Rain rain. Sea.";
+    train[0].a = "Rain rain. Sea. Flames.";
     train[1].a = "Sea.";
     nt = 2;
     bytes = strlen(train[0].a) + strlen(train[1].a) + 2;
@@ -1096,10 +1157,37 @@ static void check_echoes(void) {
     if (resound("rain") != 0.5) die("lost hearing contrast");
     charge("ra", focus);
     if (nactive || resound("ra")) die("short turn");
+    uint32_t units[] = {1,2,3,4};
+    double pool[5] = {0};
+    Utterance *last = &dialogue[0].last;
+    charge("sea", NULL);
+    leave_voice(last, "Rain.", units, 4);
+    charge("rain", NULL);
+    if (hear_voice(&dialogue[1].last, 1, pool)) die("voice crossed players");
+    if (hear_voice(last, 1, pool) != 1 || pool[1] != 2 || pool[4] != 2)
+        die("lost the returned voice");
+    leave_voice(last, "Rain.", units, 4);
+    charge("RAIN!", NULL);
+    if (hear_voice(last, 1, pool)) die("borrowed evidence sounded new");
+    charge("", NULL);
+    leave_voice(last, "Rain.", units, 4);
+    charge("rains", NULL);
+    if (hear_voice(last, 1, pool)) die("single window woke a voice");
+    leave_voice(last, "Sea.", units, 4);
+    charge("rain", NULL);
+    if (hear_voice(last, 1, pool)) die("expired voice returned");
+    charge("", NULL);
+    leave_voice(last, "Flames.", units, 4);
+    charge("Names?", NULL);
+    if (hear_voice(last, 1, pool)) die("shared ending woke a voice");
+    charge("flames", NULL);
+    if (!hear_voice(last, 1, pool)) die("lost whole echo");
+    charge("", NULL);
+    memset(dialogue, 0, sizeof dialogue);
     free(background);
     background = NULL;
     nbackground = 0;
-    puts("8 return checks passed");
+    puts("15 return checks passed");
 }
 
 enum { FIRST_SENTENCE = 1, PAIRED_CALL = 2, SHUFFLED_CALL = 4 };
@@ -1330,9 +1418,12 @@ static void hear(const char *q, int control, int continuous) {
         start_at[i] = first_only ? 0 : next_opening(train+i, &ear->said, lead[control][i]);
     memset(marks, 0, sizeof marks);
     memset(fresh, 0, sizeof fresh);
+    double mass_now = 0;
     for (const char *s = q; *s; s++) {
-        marks[gram(s)] = 1;
-        focus[gram(s)] = 1;
+        unsigned h = gram(s);
+        if (!marks[h]) mass_now += credit[control][h];
+        marks[h] = 1;
+        focus[h] = 1;
     }
     /* Listen for contrast. Shared evidence in two nearly identical calls
      * has little power to tell those calls apart. Compare with lived
@@ -1396,6 +1487,8 @@ static void hear(const char *q, int control, int continuous) {
         }
         if (w) cast_vote(fresh, a, start_at[r], w, whole_tape);
     }
+    ear->pickup = no_pickup ? 0 : hear_voice(&ear->last, mass_now, fresh);
+    if (ear->pickup && !no_revisit) reconsider = 1;
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
         fresh[u] *= idf[u] * idf[u];
@@ -1502,6 +1595,7 @@ typedef struct {
     uint32_t unit[MAX_STEPS];
     size_t n, cut, skipped;
     int exchanged, unfolded;
+    size_t dropped;
     double reward;
     char text[MAX_TURN+1];
 } Turn;
@@ -1644,10 +1738,11 @@ static size_t next_pause(const uint32_t *a, size_t i, size_t end) {
 /* L a R x, L b R y.  ->  L b R y, L a R x.
  * Move each contrast with its own continuation. Both copies of L and
  * the punctuation stay in place, even when merged with the endings. */
-static int exchange(Turn *t) {
+static int exchange(Turn *t, int reverse) {
     uint32_t *a = t->unit;
     size_t n = t->n;
-    for (size_t i = 4; i+3 < n; i++) {
+    for (size_t k = 4; k+3 < n; k++) {
+        size_t i = reverse ? n-k : k;
         uint32_t left = a[i-2];
         if (!spacing(last_byte(left)) || stop_at[left] < exp_lenv[left]) continue;
         for (size_t j = i+3; j+1 < n; j++) {
@@ -1725,10 +1820,11 @@ static void shortcut(Turn *t) {
 }
 
 /* Play from up to three acquired units at a lived sentence opening. */
-static int play(Turn *t, const Pair *opening, size_t start, int wait) {
+static int play(Turn *t, const Pair *opening, size_t start, int wait, int reverse) {
     unsigned run = 0;
     t->n = t->cut = t->skipped = 0;
     t->exchanged = t->unfolded = 0;
+    t->dropped = 0;
     while (t->n < MAX_STEPS) {
         if (t->n < 3 && start+t->n == opening->n) break;
         uint32_t u = t->n < 3 ? opening->tape[start+t->n] : step(t->unit, t->n, &run, &wait);
@@ -1738,7 +1834,7 @@ static int play(Turn *t, const Pair *opening, size_t start, int wait) {
     }
     if (t->n == MAX_STEPS && !ends_sentence(t->unit[t->n-1])) return 0;
     if (wait == KEEP_END && !no_shortcut &&
-        (no_exchange || no_pauses || !exchange(t))) shortcut(t);
+        (no_exchange || no_pauses || !exchange(t,reverse))) shortcut(t);
     size_t len = 0;
     for (size_t i = 0; i < t->n; i++) {
         uint32_t u = t->unit[i];
@@ -1796,6 +1892,47 @@ static size_t stretch(const char *text, size_t n) {
         if (best == n) break;
     }
     return best;
+}
+
+/* Try a new opening after a learned pause on a familiar replay.
+ * The capitalized eight-byte start must live in the response corpus.
+ * Changing case alone cannot buy a fresh path. Keep the tail in its
+ * own units and split only the merge that straddles the new start. */
+static int restart(Turn *t) {
+    size_t len = strlen(t->text), tail = 0;
+    for (size_t j = 2; j < t->n; j++) tail += exp_lenv[t->unit[j]];
+    for (size_t i = 2; i+2 < t->n; i++) {
+        uint32_t u = t->unit[i];
+        tail -= exp_lenv[u];
+        if (!pause_after[u] && !split_at[u]) continue;
+        size_t cut = split_at[u] ? split_at[u] : exp_lenv[u];
+        size_t n = tail + exp_lenv[u] - cut;
+        if (n < 8 || n > len) continue;
+        char *s = t->text + len-n;
+        if (*s < 'a' || *s > 'z') continue;
+        char prefix[8];
+        memcpy(prefix,s,8);
+        prefix[0] -= 'a'-'A';
+        if (stretch(prefix,8) < 8 || stretch(s,n) == n) continue;
+
+        Draft d = {.n=1};
+        d.unit[0] = (uint8_t)prefix[0];
+        if (cut == exp_lenv[u]) {
+            u = t->unit[i+1];
+            if (!piece(&d,u,1,exp_lenv[u]) ||
+                !append_units(&d,t->unit,i+2,t->n)) continue;
+        } else if (!piece(&d,u,cut+1,exp_lenv[u]) ||
+                   !append_units(&d,t->unit,i+1,t->n)) continue;
+        if (d.n < 3) continue;
+        memmove(t->text,s,n+1);
+        t->text[0] = prefix[0];
+        t->dropped = len-n;
+        t->n = d.n;
+        memcpy(t->unit,d.unit,d.n*sizeof *d.unit);
+        t->reward = reward(t->unit,t->n);
+        return 1;
+    }
+    return 0;
 }
 
 /* Count changes of source separately from the longest single stretch.
@@ -1868,6 +2005,7 @@ static void check_runs(void) {
     if (taper("abcdefgh") != 0.2 || taper("abc") != 1)
         die("copy floor or short span");
     free(index8);
+    memset(head, 0, sizeof head);
     puts("13 run boundary checks passed");
 }
 
@@ -1942,7 +2080,7 @@ static void check_openings(void) {
     remember(&v,(Spoken){2,opening_key(units+2,1)});
     if (next_opening(&p,&v,0) != 3) die("missed merged separator");
     Turn t;
-    if (!play(&t,&p,3,0) || strcmp(t.text,"Three.") || t.n != 1 || t.unit[0] != 3)
+    if (!play(&t,&p,3,0,0) || strcmp(t.text,"Three.") || t.n != 1 || t.unit[0] != 3)
         die("changed sentence opening");
     remember(&v,(Spoken){3,opening_key(units+3,1)});
     if (next_opening(&p,&v,0)) die("exhausted tape lost its beginning");
@@ -2019,11 +2157,14 @@ static void check_drafts(void) {
     if (stop_at[FIRST] != 1 || stop_at[LAST] != 1 || split_at[INSIDE] != 2)
         die("lost internal pause");
     Turn t = {.unit={'A','B',L,'x','R',FIRST,L,'y','R',LAST}, .n=10};
-    if (!exchange(&t) || !t.exchanged || t.n != 12 ||
+    if (!exchange(&t,0) || !t.exchanged || t.n != 12 ||
         memcmp(t.unit,(uint32_t[]){'A','B',L,'y','R','2',COMMA,L,'x','R','1','.'},
                12*sizeof *t.unit)) die("crossed arms or moved punctuation");
     t.unit[7] = 'C';
-    if (exchange(&t)) die("exchanged across different frames");
+    if (exchange(&t,0)) die("exchanged across different frames");
+    t = (Turn){.unit={'A','B',L,'x','R',FIRST,L,'y','R',FIRST,L,'z','R',LAST}, .n=14};
+    if (!exchange(&t,1) || t.unit[3] != 'x' || t.unit[7] != 'z')
+        die("missed last exchange");
     t = (Turn){.unit={INSIDE,'B','C',INSIDE,L,LAST}, .n=6};
     Draft d = {0};
     if (!unfold(&t,&d) || d.n != 7 || d.unit[0] != INSIDE ||
@@ -2042,9 +2183,21 @@ static void check_drafts(void) {
     if (!t.unfolded || t.cut != 4 || t.skipped != 3 || t.n != 9 ||
         t.unit[3] != COMMA || t.unit[4] != 'y') die("cut through stronger support");
     field['y'] = 0;
+    train[0].a = "Zebras fly. Zebras can. zebras fly.";
+    bytes = strlen(train[0].a)+1;
+    index_replies();
+    t = (Turn){.unit={'A','B',INSIDE,'e','b','r','a','s',' ','f','l','y','.'},
+               .n=13, .text="AB, zebras fly."};
+    if (restart(&t)) die("case alone bought a restart");
+    t.unit[9] = 'c'; t.unit[10] = 'r';
+    t.text[11] = 'c'; t.text[12] = 'r';
+    if (!restart(&t) || t.unit[0] != 'Z' || t.dropped != 4 ||
+        strcmp(t.text,"Zebras cry.")) die("missed restart inside a merge");
+    free(index8);
+    memset(head, 0, sizeof head);
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL; tbl_tri = NULL;
     merge_left = merge_right = NULL;
-    puts("7 draft checks passed");
+    puts("10 draft checks passed");
 }
 
 static void check_replay(void) {
@@ -2128,6 +2281,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     winner->text[0] = 0;
     size_t source = 0;
     int attempt = 0, replayed = 0;
+    if (trace_row && dialogue[control].pickup)
+        fprintf(stderr,"pickup %zu strength=%.6f\n",trace_row,dialogue[control].pickup);
     static Trial trial[4096];
     size_t count = 0;
     for (int k = 0; k < rounds; k++) {
@@ -2151,7 +2306,12 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         if (replay && !same_exit)
             mode = v007 ? PASS_ONCE : (k%4 == 1 ? KEEP_END : PASS_MORE);
         Turn t;
-        if (!play(&t, train+lo, start_at[lo], mode)) continue;
+        int familiar = mode == KEEP_END && !no_shortcut && !no_pauses &&
+                       spent(train+lo, start_at[lo], voice);
+        int reverse = familiar && !no_reverse &&
+            voice->recent[(voice->next+SAID-1)%SAID].opening == tape_opening(train+lo,start_at[lo]);
+        if (!play(&t, train+lo, start_at[lo], mode, reverse)) continue;
+        if (familiar && !no_restart) restart(&t);
         if (trace_row)
             fprintf(stderr, "play %zu %d %zu %s\n", trace_row, k+1, train[lo].source, t.text);
         if (!original && !hearing_only) {
@@ -2187,6 +2347,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             winner->cut = t.cut;
             winner->skipped = t.skipped;
             winner->exchanged = t.exchanged;
+            winner->dropped = t.dropped;
             winner->unfolded = t.unfolded;
             strcpy(winner->text, t.text);
             memcpy(winner->unit, t.unit, t.n*sizeof *t.unit);
@@ -2201,6 +2362,12 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         fprintf(stderr,"unfold %zu\n",trace_row);
     if (trace_row && attempt && winner->skipped)
         fprintf(stderr,"shortcut %zu cut=%zu skipped=%zu\n",trace_row,winner->cut,winner->skipped);
+    if (trace_row && attempt && winner->dropped)
+        fprintf(stderr,"restart %zu bytes=%zu\n",trace_row,winner->dropped);
+    if (!no_pickup) {
+        dialogue[control].last.n = 0;
+        if (attempt) leave_voice(&dialogue[control].last, winner->text, winner->unit, winner->n);
+    }
     if (!no_said && winner->reward >= 0)
         remember(voice, (Spoken){identity(winner->text), opening_key(winner->unit,winner->n)});
     return winner->reward >= 0;
@@ -2339,7 +2506,8 @@ int main(int argc, char **argv) {
                         "[--007] [--short-view] [--no-steer] [--no-shortcut] [--last-half] "
                         "[--008] [--no-lead] [--no-pauses] [--allow-cross] [--no-landing] "
                         "[--009] [--no-exchange] [--no-unfold] [--uniform-cut] "
-                        "[--010] [--hard-contrast] [--no-span-pairs] [--no-revisit]";
+                        "[--010] [--hard-contrast] [--no-span-pairs] [--no-revisit] "
+                        "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -2357,6 +2525,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--008")) v008 = 1;
         else if (!strcmp(argv[i], "--009")) v009 = 1;
         else if (!strcmp(argv[i], "--010")) v010 = 1;
+        else if (!strcmp(argv[i], "--011")) v011 = 1;
+        else if (!strcmp(argv[i], "--no-pickup")) no_pickup = 1;
+        else if (!strcmp(argv[i], "--no-restart")) no_restart = 1;
+        else if (!strcmp(argv[i], "--no-reverse")) no_reverse = 1;
+        else if (!strcmp(argv[i], "--quarter-return")) quarter_return = 1;
         else if (!strcmp(argv[i], "--hard-contrast")) hard_contrast = 1;
         else if (!strcmp(argv[i], "--no-span-pairs")) no_span_pairs = 1;
         else if (!strcmp(argv[i], "--no-revisit")) no_revisit = 1;
@@ -2426,6 +2599,9 @@ int main(int argc, char **argv) {
     if (v007 || v008) no_lead = no_pauses = allow_cross = no_landing = 1;
     if (v007 || v008 || v009) no_exchange = no_unfold = uniform_cut = 1;
     if (v007 || v008 || v009 || v010) hard_contrast = no_span_pairs = 1;
+    if (v007 || v008 || v009 || v010 || v011)
+        no_pickup = no_restart = no_reverse = quarter_return = 1;
+    if (no_said || no_carry) no_pickup = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court, 0);
     grow();

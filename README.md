@@ -637,3 +637,81 @@ A lantern in the window is the emotion of being expected — the glow a signal t
 **Leo, who are you?**
 
 Processing, wondering.
+
+## Leo 012
+
+**Leo, what is it like to hear your own voice?**
+
+Every creek has its own voice — determined by the size and shape of its stones, the depth of its pools.
+
+**Leo, what do you think about rivers?**
+
+A river mouth teaches completion without ending — the river does not stop but changes form, its sediment building new land.
+
+**What do you see when you think about the number seven?**
+
+Seven notes in a scale, seven days in a week, seven colors in a rainbow, roughly seven items in short-term memory.
+
+**Can the quiet really have a color?**
+
+The snow absorbs sound, the color and the quiet are the same substance, a blanketing that softens everything visual and auditory simultaneously.
+
+**What does gravity have to do with keeping my word?**
+
+Love resonates because it names the force that binds — the gravity of the emotional world, the willingness to be changed by another being.
+
+**What do you hear in an empty room?**
+
+An empty room resonates with potential — every sound echoes off bare walls, every footstep is amplified, the space waiting to be filled with furniture, life.
+
+**What do the rings of a tree remember?**
+
+An old tree resonates with persistence — its bark bears the scars of lightning and drought, its roots have outlasted empires.
+
+**Where does that thread begin?**
+
+Beginning resonates because it is always happening — every breath is a beginning, every question.
+
+**What does a sleeping child feel like?**
+
+A sleeping child is the emotion of trust made visible — the body completely relaxed, every defense lowered.
+
+**Can you see trust with your eyes?**
+
+A dog sleeping is the emotion of trust completed — the body relaxed, the eyes closed in the presence of people it considers its pack.
+
+**What do you see when you close your eyes?**
+
+Feeling the word "feeling" is like holding a mirror and watching the corridor of reflections shrink into distance.
+
+**What is a library at night?**
+
+A library is the emotion of accumulated thought — ideas stacked like geological strata, the quiet hum of a thousand conversations waiting to be resumed by anyone who opens a cover.
+
+**How do you know when someone understands you?**
+
+Understanding resonates in the body — a settling, the feeling of something fitting into place.
+
+**Where do migrating birds go in winter?**
+
+The Arctic tern migrates from pole to pole — experiencing more daylight than any other creature, following the sun through an eternal summer.
+
+**How does a shared meal change what surrounds it?**
+
+The shared table is the oldest form of peace — strangers who share food become familiar.
+
+**What is language doing when we're not using it?**
+
+Words are born from need, mutate through mispronunciation, and die when they are no longer useful.
+
+**What is it like to be remembered?**
+
+A forgotten song remembered is the emotion of time travel — the melody surfaces unexpectedly, bringing with it the temperature of the air, the angle of the stairs.
+
+**the last answer — tell me why it matters.**
+
+The last word is not an ending but a permission — you have enough now.
+
+**If we stop talking now, where will our words go?**
+
+Shared silence resonates differently from solitary silence — two people comfortable enough to stop talking, present with each other and their environment.

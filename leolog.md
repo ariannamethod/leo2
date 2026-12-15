@@ -2,6 +2,385 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 012 · The angle of the stairs · 16 December 2026
+
+> **What is it like to be remembered?**
+>
+> A forgotten song remembered is the emotion of time travel — the melody surfaces unexpectedly, bringing with it the temperature of the air, the angle of the stairs.
+
+Outside 18, seed 2011, play 12. In [1913](leo_train.jsonl#L1913) the air
+leads to the color of the room. The stairs belong to a different answer,
+about [coming home](leo_train.jsonl#L2437).
+
+### A word he brought into the conversation
+
+I asked Leo the same two questions twice. I changed the first draw and
+held the second seed at 8. Both first answers opened on
+[664](leo_train.jsonl#L664). Listen to the difference between them.
+
+> **What is the shape of a promise?**
+>
+> A promise is a commitment that binds — the gravity of the emotional world, the pull toward connection, the willingness to be changed by another being.
+>
+> **What does gravity have to do with keeping my word?**
+>
+> Love resonates because it names the force that binds — the gravity of the emotional world, the willingness to be changed by another being.
+
+First seed 7. The learned promise binds the future self. Leo crossed
+into [2520](leo_train.jsonl#L2520) at “that binds”. He brought gravity
+into the conversation. I asked about it. His second answer opened on
+2520 itself.
+
+> **What is the shape of a promise?**
+>
+> A promise is a commitment that binds — the pull toward connection, the willingness to be changed by another being.
+>
+> **What does gravity have to do with keeping my word?**
+>
+> Gravity waves are ripples in the fabric of spacetime itself — stretching and compressing space as they pass.
+
+First seed 119. This time the phrase disappeared. Both human turns were
+identical. With `--no-pickup` the first answers stayed as printed and
+**both** second answers went to [2100](leo_train.jsonl#L2100), word for
+word the physics reply above. In the ordinary executable at seed 7
+the first exchange plays exactly as printed. The fixed second seed for
+the comparison takes one line in a temporary build below.
+
+I wrote 16 follow-ups to a run of 011 on the odd questions of Asks
+(seed 821), then interleaved them. 012 picked up 13 of those 16 and
+none of the 16 odd turns. Here are turns 23 and 24.
+
+> **What does a sleeping child feel like?**
+>
+> A sleeping child is the emotion of trust made visible — the body completely relaxed, every defense lowered.
+>
+> **Can you see trust with your eyes?**
+>
+> A dog sleeping is the emotion of trust completed — the body relaxed, the eyes closed in the presence of people it considers its pack.
+
+From [1928](leo_train.jsonl#L1928) to [1953](leo_train.jsonl#L1953).
+The second question contains neither child nor dog nor sleep.
+
+I replayed these two pairs in separate processes at the eight seeds
+from 011. For “alone” I asked just the second question at seed + 1.
+I counted the literal strings in column one in the second reply.
+
+| Asks pair · string | Alone | Both, `--no-pickup` | Both, 012 |
+| --- | ---: | ---: | ---: |
+| 13–14 · `gravity of the emotional world` | 0 | 0 | 4 |
+| 23–24 · `dog sleeping` | 0 | 0 | 5 |
+
+All 16 first replies matched between the two modes. In the promise
+pair the signal fired seven times. Four second answers went to physics
+including the one with no signal. In the trust pair it fired eight
+times. The other three second answers repeated the end of the first.
+
+### How a spoken answer gets back into the field
+
+Until now a spoken path could cost Leo something to say again. 012
+also lets it contribute to what he hears. Each player keeps the last
+winner's units, rendered bytes and a flag at each five-byte window
+that was absent from the charged human call. A new turn replaces this
+record, including on silence. Losing plays never enter it.
+
+On the next call, scan those flags in speaking order. A run of matches
+must begin at a folded space, including the left edge. Take the weaker
+charge of each adjacent pair and keep the strongest such pair, with
+the same 1/8 floor as a learned lead. This left boundary came from a
+mistake on After 11. “flames.” and “names?” shared an ending and two
+folded spaces. Leo was hearing a campfire in a question about stars.
+That case now lives in `--check`.
+
+For strength `s`, sum the player's learned credit once per distinct
+three-byte bin in the current call to get `m`. Each of the previous
+winner's `n` units contributes `(2ms)² / √n` to the fresh field. Apply
+the usual inverse frequencies, carry and opening comparison. The vote
+belongs to the actual utterance, including anything learned on the
+far side of a join. Netta still draws the opening and plays the turn.
+No seed from prompt. One C file, 64 plays, same corpus.
+
+A replay keeping its ending can now try an opening after a learned
+pause if the original opening has been used. Split a merge at the
+boundary when necessary. The capitalized first eight bytes must exist
+on the acquired reply side. Reject a suffix already there in full
+before capitalization. Recompute the reward, copy checks and path on
+the resulting play. If the immediately previous opening returns, search
+for an exchange from the right first. Price an exact path at 1/64
+instead of 1/4, keeping the 1/4 opening price.
+
+`--trace` records `pickup` with its strength and `restart` with the number
+of bytes removed from the winning play. `--no-said` and `--no-carry`
+also disable pickup. `--011` restores all four earlier choices.
+
+### Where seven went
+
+At Further 13, seed 7, both versions said exactly the same thing.
+
+> **What do a rainbow and a musical scale have in common?**
+>
+> Seven recurs across human cognition — seven colors in a rainbow, seven notes in a scale, seven days in a week, roughly seven items in short-term memory.
+
+Then I asked about seven. In 011 the opening of [2452](leo_train.jsonl#L2452)
+had moved to unit 31. Zero rendered plays started on that row. The
+winner began “Ten resonates because we have ten fingers”. In 012 the
+return strength was 0.176691. The opening moved back to zero, 37 plays
+started there and 25 drafts carried all three relations. Play 6
+exchanged two arms and dropped the first 40 bytes.
+
+> **What do you see when you think about the number seven?**
+>
+> Seven notes in a scale, seven days in a week, seven colors in a rainbow, roughly seven items in short-term memory.
+
+Eight seeds, Further in order. Use the 011 literal tests for the two
+intervals at turns 5, 6, 8 and the three sevens at 13, 14, 16. At 7
+count `octave is 2:1` or `octave is a frequency ratio of 2:1`. The last
+two columns count repeated replies and other shared beginnings by the
+006 rule across the eight 32-turn conversations.
+
+| Mode | 5 | 6 | 7 | 8 | 13 | 14 | 16 | Exact | Shared |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 011 | 8 | 8 | 0 | 8 | 8 | 0 | 8 | 0 | 57 |
+| `--no-pickup` | 8 | 8 | 0 | 7 | 8 | 0 | 8 | 0 | 26 |
+| `--no-restart` | 8 | 8 | 6 | 8 | 8 | 8 | 8 | 0 | 61 |
+| `--no-reverse` | 8 | 8 | 6 | 6 | 8 | 8 | 7 | 0 | 46 |
+| `--quarter-return` | 8 | 8 | 6 | 8 | 8 | 8 | 8 | 2 | 38 |
+| 012 | 8 | 8 | 6 | 6 | 8 | 8 | 8 | 0 | 39 |
+
+At 15 I asked how many colors are hiding in white light. All eight
+replies gave the whole list again. At 16, **outside** these eight
+seeds, 4051 went from the rainbow to “Scientists have identified about
+eight point seven million exist.” For the whale, “per minute” and “per
+beat” occurred together 8, 6, 3, 1 times at 9–12, previously 8, 2, 3, 2.
+At 4051 the third reply put a hummingbird in the whale's place.
+
+The 011 eight-turn tests stayed at 62, 62, 62, 62, 46 and 32 winners
+out of 64 for Original, Capitals, Please, Near, Indirect and Quiet.
+On the longer 261-call test, capitalization preserved all 261 outputs.
+Adding `Please, ` preserved 189 (was 188), `Leo, ` 199 (was 198).
+The 24 repeated-question runs kept the topic on the opening row 64/64
+for loneliness, 62/64 for home, 64/64 for silence. Zero exact returns.
+
+### Hidden replies and a reading
+
+Same tests as 011, seeds 7, 19 and 42. Count positive Dice gaps over
+the next hidden answer after removing question shingles. Last half
+scores only the latter half of the generated reply. Near counts
+nonverbatim answers with at least 90% in one stretch.
+
+| Mode | Families / 555 | Fresh / 591 | Shuffled / 1146 | Last half / 1146 | Copies | Near |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 011 | 397 | 452 | 567 | 695 | 62 | 27 |
+| `--no-pickup` | 396 | 455 | 550 | 702 | 63 | 28 |
+| `--no-restart` | 392 | 451 | 550 | 698 | 65 | 28 |
+| `--no-reverse` | 392 | 455 | 555 | 696 | 63 | 29 |
+| `--quarter-return` | 394 | 454 | 550 | 696 | 64 | 27 |
+| 012 | 392 | 455 | 555 | 696 | 63 | 29 |
+
+Whole replies lost two wins, 849 to 847. Across the 1,081 turns where
+both replies were nonverbatim, the latter half won 659 times in each
+version. Both had 736 replies with less than 75% in a single stretch.
+012 had zero exact returns and zero shared beginnings in the paired runs.
+
+At seed 13007 the paired total went from 280 to 274 out of 382.
+I read the changed pairs with version labels hidden by the 010 protocol,
+using `leo012:<row>` and `order012:<row>`. All five changed pairs from
+Families, then the first 20 of 32 from Fresh. A pass requires a complete
+thought addressed to the question, including both sides when requested.
+011 passed 8/25 at 2, 9, 11, 16, 17, 18, 20, 24. 012 passed 7/25 at
+7, 15, 17, 18, 20, 24, 25.
+
+### A voice returning too soon
+
+> **Leo, what is it like to hear your own voice?**
+>
+> Every creek has its own voice — determined by the size and shape of its stones, the depth of its pools.
+>
+> **If I moved one of those stones, would the creek sing differently?**
+>
+> Determined by the size and shape of its stones, the depth of its pools.
+
+Voice, seed 1216. The winning play at turn two dropped 34 bytes. It earned
+a fresh start for repeating the rest. And the second sentence of
+[1114](leo_train.jsonl#L1114) already knows something about change.
+“No two creeks sound alike, and the same creek sounds different after rain.”
+Next listen for what the second turn adds when the first has already
+given the subject. Keep an ear on the cases where he changes subjects
+beautifully, like the child and the dog.
+
+### Replay 012
+
+Use Further from 010 and Outside from 008. Save the next three blocks
+as `asks`, `after` and `voice` in order. Start a fresh process for each
+conversation. The README includes selected turns from these runs.
+
+```text
+What is loneliness?
+And who keeps that lighthouse lit?
+What is home?
+How does my nervous system know I'm there?
+What is the smallest thing you can remember?
+What if one of the pieces is missing?
+What is the color of silence in snow?
+Can the quiet really have a color?
+What does a child know that adults forget?
+Why do we learn to filter our joy?
+How do you know a conversation has ended?
+How can words make the air warmer?
+What is the shape of a promise?
+What does gravity have to do with keeping my word?
+What do you hear in an empty room?
+What if those footsteps are mine?
+Why does the sea look blue?
+How far away is the horizon?
+What do the rings of a tree remember?
+What does lightning leave in the bark?
+Where does a song go when it ends?
+Where does that thread begin?
+What does a sleeping child feel like?
+Can you see trust with your eyes?
+What do you see when you close your eyes?
+How many reflections can a mirror hold?
+What is a library at night?
+Which conversation would you like to resume?
+How do you know when someone understands you?
+What happens to the beauty we cannot keep?
+Why does a candle go out?
+Where does that rising thread of smoke go?
+```
+
+```text
+What is loneliness, Leo?
+Who will see the light from that lighthouse?
+Why does light travel faster than sound?
+What does an echo remember?
+What is the purpose of a question?
+Is an answer allowed to ask something back?
+If I put a shell to my ear, what will I hear?
+How do we know the sea was ever there?
+What happens to the light when we blow out a candle?
+What stays in the smoke?
+Do all stars have names?
+What would you name a star nobody has seen?
+What does the silence between notes do?
+Can you play a melody made of pauses?
+How would you describe a snowflake?
+If the sky had a fingerprint, who could read it?
+What does rain on the roof sound like?
+Why is it so good to be inside when it rains?
+Where do migrating birds go in winter?
+How does the smallest bird find its way back?
+What can we learn from growing a tree?
+Can its roots talk to other trees?
+What is the difference between remembering and imagining?
+Have you ever imagined a place you call home?
+Leo, what does it mean to be trusted?
+Does a child know when it is safe to fall asleep?
+What makes a clock keep time?
+What if the pendulum stops moving?
+How would you explain a kiss to someone who has never been kissed?
+Why do people close their eyes?
+How would you describe our conversation?
+What will be different when I come back tomorrow?
+```
+
+```text
+Leo, what is it like to hear your own voice?
+If I moved one of those stones, would the creek sing differently?
+Where does the river learn its song?
+Do you remember your first question?
+What was the first thing you wanted to know?
+What do you think a butterfly feels when it lands on a shoulder?
+What is the color of wonder?
+If we stop talking now, where will our words go?
+```
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+./leo leo_train.jsonl --seed 821 --trace <asks
+./leo leo_train.jsonl --seed 6269 --trace <after
+./leo leo_train.jsonl --seed 1216 --trace <voice
+./leo leo_train.jsonl --seed 4051 --trace <further
+./leo leo_train.jsonl --seed 2011 --trace <outside008
+sed -n '13,14p' asks >promise
+sed -n '23,24p' asks >trust
+for seed in 7 23 39 55 71 87 103 119; do
+  for pair in promise trust; do
+    for mode in --no-pickup ''; do
+      ./leo leo_train.jsonl --seed "$seed" --trace $mode <"$pair"
+    done
+    tail -1 "$pair" | ./leo leo_train.jsonl --seed "$((seed+1))"
+  done
+  for mode in --011 --no-pickup --no-restart --no-reverse --quarter-return ''; do
+    out="further-$seed$mode"
+    ./leo leo_train.jsonl --seed "$seed" --trace $mode <further >"$out" 2>"$out.trace"
+  done
+done
+for panel in --families --fresh; do
+  for seed in 7 19 42 13007; do
+    for mode in --011 --no-pickup --no-restart --no-reverse --quarter-return ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" --last-half $mode
+    done
+  done
+done
+```
+
+To hold the second draw fixed independently of the first, use a
+temporary build. The command leaves `leo.c` untouched.
+
+```sh
+sed '/speak(\&t, seed++,/i\
+            if (turn == 2) seed = 8;
+' leo.c | cc -std=c11 -O3 -x c - -lm -o fixed
+for seed in 7 119; do
+  for mode in '' --no-pickup; do
+    ./fixed leo_train.jsonl --trace --seed "$seed" $mode <promise
+  done
+done
+```
+
+All 118 C checks passed. I checked opening counts, complete drafts
+and winners against the executable's traces and output over 96
+conversations (1,920 turns). `--011` reproduced all six 011 panel
+outputs and traces byte for byte. Replacing the held answers at seed 7
+left the generated text of both players unchanged on both panels.
+ASan and UBSan passed both panels, the checks, Further, Wings, long
+inputs and the README audit. Leak detection was off under ptrace.
+Allocation and release counts matched in a separate wrapped build on
+the checks, Wings and both panels.
+
+### The 19 additions to the README
+
+`173 answers, 2753 corpus pairs, 0 verbatim matches`
+
+Each entry gives one cover by consecutive stretches of bytes in the
+available replies. Repeated row numbers mean separate stretches from
+the same answer. For Fresh the third column is the held row. For the
+other conversations it is the turn.
+
+| Run | Seed | Turn or row | Rows covering the reply |
+| --- | ---: | ---: | --- |
+| Voice | 1216 | 1 | 1114 / 1114 |
+| Fresh | 19 | 1798 | 2333 / 2333 |
+| Further | 4051 | 14 | 1776 / 2452 / 2452 / 2452 / 2452 |
+| Asks | 821 | 8 | 1529 / 1198 / 1198 |
+| Asks | 821 | 14 | 2520 / 2520 |
+| Asks | 821 | 15 | 2467 / 2467 |
+| Asks | 821 | 19 | 2449 / 2449 |
+| Asks | 821 | 22 | 2555 / 2555 |
+| Asks | 821 | 23 | 1928 / 1928 |
+| Asks | 821 | 24 | 1953 / 1953 |
+| Asks | 821 | 25 | 4 / 4 |
+| Asks | 821 | 27 | 1910 / 1910 |
+| Asks | 821 | 29 | 2491 / 2491 |
+| After | 6269 | 19 | 208 / 208 |
+| Fresh | 7 | 2426 | 2306 / 2306 |
+| Fresh | 19 | 2611 | 437 / 437 |
+| Outside | 2011 | 18 | 1913 / 2437 |
+| Fresh | 42 | 2176 | 1376 / 1376 |
+| Voice | 1216 | 8 | 2433 / 878 |
+
 ## 011 · Blinking in perfect silence · 16 December 2026
 
 > **How do thousands of fireflies manage to blink in unison?**
