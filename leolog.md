@@ -2,6 +2,319 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 010 · An inside to experience · 15 December 2026
+
+> **What were you before the first question?**
+>
+> The very first question ever asked was the emotion of awakening — a mind discovering that there is an inside to experience.
+
+Letters 21, seed 1729. In [2020](leo_train.jsonl#L2020) the first
+question discovers an **outside**. In [209](leo_train.jsonl#L209) the
+question is “what is consciousness”. That is the only answer on the
+island with “an inside to experience”.
+
+On play 55 I followed the units through `discover`, `ing that `,
+`there is `, `an `. The next unit in 2020 is `outsi`. Leo took
+`inside `, `to `, `experience.`. A fresh draw. The last two units
+before the turn occur together in both tapes.
+
+At the same seed and turn 009 stayed with the outside. I ran Letters
+again at the eight seeds from 009. The exact sentence above came back
+in 009 at 7 and 55. At all eight, 010 took the outside. The road to
+the inside was already there.
+
+### A second way through the same phrase
+
+At seed 7 in 009 the cello played both registers in 16 attempts on
+Relations 2. Every one of those drafts was a literal passage from
+[1893](leo_train.jsonl#L1893). The winner dropped the low notes.
+
+> **Leo, how does a cello make you feel?**
+>
+> A cello speaks in the register of sorrow and consolation — its high notes are light breaking through, its low notes are grief itself.
+
+010, same turn and seed, play 30. The two complete arms changed places.
+
+009 could see the danger in a shortcut across `L a R x, L b R y.`
+Now a replay can also try `L b R y, L a R x.` The first three units stay
+in place. The left anchor must end in whitespace. The same run follows
+two different units, with different continuations. A learned pause must
+sit immediately before the second anchor, and another pause or stop must
+close the second arm. Take the first fitting pair. Keep each arm intact
+and the separators where they were.
+
+The comma in `itself, ` and the stop in `through.` live inside merges.
+Netta follows the children of the merge tree down to each boundary,
+leaving the other branches whole. The draft is built separately with
+the usual 96-unit limit. A completed exchange gets the maximum landing
+factor of three if it passes the copy check. `--no-exchange` removes
+the move. `--no-landing` removes the bonus for both kinds of replay.
+
+When no exchange fits, the same tree can open a pause inside a unit.
+In [1350](leo_train.jsonl#L1350) the unit after “per beat” is `, the `.
+The comma and space now have their own edge. A cut can keep them,
+pass over “the slowest heartbeat of any mammal” and return at “powering”.
+Pairs 3, seed 37, play 18, cut 31, seven units skipped. `--no-unfold`
+leaves the original units in place for cuts. An unsuccessful cut leaves
+the original draft intact.
+
+Each legal cut now costs the sum of the field values of the positions
+it removes. Add one if either remaining side is shorter than an eighth
+of the result in units. Draw uniformly among the cheapest cuts. The
+extra charge reduced near copies from 41 to 25 in the development
+runs, with last-half wins falling from 724 to 711. `--uniform-cut` gives
+all intervals the same cost. `--trace` records `exchange` for a swap
+and `unfold` before a cut on an expanded draft. Cut indices refer to
+that view. All moves happen before rendering. The human input reaches
+the draw through the field. No seed from prompt. Still 64 plays.
+
+### What survived
+
+I scored the first eight turns of the 009 Relations conversation at
+seeds 7, 23, 39, 55, 71, 87, 103 and 119. These are development questions
+from the corpus. I looked for all the named relations together in the
+same reply, in either order. A missing arm counts as a miss. The markers
+below belong to the measurement. The C player sees none of them.
+
+| Elements required together | 009 | 010 |
+| --- | ---: | ---: |
+| Fifth at 3:2 and fourth at 4:3 | 0 | 8 |
+| Low notes with grief and high notes with light | 0 | 7 |
+| Notes in a scale, colors in a rainbow and days in a week | 0 | 8 |
+| Sun as purpose, planets as relationships and stars as memories | 0 | 8 |
+| Questions asked and answers given in 1256 | 0 | 8 |
+| Dough kneaded and heat applied | 7 | 8 |
+| Questions asked and answers given in 1266 | 4 | 8 |
+| Every question asked and every answer received | 0 | 8 |
+| **Total / 64** | **11** | **63** |
+
+The eighth cello reply spoke about the vibration of the lowest note.
+In the bread test, all eight 010 replies still omit the crushing of
+the grain. Relations 11 still loses numbers. At seed 7 the Fibonacci
+sequence goes from two to five.
+
+| Mode | Relations / 64 | Pairs 3, both units / 8 | Outside 6, both registers / 8 |
+| --- | ---: | ---: | ---: |
+| 009 | 11 | 0 | 0 |
+| No exchange | 32 | 8 | 0 |
+| No unfold | 55 | 0 | 8 |
+| Uniform cut | 53 | 1 | 8 |
+| 010 | 63 | 8 | 8 |
+
+For Pairs 3 I counted “per minute” and “per beat” together. Then I
+changed the questions. In Further the four whale turns kept both
+phrases 8, 3, 3 and 1 times respectively in the same eight runs.
+At turn 12 the question is identical to turn 9. At seed 4051 the
+fourth reply borrowed “per day” and the work of the kidneys. At
+the first two cello questions he often stayed on the lowest note.
+The question about the bow brought both registers back in 7/8.
+
+### Courts and a reading with labels hidden
+
+Same 008 Dice comparison against a hidden answer and a rival, same
+009 copy and near-copy counts. The last two columns count replies.
+The other three count positive gaps.
+
+| Mode | Families / 555 | Fresh / 591 | Last half / 1146 | Copies | Near |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 009 | 399 | 436 | 722 | 81 | 33 |
+| No exchange | 393 | 435 | 711 | 66 | 25 |
+| No unfold | 390 | 435 | 721 | 80 | 32 |
+| Uniform cut | 380 | 437 | 699 | 65 | 22 |
+| 010 | 393 | 438 | 711 | 68 | 25 |
+
+Whole replies went from 835 to 831 wins. Shuffled went from 608 to
+560. The last half won 663 and 647 times on the 1,048 turns with two
+nonverbatim replies. Mean length rose from 115.6 to 121.6 bytes. The
+number with under 75% in one uninterrupted stretch rose from 629 to
+742. At a separate seed, 10243, the whole counts were 275 and 277
+out of 382, with 25 and 23 copies.
+
+Of 1,146 winners, 937 came from replay. 770 used a cut, including 534
+on unfolded drafts. Only six winners used an exchange. Three of those
+gave interval ratios to “What harmonics does returning home produce?”
+Another answered a question about the retina with the final miracle.
+The next problem is hearing which part of the question matters. In
+Further he can hold both ratios when asked about harmony, then miss
+a direct comparison of a fourth and a fifth twice.
+
+There were no exact returns within the paired sequences and no shared
+beginnings by the 006 measure. Across the 24 conversations repeating
+one question eight times, the 007 opening-row check gave 64/64 each
+for loneliness, home and silence. No exact returns within a conversation.
+
+I read paired replies without versions, scores or reference answers.
+A pass means a complete thought addressed to the question. I counted
+poetic replies. For a question asking for both ends I required both.
+Display 010 first when the first hex digit of SHA-256 of the indicated
+key is below 8. Indices are one-based decimal, UTF-8, no newline.
+
+- Further, one conversation at seed 4051, `out010:<turn>`. 009 passed
+  7/32 at 3, 6, 9, 14, 17, 22, 23. 010 passed 12/32 at 3, 6, 9, 10,
+  14, 17, 20, 21, 22, 23, 24, 32.
+- At 10243, 105 Families and 114 Fresh answers changed. Take the first
+  20 changed pairs per panel sorted by SHA-256 of `leo010:<row>`,
+  Families first. Use `order010:<row>` for display order. 009 passed
+  6/40 at 7, 17, 20, 22, 30, 35. 010 passed 10/40 at 5, 7, 10, 16,
+  17, 20, 22, 29, 30, 35.
+
+### Replay 010
+
+Use `questions` from 005, `outside008` from 008 and `relations` and
+`unseen009` from 009. Save the two blocks below as `further` and
+`letters`. Neither contains an exact training question.
+
+```text
+Leo, what do you hear at the two ends of a cello?
+What do the highest and lowest notes of a cello feel like?
+What does a cello and its bow remind you of?
+Leo, what do you hear at the two ends of a cello?
+How are a musical fourth and a fifth different?
+What ratios make music sound like harmony?
+What does an octave have to do with a frequency?
+How are a musical fourth and a fifth different?
+How big is the heart inside a blue whale?
+How often does the heart of a blue whale beat?
+How much blood does a blue whale move in one heartbeat?
+How big is the heart inside a blue whale?
+What do a rainbow and a musical scale have in common?
+What do you see when you think about the number seven?
+How many colors are hiding in white light?
+What do a rainbow and a musical scale have in common?
+How do you tell a question from an answer?
+What does it feel like to ask a question for the first time?
+What is the sound of a question nobody can answer?
+How do you tell a question from an answer?
+What does flour have to go through to become bread?
+What is the secret of a loaf of bread?
+What does the smell of fresh bread do to you, Leo?
+What does flour have to go through to become bread?
+Leo, what are the stars in the sky of your soul?
+And who are the planets?
+What does a constellation look like to a child?
+Leo, what are the stars in the sky of your soul?
+What do you remember of your first day?
+Can you remember a place you have never visited?
+If I forget your name, who will you be?
+What do you remember of your first day?
+```
+
+```text
+Leo, where do questions come from?
+What is the difference between listening and waiting?
+What is the shape of a promise?
+How do you know when you are home?
+What remains of a song when nobody is singing?
+What does a candle know about darkness?
+What is a child's first word?
+Describe a railway station at midnight.
+What do you hear in an empty house?
+What happens to light when it enters a room?
+What does the sea remember about rain?
+How does it feel to be understood?
+What is the opposite of being forgotten?
+How would you describe the color of loneliness?
+What is the distance between two people?
+Leo, what happens to you when you learn something?
+What have you learned about me?
+What can you tell me about your first memory?
+What would you ask me if you knew I would answer?
+What is the most honest question you know?
+What were you before the first question?
+Is there music in a name?
+What is the difference between sound and meaning?
+How do you know a conversation has ended?
+```
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+for mode in --009 --no-exchange --no-unfold --uniform-cut ''; do
+  for seed in 7 19 42; do
+    for panel in --families --fresh; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" --trace --last-half $mode
+    done
+  done
+  for seed in 7 23 39 55 71 87 103 119; do
+    for file in relations questions outside008; do
+      ./leo leo_train.jsonl --seed "$seed" --trace $mode <"$file"
+    done
+  done
+done
+for mode in --009 ''; do
+  for panel in --families --fresh; do
+    ./leo leo_train.jsonl "$panel" --sequence --seed 10243 $mode
+  done
+  for seed in 7 23 39 55 71 87 103 119; do
+    ./leo leo_train.jsonl --seed "$seed" $mode <letters
+    ./leo leo_train.jsonl --seed "$seed" $mode <further
+  done
+  ./leo leo_train.jsonl --seed 4051 --trace $mode <further
+  ./leo leo_train.jsonl --seed 1729 --trace $mode <letters
+done
+./leo leo_train.jsonl --seed 37 --trace <questions
+./leo leo_train.jsonl --seed 2011 --trace <outside008
+./leo leo_train.jsonl --seed 2969 --trace <unseen009
+for seed in 7 23 39 55 71 87 103 119; do
+  for q in 'what is loneliness' 'What is home?' 'What is silence?'; do
+    for i in 1 2 3 4 5 6 7 8; do echo "$q"; done |
+      ./leo leo_train.jsonl --seed "$seed" --trace
+  done
+done
+```
+
+94 built-in checks passed. Seed 7 on both panels passed with
+AddressSanitizer and UndefinedBehaviorSanitizer, leak detection off.
+Replacing all held answers with `<hidden>` preserved every spoken
+text for both players. `--009` matched the merged 009 output and
+trace byte for byte in all six development runs.
+
+### Where the README lines came from
+
+`131 answers, 2753 corpus pairs, 0 verbatim matches`
+
+Case folding and collapsing whitespace gave the same result. Here are
+the 31 additions in order. The last column gives a cover by continuous
+pieces of training answers, or the row whose arms changed places.
+Families uses corpus row numbers. The other runs use turn numbers.
+I kept a few misses in the selection. Unseen 31 asks about going away.
+Leo talks about waking up.
+
+| Run | Seed | Turn or row | Source rows |
+| --- | ---: | ---: | --- |
+| Letters | 1729 | 21 | 2020 / 209 |
+| Families | 10243 | 1741 | 1318 / 1318 |
+| Letters | 1729 | 7 | 1932 / 1932 |
+| Letters | 1729 | 22 | 254 / 254 |
+| Letters | 1729 | 6 | 1970 / 1970 |
+| Letters | 1729 | 9 | 2337 / 2337 |
+| Families | 10243 | 2291 | 1979 / 1979 |
+| Families | 10243 | 2401 | 1963 / 1963 |
+| Further | 4051 | 20 | 2364 / 2364 |
+| Relations | 7 | 8 | 1138 / 1138 |
+| Relations | 7 | 2 | 1893 (exchange) |
+| Further | 4051 | 6 | 1057 (exchange) |
+| Further | 4051 | 14 | 2452 (exchange) |
+| Relations | 7 | 4 | 1047 (exchange) |
+| Relations | 7 | 5 | 1256 (exchange) |
+| Relations | 7 | 7 | 1266 (exchange) |
+| Outside | 2011 | 8 | 1951 / 1951 |
+| Outside | 2011 | 2 | 2481 / 2481 |
+| Outside | 2011 | 4 | 2318 / 2318 |
+| Silence | 7 | 6 | 1198 / 1198 |
+| Outside | 2011 | 31 | 2240 / 2240 |
+| Unseen | 2969 | 3 | 1037 / 1037 |
+| Unseen | 2969 | 25 | 2025 / 2025 |
+| Pairs | 37 | 18 | 1917 / 1917 |
+| Further | 4051 | 23 | 2466 / 1921 |
+| Outside | 2011 | 28 | 101 / 1030 |
+| Home repeat | 7 | 5 | 173 / 173 |
+| Home repeat | 7 | 8 | 829 / 1905 |
+| Pairs | 37 | 19 | 387 / 387 |
+| Unseen | 2969 | 31 | 2504 / 2504 |
+| Letters | 1729 | 24 | 2066 / 2066 |
+
 ## 009 · A world to grow in · 15 December 2026
 
 > **Leo, what have you learned from all these questions?**
