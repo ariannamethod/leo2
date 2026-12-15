@@ -29,6 +29,7 @@ static int previous, whole_tape, no_link, unit_forks, third_credit;
 static int local_only, defer_all, half_credit, fresh_panel;
 static int v005, flat_heard, fixed_carry, no_carry, no_said, exact_only;
 static int v006, first_only, same_exit, no_taper, quarter_credit;
+static int v007, short_view, no_steer, no_shortcut, last_half;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -232,7 +233,7 @@ static void hold_families(void) {
     free(frames); free(held);
 }
 
-static void read_pairs(const char *file, int court) {
+static void read_pairs(const char *file, int court, int keep_all) {
     FILE *f = fopen(file, "rb");
     if (!f) die("cannot open JSONL");
     static char line[MAX_TURN * 4];
@@ -261,7 +262,8 @@ static void read_pairs(const char *file, int court) {
         if (peek()) malformed();
         p.source = row;
         /* Corpus split only. No such rule in speech or inference. */
-        if (!strncmp(p.q, "Tell me: ", 9) && !strncmp(p.a, p.q + 9, strlen(p.q + 9))) {
+        if (!keep_all && !strncmp(p.q, "Tell me: ", 9) &&
+            !strncmp(p.a, p.q + 9, strlen(p.q + 9))) {
             free(p.q); free(p.a); excluded++;
         } else if (court && !families && !fresh_panel && ++eligible % COURT == 0) test[nv++] = p;
         else {
@@ -273,8 +275,50 @@ static void read_pairs(const char *file, int court) {
     fclose(f);
     if (families || fresh_panel) hold_families();
     if (!families) for (size_t i = 0; i < nv; i++) rival[i] = (i+1)%nv;
-    if (nt < 2 || (court && nv < 2)) die("too few dialogues");
+    if (!nt || (!keep_all && nt < 2) || (court && nv < 2)) die("too few dialogues");
 }
+
+/* The README has one introductory line, version headings, bold questions
+ * and one raw line per answer. Search each decoded message separately,
+ * including rows excluded from growth. This mode never grows an island. */
+static int audit_quotes(const char *file) {
+    FILE *f = fopen(file, "rb");
+    if (!f) die("cannot open quotes");
+    char line[MAX_TURN+8];
+    size_t lineno = 0, count = 0, found = 0;
+    int version = 0, pending = 0;
+    while (fgets(line, sizeof line, f)) {
+        lineno++;
+        size_t n = strcspn(line, "\r\n");
+        if (n == sizeof line-1) die("oversized quote line");
+        line[n] = 0;
+        if (!n) continue;
+        if (!pending && !strncmp(line, "## Leo ", 7)) {
+            version = 1;
+        } else if (!version && lineno == 1) {
+            continue;
+        } else if (version && n > 4 && !strncmp(line, "**", 2) && !strcmp(line+n-2, "**")) {
+            if (pending) die("missing quoted answer");
+            pending = 1;
+        } else {
+            if (!pending || !strncmp(line, "## ", 3)) die("unexpected quote format");
+            pending = 0;
+            count++;
+            for (size_t i = 0; i < nt; i++) {
+                if (strstr(train[i].q, line) || strstr(train[i].a, line)) {
+                    fprintf(stderr, "line %zu matches corpus row %zu\n", lineno, train[i].source);
+                    found++;
+                    break;
+                }
+            }
+        }
+    }
+    if (ferror(f) || pending || !count) die("incomplete quotes");
+    fclose(f);
+    printf("%zu answers, %zu corpus pairs, %zu verbatim matches\n", count, nt, found);
+    return found != 0;
+}
+
 /* ── rng (pinned xorshift64, Body 0's rule) ── */
 static uint64_t rng_state;
 static uint64_t rng_next(void) {
@@ -680,8 +724,11 @@ static size_t collect(const uint64_t *keys, size_t lo, size_t hi) {
     }
     return n;
 }
+static uint8_t last_byte(uint32_t id) {
+    return exp_pool[exp_off[id] + exp_lenv[id] - 1];
+}
 static int ends_sentence(uint32_t id) {
-    uint8_t c = exp_pool[exp_off[id] + exp_lenv[id] - 1];
+    uint8_t c = last_byte(id);
     return c == '.' || c == '!' || c == '?' || c == '\n';
 }
 static size_t support_collect(const uint32_t *em, size_t nem, int level) {
@@ -863,7 +910,8 @@ static size_t next_opening(const Pair *p, const Voice *voice) {
         do {
             i++;
         } while (i < p->n && !(ends_sentence(p->tape[i-1]) &&
-                               spacing(exp_pool[exp_off[p->tape[i]]])));
+                               (spacing(exp_pool[exp_off[p->tape[i]]]) ||
+                                (!v007 && last_byte(p->tape[i-1]) == '\n'))));
         while (i < p->n && exp_lenv[p->tape[i]] == 1 &&
                spacing(exp_pool[exp_off[p->tape[i]]])) i++;
     }
@@ -1227,6 +1275,8 @@ static int forced_prefix(size_t n, uint32_t x) {
     return 1;
 }
 
+enum { TAKE_EXIT, PASS_ONCE, PASS_MORE, KEEP_END };
+
 static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
     int level = 4;
     size_t nc = 0;
@@ -1253,10 +1303,12 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
             }
             if (level == 3 && nc > 1 && !unit_forks && forced_prefix(nc, em[n-3]))
                 return close;
-            /* Replay can pass one usable exit and look for the next.
-             * An unsupported fork above does not spend this chance. */
+            /* Some replays keep the higher-order path through every
+             * forced exit. Natural forks stay open in every mode. */
+            if (*wait == KEEP_END || (*wait == PASS_MORE && rng_double() < 0.5))
+                return close;
             if (*wait) {
-                *wait = 0;
+                *wait = TAKE_EXIT;
                 return close;
             }
             *run = 0;
@@ -1271,7 +1323,8 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
         for (size_t j = n > 12 ? n-12 : 0; j < n; j++)
             freq += em[j] == ccbuf[i].tok;
         double w = ccbuf[i].cnt / (1 + 0.5*freq);
-        sum += mass[i] = pow(w, 1.25);
+        double pressure = no_steer ? 1 : 1 + 16 * field[ccbuf[i].tok];
+        sum += mass[i] = pow(w, 1.25) * pressure;
     }
     double r = rng_double() * sum;
     for (size_t i = 0; i < nc; i++) if ((r -= mass[i]) <= 0) return ccbuf[i].tok;
@@ -1280,35 +1333,82 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
 
 typedef struct {
     uint32_t unit[MAX_STEPS];
-    size_t n;
+    size_t n, cut, skipped;
     double reward;
     char text[MAX_TURN+1];
 } Turn;
 
 static double reward(const uint32_t *em, size_t n) {
     double credit = 0;
+    uint64_t seen[EOS/64+1] = {0};
     for (size_t i = 0; i < n; i++) {
-        size_t j = 0;
-        while (j < i && em[j] != em[i]) j++;
-        if (j == i) credit += field[em[i]];
+        uint32_t u = em[i];
+        uint64_t bit = UINT64_C(1) << (u%64);
+        if (!(seen[u/64] & bit)) credit += field[u];
+        seen[u/64] |= bit;
     }
     return credit / sqrt((double)n);
+}
+
+/* The field gets to hear as far as a play can go. Only the opening
+ * enters the emission history. The rest of the tape stays here. */
+static double forecast(const uint32_t *u, size_t n) {
+    if (short_view) return reward(u, n < 3 ? n : 3);
+    size_t j = 0;
+    while (j < n && j < MAX_STEPS)
+        if (ends_sentence(u[j++])) break;
+    return reward(u, j);
+}
+
+static int lived_three(uint32_t x, uint32_t y, uint32_t z) {
+    uint64_t key = ((uint64_t)x << (2*PACK)) | ((uint64_t)y << PACK) | z;
+    return bsearch(&key, tbl_tri, n_tri, sizeof *tbl_tri, cmp_u64) != NULL;
+}
+
+/* Keep the start and the landing of Netta's own draft. A repeated unit
+ * as wide as an echo can connect its two occurrences. Otherwise the
+ * proposed join X Y | Z W needs both X Y Z and Y Z W on the island.
+ * Sample one legal interval uniformly, before rendering or scoring. */
+static void shortcut(Turn *t) {
+    uint32_t *a = t->unit;
+    size_t choices = 0;
+    for (size_t i = 3; i+1 < t->n; i++) {
+        for (size_t j = i+1; j < t->n; j++) {
+            int pivot = a[i] == a[j] && exp_lenv[a[i]] >= 5;
+            if (!pivot && !(lived_three(a[i-2], a[i-1], a[j]) &&
+                            lived_three(a[i-1], a[j], j+1 < t->n ? a[j+1] : EOS)))
+                continue;
+            if (!rng_below(++choices)) {
+                t->cut = i;
+                t->skipped = j-i;
+            }
+        }
+    }
+    if (choices) {
+        t->n -= t->skipped;
+        memmove(a+t->cut, a+t->cut+t->skipped, (t->n-t->cut)*sizeof *a);
+    }
 }
 
 /* Play from up to three acquired units at a lived sentence opening. */
 static int play(Turn *t, const Pair *opening, size_t start, int wait) {
     unsigned run = 0;
-    size_t len = 0;
-    t->n = 0;
+    t->n = t->cut = t->skipped = 0;
     while (t->n < MAX_STEPS) {
         if (t->n < 3 && start+t->n == opening->n) break;
         uint32_t u = t->n < 3 ? opening->tape[start+t->n] : step(t->unit, t->n, &run, &wait);
         if (u == EOS) break;
+        t->unit[t->n++] = u;
+        if (ends_sentence(u)) break;
+    }
+    if (t->n == MAX_STEPS && !ends_sentence(t->unit[t->n-1])) return 0;
+    if (wait == KEEP_END && !no_shortcut) shortcut(t);
+    size_t len = 0;
+    for (size_t i = 0; i < t->n; i++) {
+        uint32_t u = t->unit[i];
         if (len + exp_lenv[u] > MAX_TURN) return 0;
         memcpy(t->text+len, exp_pool + exp_off[u], exp_lenv[u]);
         len += exp_lenv[u];
-        t->unit[t->n++] = u;
-        if (ends_sentence(u)) break;
     }
     t->text[len] = 0;
     /* A merge can hold both a sentence separator and the first letters.
@@ -1320,7 +1420,6 @@ static int play(Turn *t, const Pair *opening, size_t start, int wait) {
         if (pad) memmove(t->text,t->text+pad,len-pad+1);
     }
     if (!utf8((unsigned char *)t->text)) return 0;
-    if (t->n == MAX_STEPS && !ends_sentence(t->unit[t->n-1])) return 0;
     t->reward = reward(t->unit, t->n);
     return 1;
 }
@@ -1510,8 +1609,59 @@ static void check_openings(void) {
     pool[4] = '5';
     v.used = 1;
     if (next_opening(&p,&v) != 3) die("split at internal dot");
+    /* Newlines can also be merged into the preceding unit. */
+    pool[3] = '\n';
+    if (next_opening(&p,&v) != 1) die("missed unindented line");
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
-    puts("6 opening checks passed");
+    puts("7 opening checks passed");
+}
+
+static void check_replay(void) {
+    uint64_t tri[] = {0x000100020004ULL, 0x000200040005ULL};
+    uint32_t lengths[] = {1,1,1,1,1,1};
+    size_t offsets[] = {0,1,2,3,4,5};
+    uint8_t pool[] = "abcde.";
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    tbl_tri = tri;
+    Turn t = {.unit={0,1,2,3,4,5}, .n=6};
+    field[4] = field[5] = 1;
+    if (forecast(t.unit,t.n) != 2/sqrt(6.0)) die("forecast lost the ending");
+    pool[3] = '.';
+    if (forecast(t.unit,t.n)) die("forecast crossed a sentence");
+    field[4] = field[5] = 0;
+    pool[3] = 'd';
+    field[0] = field[64] = 1;
+    if (reward((uint32_t[]){0,64,0,64},4) != 1) die("lost distinct field votes");
+    field[0] = field[64] = 0;
+
+    n_tri = 1;
+    shortcut(&t);
+    if (t.n != 6) die("accepted only a left witness");
+    tbl_tri = tri+1;
+    shortcut(&t);
+    if (t.n != 6) die("accepted only a right witness");
+    tbl_tri = tri; n_tri = 2;
+    shortcut(&t);
+    if (t.n != 5 || t.cut != 3 || t.skipped != 1 ||
+        memcmp(t.unit,(uint32_t[]){0,1,2,4,5},5*sizeof *t.unit)) die("lost joint move");
+    t.unit[3] = 3; t.unit[4] = 4;
+    shortcut(&t);
+    if (t.n != 5) die("invented stop witness");
+    tri[1] = 0x000200040000ULL | EOS;
+    shortcut(&t);
+    if (t.n != 4 || t.unit[3] != 4) die("lost stop witness");
+
+    n_tri = 0;
+    t.unit[3] = t.unit[5] = 1; t.unit[4] = 3; t.unit[6] = 5; t.n = 7;
+    lengths[1] = 4;
+    shortcut(&t);
+    if (t.n != 7) die("short pivot");
+    lengths[1] = 5;
+    shortcut(&t);
+    if (t.n != 5 || t.cut != 3 || t.skipped != 2 || t.unit[4] != 5)
+        die("pivot changed opening or ending");
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL; tbl_tri = NULL;
+    puts("10 replay checks passed");
 }
 
 typedef struct {
@@ -1531,7 +1681,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     double sum = 0;
     for (size_t i = 0; i < nt; i++) {
         size_t n = train[i].n - start_at[i];
-        double r = reward(train[i].tape+start_at[i], n < 3 ? n : 3);
+        double r = forecast(train[i].tape+start_at[i], n);
         sum += 0.001 + r*r;
         cdf[i] = sum;
     }
@@ -1559,8 +1709,11 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             }
             lo = trial[pick].opening;
         }
+        int mode = TAKE_EXIT;
+        if (replay && !same_exit)
+            mode = v007 ? PASS_ONCE : (k%4 == 1 ? KEEP_END : PASS_MORE);
         Turn t;
-        if (!play(&t, train+lo, start_at[lo], replay && !same_exit)) continue;
+        if (!play(&t, train+lo, start_at[lo], mode)) continue;
         if (trace_row)
             fprintf(stderr, "play %zu %d %zu %s\n", trace_row, k+1, train[lo].source, t.text);
         if (!original && !hearing_only) {
@@ -1585,6 +1738,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             replayed = replay;
             winner->reward = t.reward;
             winner->n = t.n;
+            winner->cut = t.cut;
+            winner->skipped = t.skipped;
             strcpy(winner->text, t.text);
             memcpy(winner->unit, t.unit, t.n*sizeof *t.unit);
         }
@@ -1592,6 +1747,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     if (trace_row && attempt && !v006 && !v005 && !previous && !no_echo && !final_only)
         fprintf(stderr,"winner %zu attempt=%d row=%zu offset=%zu replay=%d\n",
                 trace_row,attempt,train[source].source,start_at[source],replayed);
+    if (trace_row && attempt && winner->skipped)
+        fprintf(stderr,"shortcut %zu cut=%zu skipped=%zu\n",trace_row,winner->cut,winner->skipped);
     if (!no_said && winner->reward >= 0)
         remember(voice, (Spoken){identity(winner->text), opening_key(winner->unit,winner->n)});
     return winner->reward >= 0;
@@ -1640,6 +1797,7 @@ static int copied(const char *text) {
 
 static void evaluate(void) {
     int wins[2] = {0}, ties[2] = {0}, copies[2] = {0}, empty[2] = {0};
+    int endings[2] = {0};
     int better = 0, equal = 0, novel = 0, novel_better = 0, novel_equal = 0;
     double total[2] = {0};
     static uint64_t replies[2][MAX_ROWS];
@@ -1668,6 +1826,11 @@ static void evaluate(void) {
             if (!ok || verbatim) both_new = 0;
             gap[j] = similarity(test[i].q, t.text, test[i].a)
                    - similarity(test[i].q, t.text, test[rival[i]].a);
+            if (last_half) {
+                const char *tail = t.text + strlen(t.text)/2;
+                endings[j] += similarity(test[i].q, tail, test[i].a)
+                            > similarity(test[i].q, tail, test[rival[i]].a);
+            }
             wins[j] += gap[j] > 0;
             ties[j] += gap[j] == 0;
             total[j] += gap[j];
@@ -1683,6 +1846,7 @@ static void evaluate(void) {
         }
     }
     fprintf(stderr, "repeats after first (paired/shuffled): %zu/%zu\n", repeated[0], repeated[1]);
+    if (last_half) fprintf(stderr, "last half (paired/shuffled): %d/%d\n", endings[0], endings[1]);
     for (int j = 0; j < 2; j++)
         printf("%s n=%zu wins=%d ties=%d mean_gap=%+.7f verbatim=%d empty=%d\n",
                j ? "shuffled" : "paired", nv, wins[j], ties[j], total[j]/nv, copies[j], empty[j]);
@@ -1692,6 +1856,12 @@ static void evaluate(void) {
 }
 
 int main(int argc, char **argv) {
+    if (argc == 4 && !strcmp(argv[2], "--quotes")) {
+        read_pairs(argv[1], 0, 1);
+        int result = audit_quotes(argv[3]);
+        for (size_t i = 0; i < nt; i++) { free(train[i].q); free(train[i].a); }
+        return result;
+    }
     if (argc == 2 && !strcmp(argv[1], "--check")) {
         check_runs();
         check_exits();
@@ -1699,16 +1869,19 @@ int main(int argc, char **argv) {
         check_links();
         check_memory();
         check_openings();
+        check_replay();
         return 0;
     }
     int court = 0, control = 0;
-    const char *usage = "usage: leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
+    const char *usage = "usage: leo --check | leo file.jsonl --quotes README.md | "
+                        "leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
                         "[--local-only|--defer-all] [--half-credit] [--no-echo|--final-only] [--trace] "
                         "[--004] [--whole-tape] [--no-link] [--unit-forks] [--third-credit] "
                         "[--005] [--flat-heard] [--fixed-carry|--no-carry] [--no-said|--exact-only] "
-                        "[--006] [--first-only] [--same-exit] [--no-taper] [--quarter-credit]";
+                        "[--006] [--first-only] [--same-exit] [--no-taper] [--quarter-credit] "
+                        "[--007] [--short-view] [--no-steer] [--no-shortcut] [--last-half]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -1722,6 +1895,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--exact-only")) exact_only = 1;
         else if (!strcmp(argv[i], "--005")) v005 = 1;
         else if (!strcmp(argv[i], "--006")) v006 = 1;
+        else if (!strcmp(argv[i], "--007")) v007 = 1;
+        else if (!strcmp(argv[i], "--short-view")) short_view = 1;
+        else if (!strcmp(argv[i], "--no-steer")) no_steer = 1;
+        else if (!strcmp(argv[i], "--no-shortcut")) no_shortcut = 1;
+        else if (!strcmp(argv[i], "--last-half")) last_half = 1;
         else if (!strcmp(argv[i], "--first-only")) first_only = 1;
         else if (!strcmp(argv[i], "--same-exit")) same_exit = 1;
         else if (!strcmp(argv[i], "--no-taper")) no_taper = 1;
@@ -1760,7 +1938,7 @@ int main(int argc, char **argv) {
             exit_order = 1;
         } else die(usage);
     }
-    if (original + hearing_only + no_replay > 1 || (sequence && !court) ||
+    if (original + hearing_only + no_replay > 1 || ((sequence || last_half) && !court) ||
         original + local_only + defer_all > 1) die(usage);
     if ((fixed_carry && no_carry) || (no_said && exact_only)) die(usage);
     if (original || hearing_only) no_echo = 1;
@@ -1769,10 +1947,13 @@ int main(int argc, char **argv) {
         whole_tape = no_link = unit_forks = third_credit = 1;
     if (v005 || previous || no_echo || final_only)
         flat_heard = fixed_carry = no_said = 1;
-    if (v006 || v005 || previous || no_echo || final_only)
+    if (v006 || v005 || previous || no_echo || final_only) {
         first_only = same_exit = no_taper = quarter_credit = 1;
+        v007 = 1;
+    }
+    if (v007) short_view = no_steer = 1;
     if (local_only || defer_all) unit_forks = 1;
-    read_pairs(argv[1], court);
+    read_pairs(argv[1], court, 0);
     grow();
     prepare();
     if (!no_echo) map_echoes();

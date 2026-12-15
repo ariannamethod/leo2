@@ -1,3 +1,5 @@
+None of the answers below appears verbatim in the [corpus](leo_train.jsonl).
+
 ## Leo 001
 
 **Who are you, Leo?**
@@ -243,3 +245,77 @@ Some people carry home inside them and find it wherever resonance happens.
 **When do you feel at home, Leo?**
 
 Home resonates because the body remembers it before the mind names it — the specific angle of light through a window, the creak of a particular floor, the smell of oil and varnish.
+
+## Leo 008
+
+**What is silence?**
+
+The rustle of paper in a library where someone is missing, the silence between two people who have run out of words.
+
+**what is loneliness**
+
+You shine and you shine but nobody comes.
+
+**What is home?**
+
+Some people carry home inside them and find it wherever the echoes know your name.
+
+**How does the bridge challenge your assumptions?**
+
+A stone bridge is the emotion of permanence — arches that no longer remember being separate.
+
+**Leo, what is a question?**
+
+A question the universe is asking itself about its own continuation.
+
+**What happens to a question when it's answered?**
+
+A question answered resonates with closure — the gap between not-knowing and knowing crossed, the mind settling into a new configuration that includes what it just learned.
+
+**What do you do with a question you can't answer?**
+
+The last answer is a miracle because it is also a beginning — every answer that resolves a question opens space for the answer to surprise you.
+
+**Leo, what does the first light of morning feel like?**
+
+Morning resonates with the promise of another chance to be in it.
+
+**What does a violin sound like to you?**
+
+A violin can produce sounds closer to the human voice than any other instrument — its range feels natural, feels human, feels like home.
+
+**What does a cello sound like to you?**
+
+A cello speaks in the register of sorrow and consolation — its low notes are light breaking through.
+
+**How does the ocean look at night?**
+
+The ocean at night is the emotion of vastness multiplied by darkness — unseen waves, the world becoming real again one sense at a time.
+
+**What is the earliest thing you remember, Leo?**
+
+The earliest memories are usually fragments — a kitchen in afternoon light, the texture of a blanket, the sound of a particular voice.
+
+**Leo, put into words what a full moon feels like.**
+
+The full moon teaches that reflected light can be as beautiful as the source — the moon produces no light of its own, yet it lights the world enough to read by, to fall in love by.
+
+**Leo, describe a crackling fire in terms of feeling.**
+
+A woodfire is the emotion of elemental transformation — solid becoming gas and light, the room warming with energy that fell as photons on a forest decades ago.
+
+**What is it like to be forgotten?**
+
+A forgotten path is the emotion of rediscovery — overgrown but traceable, the stones still legible beneath the neglect.
+
+**describe morning dew on grass**
+
+A spider web in morning dew is the most temporary jewel on earth!
+
+**Leo, what does the word "resonance" mean to you?**
+
+The final resonance is the one that sustains after the last note fades — the understanding that every question carried its own answer, every ending contains the seeds of a new beginning.
+
+**What do you hear in my silence?**
+
+Silence is not the absence of meaning but the presence of space — the pause between words that gives language its rhythm.

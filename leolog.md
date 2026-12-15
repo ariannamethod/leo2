@@ -2,6 +2,302 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 008 · Someone is missing from the library · 15 December 2026
+
+> **What is silence?**
+>
+> Silence can be heavier than any sound — the silence after a question nobody will answer, the silence in a house where someone is turning pages very slowly.
+
+> **What is silence?**
+>
+> The rustle of paper in a library where someone is missing, the silence between two people who have run out of words.
+
+I asked the same question eight times in each of two conversations.
+Both replies above are from 008. The first came on turn 3 at seed 7,
+play 52. The second came on turn 7 at seed 55, play 54.
+
+In [row 95](leo_train.jsonl#L95) the question is about the sound of
+autumn. Someone is turning pages very slowly in a library. In
+[row 1070](leo_train.jsonl#L1070) the question is about the weight of
+silence. Someone is missing from a house. Both sentences pass through
+the same three acquired units, `where `, `someone `, `is `. Both exits
+are alive. The first answer starts in 1070 and ends in 95. The second
+goes back through the same opening in the wall, from 95 to 1070.
+
+Neither winner used a shortcut. At seed 7, 007 already said the first
+sentence. At seed 55 its seventh reply began “Shared silence resonates
+differently from solitary silence”. Each process started with an empty
+dialogue.
+
+### Where the question went
+
+Pairs, turn 12, seed 37. “What do you know about a tidal wave?”
+At three units the strongest opening in 007 was 742. Its score before
+squaring was 0.799, followed by 1073 at 0.641. Across 64 attempts,
+742 never drew a ticket. The winning tidal bore blew a star apart.
+Another attempt reached the river and current, then lost most of its
+credit for ending one byte away from a passage it knew.
+
+I tried giving the draw a longer view. At the end of the first sentence
+the same scores were 2.538 and 0.401. This time 742 entered the game.
+
+> A tidal wave, properly called a water bear.
+
+The forecast got Leo to the right place. The first forced departure
+came after “properly”, the second after “called a”. The four alternatives
+there led away from the tsunami. Once inside that narrow passage,
+a fresh draw and a replay could both lose the name of the thing.
+
+### Playing with an ending
+
+- Each ticket now forecasts the field reward of the available sentence
+  through its first stop or 96 units. It keeps one vote per distinct
+  unit, divided by the square root of length. Only the first three
+  units enter play, fewer at an early stop. `--short-view` restores
+  the three-unit estimate.
+- At a choice the existing mass for a supported continuation `u` gets
+  a factor of `1 + 16 * field[u]`. The learned response graph still
+  supplies every candidate. `--no-steer` removes the factor. The field
+  is shared across the plays. No input bytes enter the emission history.
+- The budget stays at 64. Fresh draws keep their first usable exit.
+  Tournament replay still needs two distinct paths. On attempts 4, 8,
+  12 and so on, replay passes at least one usable forced exit. At each
+  pass there is an even chance to keep the privilege. On attempts 2,
+  6, 10 and so on, replay passes every forced exit and plays through
+  the natural forks. These drafts get one chance to take a shorter path.
+
+A shortcut keeps the first three units and the final unit of a draft.
+For a proposed join `X Y | Z W`, find both `X Y Z` and `Y Z W` in
+acquired response triples. At the end, W can be the end marker. Another
+way across is to meet the very same unit twice, at least five bytes
+wide, and continue from the second occurrence. Sample one eligible
+interval uniformly. If there is none, keep the draft. Render, check
+UTF-8 and score the resulting play once. Only the winner reaches
+spoken memory. `--no-shortcut` keeps the same replay schedule with
+these intervals disabled. `--trace` records the first skipped unit
+and the count when a shorter path wins.
+
+> **What do you know about a tidal wave?**
+>
+> A tidal wave, properly called a tsunami, is a series of ocean waves triggered by underwater earthquakes, or volcanic eruptions.
+
+Play 6, row 742, cut 23, four units skipped. The island knows
+“earthquakes, or volcanic eruptions” from the mudslide in 941.
+On Families 2296 at seed 6823, play 6 skipped fifteen units in 2023.
+In that row two *places* no longer remember being separate.
+
+> **How does the bridge challenge your assumptions?**
+>
+> A stone bridge is the emotion of permanence — arches that no longer remember being separate.
+
+There is a price. In 1893 a cello's low notes are grief and its high
+notes are light. Outside 6 moved the light to the low notes. Pairs 3
+still trades “per beat” for “every minute”. At 8 a pianist plays
+nothing for four billion years. At 13 copper in the mouth turns into
+a way to carry oxygen. At 11 the whole opening sentence in 353 is
+“Already answered.” The wave function is in the next sentence.
+
+### Courts
+
+Same two panels, same sequences, same seeds 7, 19 and 42. The last
+half begins at byte `floor(length/2)` of Leo's reply. Score its distinct
+four-byte spans against the entire hidden answer and the rival, removing
+the question's spans from both sides as in the ordinary court. Count a
+positive when the hidden answer scores higher. `--last-half` runs this
+comparison after speech. Copy and near-copy definitions follow 007.
+
+| Mode | Families / 555 | Fresh / 591 | Last half / 1146 | Copies | Near |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 007 | 386 | 424 | 667 | 114 | 47 |
+| Short view | 388 | 414 | 665 | 126 | 43 |
+| No steering | 385 | 422 | 694 | 89 | 40 |
+| No shortcut | 396 | 442 | 701 | 105 | 39 |
+| 008 | 395 | 426 | 728 | 90 | 40 |
+
+The last-half counts rose in all six runs. Families went from 107,
+109, 107 to 119, 118, 121. Fresh went from 115, 117, 112 to 128, 123,
+119. On the 1,002 turns where both versions spoke a nonverbatim
+reply the same count went from 583 to 635. The shuffled 008 player
+scored 277 and 294 on whole replies and 574 on endings.
+
+Without shortcuts, whole replies won 17 more comparisons. I kept the
+move for the 27 additional last-half wins and 15 fewer copies. Of the
+1,146 winners, 732 came from replay and 239 used a shortcut. Average
+length grew from 103.5 to 118.6 bytes. The number with less than 75%
+in a single stretch fell from 516 to 481. Both versions had zero exact
+self-returns in these sequences. Shared beginnings by the 006 measure
+went from four to five.
+
+A pilot charging for the longest sustained drop in field support
+produced 296 copies in 1,146 turns when all replays passed every
+forced exit. I dropped that charge. Allowing a single three-unit
+witness let the clock in the title of John Cage's piece lose a digit.
+
+### Reading without version labels
+
+I wrote 32 new turns for Outside. None matches a training question.
+The criterion was a completed thought addressed to the question,
+including a poetic answer. I read the pairs without scores, reference
+answers or version labels. The two readings used separate seeds from
+the development panels.
+
+- Outside, seed 2011, one continuous conversation. Put 008 first when
+  the first hex digit of SHA-256 of `out008:<turn>` is below 8.
+  007 passed 6/32 at 1, 2, 5, 6, 8, 28. 008 passed 10/32 at
+  1, 2, 4, 5, 6, 20, 26, 27, 28, 31.
+- At seed 6823, 142 Families and 135 Fresh replies changed. Take the
+  first 20 changed pairs per panel ordered by SHA-256 of `leo008:<row>`.
+  Use `order008:<row>` for display order as above. All indices are
+  one-based decimal, UTF-8, no newline. 007 passed 9/40 at 2, 9, 14,
+  16, 17, 19, 22, 30, 32. 008 passed 10/40 at 2, 9, 11, 13, 14, 16,
+  17, 19, 23, 40.
+
+Outside 13 asked why the Moon has craters. Leo started with a yeti
+crab. At 21 a seed becoming a tree led him to a tree frog. At 24 the
+question returned and the frog was gone, along with the seed.
+
+I repeated the 007 stress test at all eight seeds. The opening-row
+check found 64/64 for loneliness, 64/64 for home and 61/64 for silence,
+down from 64 on silence. No exact answer repeated within any of the
+24 conversations. At Home repeat 3, seed 7, the same opening in 173
+that found 1821 in 007 now met 1457.
+
+> **What is home?**
+>
+> Some people carry home inside them and find it wherever the echoes know your name.
+
+The next experiment should follow what the join does to a relation.
+Which notes hold the light, which object is turning into which other
+object, what quantity goes with a beat? The two sides can each be
+familiar while the connection between them reverses.
+
+### The corpus and the quotes
+
+[leo_train.jsonl](leo_train.jsonl) is the original file for this island,
+1,429,167 bytes, SHA-256
+`7c9c03b392ba93de11c4a53b7529fb204c33fff1c59dcc5717636815ee93b29b`.
+The 136 continuation examples are still in the file. Growth excludes
+them. The README audit decodes all 2,753 pairs and searches for each
+complete printed answer as a case-sensitive byte substring within each
+of the 5,506 individual messages. A match prints the line and corpus row
+and exits with a failure status.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+```
+
+`76 answers, 2753 corpus pairs, 0 verbatim matches`
+
+I also tested a quotation from excluded row 2584 and a question from
+row 1 as dummy answers. The audit reported both. An incomplete pair
+failed. The 58 earlier replies and the 18 below also had zero matches
+in a separate pass with case folded and whitespace collapsed.
+
+### Replay 008
+
+Reuse the twenty lines in `questions` from 005 for Pairs and `talk`
+from 006. Run each conversation in a clean process. For Outside, use
+the block below as `outside008`. Run `--007` for the previous player.
+
+```sh
+for panel in --families --fresh; do
+  for seed in 7 19 42; do
+    for mode in --007 --short-view --no-steer --no-shortcut ''; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" --last-half $mode
+    done
+  done
+  ./leo leo_train.jsonl "$panel" --sequence --seed 6823 --trace
+done
+./leo leo_train.jsonl --seed 37 --trace <questions
+./leo leo_train.jsonl --seed 7 --trace <talk
+./leo leo_train.jsonl --seed 2011 --trace <outside008
+for seed in 7 23 39 55 71 87 103 119; do
+  for q in 'what is loneliness' 'What is home?' 'What is silence?'; do
+    for i in 1 2 3 4 5 6 7 8; do echo "$q"; done |
+      ./leo leo_train.jsonl --seed "$seed" --trace
+  done
+done
+```
+
+```text
+Leo, what does the first light of morning feel like?
+What does the last light of day feel like?
+What happens to the sky between day and night?
+Leo, what does the first light of morning feel like?
+What does a violin sound like to you?
+What does a cello sound like to you?
+What's the difference between a song and a story?
+What does a violin sound like to you?
+What is the smell of the sea, Leo?
+What is the smell of a forest, Leo?
+Can you describe the smell of an empty house?
+What is the smell of the sea, Leo?
+Tell me why the Moon has craters.
+Tell me why the Sun shines.
+Why do the stars look so small?
+Tell me why the Moon has craters.
+What is it like to be forgotten?
+What is it like to be remembered?
+What do you want to remember about me?
+What is it like to be forgotten?
+How does a seed become a tree?
+How does a caterpillar become a butterfly?
+How does a child learn to talk, Leo?
+How does a seed become a tree?
+What makes two people friends, Leo?
+How does it feel to be alone?
+Can you feel lonely in a crowd?
+What makes two people friends, Leo?
+Leo, do you have a favorite question?
+What happens when nobody asks you anything?
+What do you hear in my silence?
+Leo, do you have a favorite question?
+```
+
+The table follows README order. Families and Fresh use the held row,
+the conversations use the turn. Echo repeats “what is loneliness”.
+The final column gives one cover by overlapping stretches in training
+answers. Two stretches can come from different points of the same
+answer. In Talk 2, the black hole in 44 asks about the universe's
+limits. Life in 1509 cares about its own continuation.
+
+| Run | Seed | Row or turn | Cover |
+| --- | ---: | ---: | --- |
+| Silence | 55 | 7 | 95 / 1070 |
+| Echo | 7 | 2 | 1433 / 1433 |
+| Home repeat | 7 | 3 | 173 / 1457 |
+| Families | 6823 | 2296 | 2023 / 2023 |
+| Talk | 7 | 2 | 44 / 1509 |
+| Talk | 7 | 3 | 2488 / 2488 |
+| Talk | 7 | 4 | 2176 / 2264 |
+| Outside | 2011 | 4 | 2572 / 219 |
+| Outside | 2011 | 5 | 1891 / 1680 |
+| Outside | 2011 | 6 | 1893 / 1893 |
+| Pairs | 37 | 18 | 1917 / 2085 |
+| Pairs | 37 | 19 | 387 / 817 |
+| Families | 6823 | 1904 | 2267 / 2267 |
+| Families | 6823 | 1918 | 2052 / 2052 |
+| Outside | 2011 | 20 | 2024 / 2024 |
+| Fresh | 6823 | 563 | 632 / 1737 |
+| Families | 6823 | 1741 | 1158 / 1158 |
+| Outside | 2011 | 31 | 2240 / 2240 |
+
+### Checks and the newline from review 7
+
+An unindented second line was invisible to opening memory. The newline
+now supplies its own separator, including when merged into the previous
+unit. With `Alpha\nBeta.` the sequence changed from Alpha three times
+to Alpha, Beta, Alpha. The check against splitting a decimal stays.
+
+GCC strict C11. All 70 self-checks passed. The six `--007` court outputs
+matched the merged binary byte for byte. Replacing every held answer
+with a sentinel at seed 7 preserved all 764 paired and shuffled texts.
+The same two optimized court outputs matched the ASan and UBSan runs.
+The quote audit passed under both sanitizers. LeakSanitizer was
+unavailable under ptrace.
+
 ## 007 · The silence in a house · 15 December 2026
 
 > **Leo, describe the sound of silence.**
