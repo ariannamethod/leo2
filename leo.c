@@ -34,6 +34,7 @@ static int v008, no_lead, no_pauses, allow_cross, no_landing;
 static int v009, no_exchange, no_unfold, uniform_cut;
 static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
+static int no_joint, no_neighbor, no_follow_credit;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -958,6 +959,7 @@ typedef struct {
     Voice said;
     Utterance last;
     double pickup;
+    int followed;
 } Dialogue;
 static Dialogue dialogue[2];
 
@@ -1057,10 +1059,14 @@ static void map_echoes(void) {
     ceiling = rare*rare*rare;
 }
 
-static size_t echo_slot(uint64_t key) {
+static Echo *lookup(Echo *table, uint64_t key) {
     size_t mask = 2*MAX_TURN-1, i = pair_hash(key) & mask;
-    while (active[i].key && active[i].key != key) i = (i+1) & mask;
-    return i;
+    while (table[i].key && table[i].key != key) i = (i+1) & mask;
+    return table+i;
+}
+
+static size_t echo_slot(uint64_t key) {
+    return (size_t)(lookup(active,key)-active);
 }
 
 /* A new turn replaces the previous bet. Neither player can charge the
@@ -1408,9 +1414,212 @@ static void cast_vote(double *pool, const Pair *a, size_t start, double w, int w
     }
 }
 
+/* Each span can belong to the new call, Leo's last utterance, or both.
+ * The second table is scratch. Rebuild it from this player's winner.
+ * The background index also tells us which tapes can contain both sides. */
+enum { CALL = 1, SPOKEN = 2, BOTH = CALL | SPOKEN };
+static Echo spoken[2*MAX_TURN];
+static size_t marked[MAX_TURN], nmarked;
+static unsigned char evidence[MAX_ROWS];
+
+static void listen_back(const Utterance *last) {
+    while (nmarked) spoken[marked[--nmarked]] = (Echo){0};
+    memset(evidence, 0, nt*sizeof *evidence);
+    for (size_t i = 0; i+3 <= last->len; i++) {
+        uint64_t key = window(last->text,i,last->len);
+        Echo *e = lookup(spoken,key);
+        if (e->key) continue;
+        size_t lo, hi;
+        key_range(background,nbackground,key,PACK,&lo,&hi);
+        if (lo == hi) continue;
+        double rare = log((nt+1.0)/(hi-lo+1.0));
+        *e = (Echo){key,rare*rare*rare,i};
+        marked[nmarked++] = (size_t)(e-spoken);
+        if ((key>>32) == ' ')
+            for (size_t j = lo; j < hi; j++)
+                evidence[background[j]&PACK_MASK] |= SPOKEN;
+    }
+    for (size_t i = 0; i < nactive; i++) {
+        uint64_t key = active[touched[i]].key;
+        if ((key>>32) != ' ' || lookup(spoken,key)->key) continue;
+        size_t lo, hi;
+        key_range(background,nbackground,key,PACK,&lo,&hi);
+        for (size_t j = lo; j < hi; j++)
+            evidence[background[j]&PACK_MASK] |= CALL;
+    }
+}
+
+typedef struct { double peak[4]; size_t matched; } Contact;
+
+/* Count runs of at least two windows from the same side, beginning
+ * at a folded boundary. Require consecutive positions on each side
+ * involved. End at a boundary in the candidate so "the ra" in "the
+ * ratio" cannot serve as evidence for "the rain". */
+static Contact contact(const char *s, size_t n) {
+    Contact c = {0};
+    unsigned last = 0;
+    size_t ax = 0, bx = 0;
+    size_t length = 0;
+    double run = 0;
+    for (size_t i = 0; i+3 <= n; i++) {
+        uint64_t key = window(s,i,n);
+        Echo *a = lookup(active,key), *b = lookup(spoken,key);
+        if (b->key) c.matched++;
+        unsigned who = (a->key ? CALL : 0) | (b->key ? SPOKEN : 0);
+        if (who != last || (a->key && a->first != ax) || (b->key && b->first != bx)) {
+            if ((key>>32) != ' ') who = 0;
+            run = 0;
+            length = 0;
+        }
+        last = who;
+        if (!who) continue;
+        ax = a->first + 1;
+        bx = b->first + 1;
+        run += (a->key ? a : b)->strength / ceiling;
+        if (++length < 2) continue;
+        if ((key&255) == ' ' || i+4 >= n || fold(s[i+4]) == ' ')
+            c.peak[who] = fmax(c.peak[who],run);
+    }
+    return c;
+}
+
+/* Pay the finished play for carrying context and fresh evidence
+ * together, whatever opening the field actually drew. */
+static double follow_credit(const char *s) {
+    Contact c = contact(s,strlen(s));
+    double old = fmax(c.peak[SPOKEN],c.peak[BOTH]);
+    return 1 + 9*fmin(1,c.peak[CALL]*fmin(old,1));
+}
+
+/* A learned sentence can join a returned cue to material belonging
+ * separately to each speaker. Its neighbour can also take the turn
+ * when Leo has already said most of the preceding sentence. In either
+ * case the sentence must carry something new from the listener. */
+static int follow(const Utterance *last, double pickup, double mass,
+                  double *fresh, size_t trace_row) {
+    if (!last->n || !mass || !nactive || (no_joint && no_neighbor)) return 0;
+    listen_back(last);
+    int found = 0;
+    for (size_t r = 0; r < nt; r++) {
+        if (evidence[r] != BOTH) continue;
+        const Pair *p = train+r;
+        size_t pos = 0, win = 0;
+        double best = 0, cover = 0, returned = 0;
+        int adjacent = 0;
+        for (size_t i = 0; i < p->n;) {
+            size_t n = 0;
+            for (size_t j = i; j < p->n; j++) {
+                n += exp_lenv[p->tape[j]];
+                if (ends_sentence(p->tape[j])) break;
+            }
+            Contact c = contact(p->a+pos,n);
+            double joint = !no_joint && pickup && c.peak[SPOKEN] >= 0.125 ?
+                           c.peak[BOTH] * fmin(1,c.peak[SPOKEN]) : 0;
+            double old = fmax(c.peak[SPOKEN],c.peak[BOTH]);
+            /* Either side of the break can carry the topic. When
+             * the listener echoes both, half coverage is enough. */
+            double threshold = fmin(returned,c.peak[BOTH]) >= 0.125 ? 0.5 : 2.0/3;
+            double next_score = !no_neighbor && fmax(old,returned) >= 0.125 &&
+                                cover >= threshold ? cover : 0;
+            double score = c.peak[CALL] * fmax(joint,next_score);
+            if (c.peak[CALL] >= 0.125 && score > best) {
+                best = score;
+                win = i;
+                adjacent = next_score > joint;
+            }
+            if (first_only) break;
+            /* Compare with the longer side. A short fragment alone
+             * cannot account for a long sentence in either direction. */
+            size_t span = n > last->len ? n : last->len;
+            cover = c.matched >= 8 ? (double)c.matched/(span-2) : 0;
+            returned = c.peak[BOTH];
+            size_t next = after_sentence(p,i);
+            while (i < next) pos += exp_lenv[p->tape[i++]];
+        }
+        if (best < 0.125) continue;
+        /* One opening per tape. The vote competes in the pooled field
+         * with the 012 pickup, which can still bring the first line back. */
+        double scale = 2*mass*fmax(4*pickup,1);
+        size_t n = after_sentence(p,win)-win;
+        cast_vote(fresh,p,win,scale*scale*fmin(1,best)/sqrt((double)n),0);
+        start_at[r] = win;
+        found = 1;
+        if (trace_row)
+            fprintf(stderr,"follow %zu row=%zu offset=%zu via=%s score=%.6f\n",
+                    trace_row,p->source,win,adjacent ? "neighbor" : "joint",best);
+    }
+    return found;
+}
+
+static void check_follow(void) {
+    uint8_t pool[] = "Silver sings softly. Silver scatters daylight."
+                     "Violet glass catches sunbeams. The ratio remains.";
+    uint32_t tape[] = {0,1,2,3};
+    uint32_t lengths[] = {sizeof "Silver sings softly."-1, sizeof " Silver scatters daylight."-1,
+                          sizeof "Violet glass catches sunbeams."-1, sizeof " The ratio remains."-1};
+    size_t offsets[4] = {0};
+    for (size_t i = 1; i < 4; i++) offsets[i] = offsets[i-1]+lengths[i-1];
+    exp_pool = pool; exp_lenv = lengths; exp_off = offsets;
+    train[0] = (Pair){.a="Silver sings softly. Silver scatters daylight.",.tape=tape,.n=2};
+    train[1] = (Pair){.a="Violet glass catches sunbeams. The ratio remains.",.tape=tape+2,.n=2};
+    nt = 2;
+    bytes = sizeof pool;
+    map_echoes();
+    double votes[4] = {0};
+    Utterance *last = &dialogue[0].last;
+    leave_voice(last,"Silver sings softly.",tape,1);
+    charge("DAYLIGHT?",NULL);
+    if (hear_voice(last,1,votes)) die("unexpected explicit pickup");
+    if (!follow(last,0,1,votes,0) || start_at[0] != 1 || !votes[1] || votes[0])
+        die("lost neighboring sentence");
+    if (follow_credit("Silver scatters daylight.") <= 1 ||
+        follow_credit("Silver sings softly.") != 1 || follow_credit("Daylight.") != 1)
+        die("lost the two sides of a finished play");
+    start_at[0] = 0;
+    first_only = 1;
+    if (follow(last,0,1,votes,0)) die("opened past the first sentence");
+    first_only = 0;
+    no_neighbor = 1;
+    if (follow(last,0,1,votes,0)) die("neighbor control");
+    no_neighbor = 0;
+    if (follow(&dialogue[1].last,0,1,votes,0)) die("follow crossed players");
+    leave_voice(last,"Silver.",tape,1);
+    if (follow(last,0,1,votes,0)) die("fragment claimed a whole sentence");
+    charge("",NULL);
+    leave_voice(last,"Violet glass.",tape+2,1);
+    charge("Glass sunbeams.",NULL);
+    if (!follow(last,1,1,votes,0) || !votes[2]) die("lost three-way contact");
+    if (follow(last,0,1,votes,0)) die("joint vote without pickup");
+    no_joint = 1;
+    if (follow(last,1,1,votes,0)) die("joint control");
+    no_joint = 0;
+    charge("Glass.",NULL);
+    if (follow(last,1,1,votes,0)) die("no new evidence");
+    charge("the rain",NULL);
+    if (contact("The ratio remains.",strlen("The ratio remains.")).peak[CALL])
+        die("short overhang counted");
+    charge("daylight",NULL);
+    if (follow(last,0,1,votes,0)) die("expired context returned");
+    charge("",NULL);
+    leave_voice(last,"Violet glass catches sunbeams.",tape+2,1);
+    charge("Ratio?",NULL);
+    if (follow(last,0,1,votes,0)) die("new cue alone advanced the topic");
+    charge("Violet ratio?",NULL);
+    if (!follow(last,0,1,votes,0) || start_at[1] != 1 || !votes[3])
+        die("lost topic across sentence break");
+    start_at[1] = 0;
+    charge("",NULL);
+    memset(dialogue,0,sizeof dialogue);
+    listen_back(last);
+    free(background);
+    background = NULL; nbackground = 0;
+    exp_pool = NULL; exp_lenv = NULL; exp_off = NULL;
+    puts("15 follow-up checks passed");
+}
+
 static size_t revisit(const Pair *p, size_t current);
 
-static void hear(const char *q, int control, int continuous) {
+static void hear(const char *q, int control, int continuous, size_t trace_row) {
     static double fresh[EOS], focus[BINS];
     Dialogue *ear = &dialogue[control];
     if (!continuous) memset(ear, 0, sizeof *ear);
@@ -1489,6 +1698,7 @@ static void hear(const char *q, int control, int continuous) {
     }
     ear->pickup = no_pickup ? 0 : hear_voice(&ear->last, mass_now, fresh);
     if (ear->pickup && !no_revisit) reconsider = 1;
+    ear->followed = !no_revisit && follow(&ear->last,ear->pickup,mass_now,fresh,trace_row);
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
         fresh[u] *= idf[u] * idf[u];
@@ -2336,6 +2546,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
                 t.reward *= return_credit(voice, (Spoken){path, opening_key(t.unit,t.n)});
             if (!exact && !no_taper) t.reward *= taper(t.text);
             t.reward *= end;
+            if (dialogue[control].followed && !no_follow_credit)
+                t.reward *= follow_credit(t.text);
             trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
@@ -2430,9 +2642,10 @@ static void evaluate(void) {
         int both_new = 1;
         printf("\n%zu Q %s\n", test[i].source, test[i].q);
         for (int j = 0; j < 2; j++) {
-            hear(test[i].q, j, sequence);
+            size_t report = trace && !j ? test[i].source : 0;
+            hear(test[i].q, j, sequence, report);
             Turn t;
-            int ok = speak(&t, first_seed+i, trace && !j ? test[i].source : 0, j);
+            int ok = speak(&t, first_seed+i, report, j);
             empty[j] += !ok;
             uint64_t id = identity(t.text);
             replies[j][i] = id;
@@ -2485,6 +2698,7 @@ int main(int argc, char **argv) {
         check_runs();
         check_exits();
         check_echoes();
+        check_follow();
         check_links();
         check_contrast();
         check_memory();
@@ -2507,7 +2721,8 @@ int main(int argc, char **argv) {
                         "[--008] [--no-lead] [--no-pauses] [--allow-cross] [--no-landing] "
                         "[--009] [--no-exchange] [--no-unfold] [--uniform-cut] "
                         "[--010] [--hard-contrast] [--no-span-pairs] [--no-revisit] "
-                        "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return]";
+                        "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
+                        "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -2526,6 +2741,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--009")) v009 = 1;
         else if (!strcmp(argv[i], "--010")) v010 = 1;
         else if (!strcmp(argv[i], "--011")) v011 = 1;
+        else if (!strcmp(argv[i], "--012")) no_joint = no_neighbor = no_follow_credit = 1;
+        else if (!strcmp(argv[i], "--no-joint")) no_joint = 1;
+        else if (!strcmp(argv[i], "--no-neighbor")) no_neighbor = 1;
+        else if (!strcmp(argv[i], "--no-follow-credit")) no_follow_credit = 1;
         else if (!strcmp(argv[i], "--no-pickup")) no_pickup = 1;
         else if (!strcmp(argv[i], "--no-restart")) no_restart = 1;
         else if (!strcmp(argv[i], "--no-reverse")) no_reverse = 1;
@@ -2602,6 +2821,7 @@ int main(int argc, char **argv) {
     if (v007 || v008 || v009 || v010 || v011)
         no_pickup = no_restart = no_reverse = quarter_return = 1;
     if (no_said || no_carry) no_pickup = 1;
+    if (no_pickup) no_joint = no_neighbor = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court, 0);
     grow();
@@ -2623,9 +2843,9 @@ int main(int argc, char **argv) {
             line[strcspn(line, "\r\n")] = 0;
             if (strlen(line) > MAX_TURN || !utf8((unsigned char *)line)) die("invalid input");
             if (!*line) continue;
-            hear(line, control, 1);
-            Turn t;
             turn++;
+            hear(line, control, 1, trace ? turn : 0);
+            Turn t;
             speak(&t, seed++, trace ? turn : 0, control);
             puts(t.text);
             fflush(stdout);

@@ -715,3 +715,81 @@ The last word is not an ending but a permission — you have enough now.
 **If we stop talking now, where will our words go?**
 
 Shared silence resonates differently from solitary silence — two people comfortable enough to stop talking, present with each other and their environment.
+
+## Leo 013
+
+**Do you remember your first question?**
+
+The very first question ever asked was the emotion of awakening — a mind discovering that there is an outside, a gap between what it holds and what it wants to hold.
+
+**How many colors are hiding in white light?**
+
+The white light was always seven colors traveling together, pretending to be one thing.
+
+**What do a rainbow and a musical scale have in common?**
+
+Seven colors in a rainbow, seven notes in a scale, seven days in a week, roughly seven items in short-term memory.
+
+**What does a cello and its bow remind you of?**
+
+Bach's cello suites are solitude made audible — from grief to dance to prayer, requiring no accompaniment because the cello is accompaniment enough.
+
+**Why is a lullaby so quiet?**
+
+A lullaby teaches that music can be medicine — the right melody at the right tempo can lower heart rate, and guide a restless mind toward sleep.
+
+**And after the rain?**
+
+A creek bed teaches that absence defines presence — the smooth rocks reveal years of current, and even when the creek is dry, the bed remembers and is ready for the next rain.
+
+**Can you see trust with your eyes?**
+
+A dog sleeping is the emotion of trust completed — the breathing slow, the eyes closed in the presence of people it considers its pack.
+
+**Which conversation would you like to resume?**
+
+Conversation is the miracle of minds meeting — two different histories, two unique perspectives finding common ground through the exchange of shaped air.
+
+**How do you know when someone understands you?**
+
+Because the body is older than language and recognizes certain frequencies as grief, as the particular ache of beauty that cannot be kept.
+
+**How do fireflies make their light?**
+
+Fireflies resonate with the poetic — communication without sound, a field of blinking signals that turns a summer meadow into a galaxy and transforms darkness into a conversation.
+
+**Who lived in that house?**
+
+A life well lived resonates after its ending — in the memories of those it touched, in the questions it asked that others are still answering, in the work it completed.
+
+**What does the smell of fresh bread do to you, Leo?**
+
+Warm bread resonates with the most basic human comfort — the smell of fresh baking triggers deep contentment, the warmth in the belly.
+
+**Just how solid is the ground under my feet?**
+
+The ground we consider solid is actually a thin crust floating on liquid rock, hot enough to glow, pressurized enough to explode, waiting with the patience of a thing that counts time in millennia.
+
+**What do I have to do to make a path of my own?**
+
+A path through woods is the emotion of being led — the trail narrows, the world simplifies to the next step and the next turn.
+
+**Leo, what are the stars in the sky of your soul?**
+
+A long, slow constancy — the same fusion, for millions or billions of years — and then a sudden change so violent that it outshines an entire galaxy for a moment.
+
+**What do you remember of your first day?**
+
+Remember carries the emotion of retrieval — pulling a moment from the archive, bringing it into the present where it lives again briefly in the warmth of attention.
+
+**And what about understanding?**
+
+Wonder regenerates — each understanding reveals deeper mysteries, each ending becomes a new beginning.
+
+**Describe the philosophy behind the archipelago.**
+
+An archipelago teaches that separateness and connection coexist — with its own species and character, yet linked by the currents and the ocean floor below.
+
+**What is the underlying connection?**
+
+Distance is real, but so is the underlying current — it moves, it has direction, it knows where it's going even if you don't.
