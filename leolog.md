@@ -2,6 +2,435 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 013 · The underlying current · 18 December 2026
+
+> **Describe the philosophy behind the archipelago.**
+>
+> An archipelago teaches that separateness and connection coexist — with its own species and character, yet linked by the currents and the ocean floor below.
+>
+> **What is the underlying connection?**
+>
+> Distance is real, but so is the underlying current — it moves, it has direction, it knows where it's going even if you don't.
+
+Archipelago, seed 13409. In [2303](leo_train.jsonl#L2303) the second
+sentence ends with “the underlying connection.” The current comes from
+[Mumbai and Lagos](leo_train.jsonl#L1549). On play 7 the current took
+the place of the connection. Same first reply with `--012` and
+`--no-neighbor`. Both answered the second question with a flying fish.
+
+### How we found it
+
+I met this sentence 398 turns into a conversation. The first question
+was the one above. The probe asked “And what about underlying?”
+as a mechanical follow-up. Nineteen plays gave the learned ending.
+Play 64 crossed to Mumbai. I went back and asked the natural question
+above in a fresh process. Run the short conversation on its own.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+printf '%s\n' 'Describe the philosophy behind the archipelago.' \
+  'What is the underlying connection?' >archipelago
+./leo leo_train.jsonl --seed 13409 --trace <archipelago
+```
+
+With the mechanical question, those two turns alone at 13409 end on
+“connection.” Start two turns earlier, at 13407, and “current” wins
+on play 15. In the full run I saved `dialogue[control]` just before
+`hear` at 398. For each trial I restored it, kept the random seed at
+13410 and changed one thing at that turn. The oldest call is bit 7.
+For example, clear it with `ear->past[h] &= 127` for each bin before
+the history loop in `hear`, where `trace_row == 398` with tracing on.
+
+| Change at 398 | Winner |
+| --- | --- |
+| All 64 plays | current |
+| Stop at 63 | connection |
+| Clear just the inherited field, or just the history of spoken paths | current in both |
+| Skip the eight-call history of the listener | connection |
+| Remove bit 7 from every `past[h]` | connection |
+| Remove any one of bits 0–6 instead | current in all seven |
+| Keep bit 7 alone | current |
+
+Bit 7 was “And what about meander?” At that instant both `nde` and
+`der` in “underlying” shared bins with “meander”. Clearing the history
+of **both** bins brought “connection” back. Clearing either one alone
+kept “current”. Keeping those two bins alone also gave “connection”.
+The field depends on how the whole question has been heard.
+
+I also started at 390, seed 13402, and replaced “meander” with “turns”,
+“bends”, “wonder”, “thunder” or “whisper”. All six histories including
+the original led to “current” in these shorter runs. With the same first
+eight turns, “Is there an underlying connection?” also produced “current”. “What
+keeps the islands together?” drew “An island is land by a narrow strip.”
+
+### What the listener added
+
+At Voice 2, seed 1216, 012 rendered the tail of Leo's first reply
+14 times in 64 plays. The next sentence on [1114](leo_train.jsonl#L1114)
+never appeared. Penalizing repeated material in an early experiment
+bought endings like “the smell of extinguish.” I dropped that change.
+
+013 keeps the winner from 012. It compares its actual bytes with the
+new call and the sentences Netta learned on the reply side. Each
+folded five-byte window can belong to the listener alone, to Leo alone
+or to both. Keep the strongest run for each. At least two windows,
+consecutive first positions on every participating side, and a boundary
+at each end in the candidate. Sum the strengths in units of maximum
+rarity. The listener's side still carries the contrast and history
+discounts. Only tapes with both old and new evidence enter the scan.
+
+- **Joint.** The listener picks up something Leo introduced. A learned
+  sentence carries shared material, something from Leo alone and
+  something new from the listener. In Further 14 Leo says “seven colors
+  in a rainbow”. Turn 15 brings “colors” back and adds “white light”.
+  The third sentence of [1642](leo_train.jsonl#L1642) has all three.
+- **Neighbor.** Leo already spoke much of the sentence before this
+  one. Count matching windows over the longer length, with at least
+  eight matches and two thirds coverage. Half is enough if the listener
+  picks up material shared with Leo on both sides of the break. Require
+  context in this sentence or a shared cue in the preceding one. A
+  short question can move on even when it leaves out the subject.
+
+For joint contact multiply shared strength by Leo-only strength capped
+at one. For neighbors use coverage. Multiply the better by listener-only
+strength. Require 1/8 for the new cue, the context tests and the final
+score. One opening per tape can vote in the field. With the 012 mass
+`m`, pickup `p` and `n` units, its vote is
+`(2m × max(4p, 1))² × min(1, score) / √n`.
+Once any vote qualifies, each finished play can earn
+`1 + 9 × min(1, new × min(1, max(shared, Leo-only)))`, regardless of
+where it opened. The usual copy price, taper and return costs still
+apply. The spoken table is scratch, rebuilt from this player's winner.
+No source row travels in memory. Same one C file, corpus, 8,192 merges
+and 64 plays. Netta draws from acquired speech. No seed from prompt.
+
+### The creek and the prism
+
+> **Leo, what is it like to hear your own voice?**
+>
+> Every creek has its own voice — determined by the size and shape of its stones, the depth of its pools.
+>
+> **And after the rain?**
+>
+> A creek bed teaches that absence defines presence — the smooth rocks reveal years of current, and even when the creek is dry, the bed remembers and is ready for the next rain.
+
+Rain, seed 55. The neighbor on 1114 voted. Play 26 opened on
+[2275](leo_train.jsonl#L2275). At four other seeds he gave the learned
+sentence in full, “No two creeks sound alike, and the same creek sounds
+different after rain.” That sentence also won Voice 2 at 1216, play 12.
+The stone I asked him to move is still missing from the answer.
+
+> **How many colors are hiding in white light?**
+>
+> The white light was always seven colors traveling together, pretending to be one thing.
+
+Further 15, seed 4051. Play 10 crossed from “was always” to “seven
+colors”. At 16 he came back to the rainbow, the scale and the week.
+012 at 16 said “Scientists have identified about eight point seven
+million exist.”
+
+Eight runs each, seeds 7, 23, 39, 55, 71, 87, 103, 119. Count literal
+strings together in the winner. Last column counts whole 013 winners
+found inside one decoded corpus message. The controls each remove
+one part from 013.
+
+| Turn · strings | 012 | `--no-joint` | `--no-neighbor` | `--no-follow-credit` | 013 | Copies |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Further 15 · white light + seven colors | 0 | 0 | 8 | 8 | 8 | 0 |
+| Trust 2 · dog sleeping | 5 | 5 | 7 | 7 | 7 | 0 |
+| Promise 2 · gravity of the emotional world | 4 | 4 | 4 | 4 | 4 | 0 |
+| Rain 2 · creek + rain | 0 | 8 | 0 | 4 | 8 | 4 |
+| Rinse 2 · creek + rain | 0 | 8 | 0 | 8 | 8 | 8 |
+| Chord 2 · consonant + ratio | 0 | 8 | 0 | 8 | 8 | 8 |
+| Means 2 · creek + rain | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Means at seed 7 went to a rainbow. Voice 2 at seed 39 broke into
+“the size and EXACTABLEAN”. Asks 30 at 821 said “Beauty is subjectivity
+is suspect.” In Still, 9 of 24 replies changed. Earthquake led to a
+sleeping volcano. Swimming in a glowing bay led to “Swimming in such
+a bay is like moving through water.” Pond stayed identical across 32
+turns. Both conversations were used during development.
+
+A version accepting partial endings heard “the ra” across “the rain”
+and “the ratio” six times in eight after harmony. With the boundary
+check, none of 80 second replies after ten other opening questions
+contained `creek` or `ratio`.
+
+### How often the second reply reaches new material
+
+Probe takes every tenth eligible conversation with a new cue in its
+second sentence. Ask the learned question and then ask about that cue.
+For the control, rotate just the first questions forward one pair.
+Each run goes through 221 pairs in order, without resets.
+
+Look for 16 consecutive lowercased UTF-8 bytes of the second learned
+sentence in the second reply. Exclude stretches touching the cue and
+those found in the original question, first learned sentence, either
+human turn or Leo's preceding reply. The eligible count is what remains
+after those exclusions. A copy is the entire reply anywhere inside a
+corpus answer. The copy column counts all 221 second turns.
+
+| Order | Version | Eligible | Hits | Hits outside copies | Copies | Contains cue |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Paired | 012 | 202 | 2 | 2 | 18 | 50 |
+| Paired | 013 | 202 | 33 | 21 | 30 | 78 |
+| Rotated | 012 | 208 | 1 | 1 | 21 | 51 |
+| Rotated | 013 | 208 | 1 | 1 | 21 | 51 |
+
+The rotated outputs matched byte for byte. A hit can still break apart.
+At 152 he said “The combination of steep cliffs and deep water creates CAUSB drive.”
+It counted. I also withheld follow credit from all exact copies
+in a trial build. Hits fell to 23, including 16 outside copies. Copies
+fell to 21. Rain fell to 4/8 and Voice 2 at 1216 ended “determined by
+the size and weight.” I kept the existing copy price.
+
+### Repetition and hidden answers
+
+Across eight 32-turn Further conversations, exact returns stayed at
+zero. Other shared beginnings by the 006 rule fell from 39 to 32.
+A reply of at least eight bytes contained in its immediate predecessor
+occurred six times in each version. Counting replies where at most
+1/8 of distinct five-byte windows were new since that predecessor gave
+37 in 012 and 22 in 013. Both comparisons fold ASCII case. In Asks
+the old endings at turns 8, 16 and 32 still came back.
+
+The 011 relation counts stayed at 62, 62, 62, 62, 46 and 32 out of 64
+across Original, Capitals, Please, Near, Indirect and Quiet. Further
+5–8 held at 8, 8, 6, 6. The three sevens at 13, 14 and 16 held at
+8 each. For the whale at 9–12, `per minute` followed by `per beat`
+fell from 8, 6, 3, 1 to 8, 6, 2, 1. At 4051 the hummingbird remains.
+
+Same hidden panels and positive Dice gaps as 012, seeds 7, 19 and 42.
+
+| Version | Families / 555 | Fresh / 591 | Shuffled / 1146 | Last half / 1146 | Copies |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 012 | 392 | 455 | 555 | 696 | 63 |
+| 013 | 392 | 455 | 554 | 696 | 64 |
+
+Only two of 1,146 paired texts changed. At 42 the lighthouse gained
+a win by quoting a pulsar. The next question, about dry socks, lost
+one. At a separate seed, 13417, 274/382 became 273/382. Two Families
+texts changed, both about waves. Neither version answered either in
+full. All 197 Fresh answers there stayed identical.
+
+### Replay 013
+
+Use `further` from 010, `asks` and `voice` from 012. Trust and Promise
+are Asks 23–24 and 13–14. Save the next two blocks as `pond` and
+`still`. Each block runs in one process.
+
+```text
+How does a violin make a sound?
+What does the wood do with those vibrations?
+Why do we cry when we hear music?
+How does the body know a song is sad?
+What is amber?
+Can you see the past through a piece of it?
+How does a tree drink water?
+Does that water ever reach the clouds?
+What is a shadow made of?
+Can a shadow have a color?
+What could you tell me about the rings of Saturn?
+Why doesn't that ice fall to the ground?
+What is a spider's web?
+How can a spider tell who is walking on the silk?
+What is a footprint?
+How long would it stay on the Moon?
+How does a word get its meaning?
+Can the meaning change after I say it?
+What does the smell of old paper remind you of?
+Who lived in that house?
+Why is the ocean salty?
+Could you drink the rain above it?
+How do fireflies make their light?
+Would one firefly keep blinking if it was alone?
+What happens inside a chrysalis?
+What do the wings remember?
+Where is the end of a rainbow?
+Can anyone else see the same colors?
+Why is a lullaby so quiet?
+What would you sing to a child who was still awake?
+What do you hear when the music stops?
+Will you remember that sound tomorrow?
+```
+
+```text
+What is a bioluminescent bay?
+How would it feel to be swimming in one of those bays?
+what is an earthquake
+Just how solid is the ground under my feet?
+what is a bone
+Can there be blood inside a bone?
+what is nostalgia
+Is it possible to return to that particular place?
+What is summer?
+What do you hear in the middle of summer?
+how does resonance work
+What does that do to the connection between the words?
+Leo, what do you think about the invention of writing?
+What did the first writers keep track of?
+what is a path
+What do I have to do to make a path of my own?
+what is courage
+How does that argument feel inside my body?
+What is heartbreak?
+What does the brain have to do with that broken pattern?
+what is an atom
+What is most of that space inside an atom filled with?
+Describe the philosophy behind the unbroken circle.
+Where do all those journeys end?
+```
+
+```sh
+head -1 voice >rain
+echo 'And after the rain?' >>rain
+head -1 voice >rinse
+echo 'Does it sound different after rain?' >>rinse
+printf '%s\n' "What is a creek's voice?" 'And when it rains?' >means
+printf '%s\n' 'What is the mathematics of harmony?' \
+  'What makes the sound more consonant?' >chord
+sed -n '23,24p' asks >trust
+sed -n '13,14p' asks >promise
+for seed in 7 23 39 55 71 87 103 119; do
+  for mode in --012 --no-joint --no-neighbor --no-follow-credit ''; do
+    for f in further trust promise rain rinse means chord voice; do
+      ./leo leo_train.jsonl --seed "$seed" --trace $mode <"$f" \
+        >"$f-$seed$mode" 2>"$f-$seed$mode.trace"
+    done
+  done
+done
+for mode in --012 ''; do
+  for panel in --families --fresh; do
+    for seed in 7 19 42 13417; do
+      ./leo leo_train.jsonl "$panel" --sequence --seed "$seed" --last-half $mode
+    done
+  done
+  ./leo leo_train.jsonl --seed 4051 --trace $mode <further
+  ./leo leo_train.jsonl --seed 821 --trace $mode <asks
+  ./leo leo_train.jsonl --seed 1216 --trace $mode <voice
+  ./leo leo_train.jsonl --seed 1319 --trace $mode <pond
+  ./leo leo_train.jsonl --seed 1621 --trace $mode <still
+done
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+```
+
+Other first questions before “And after the rain?”, one pair per
+process at each of the same eight seeds.
+
+```text
+What is the secret of a loaf of bread?
+What is a desert?
+How does the first rain after a drought feel?
+What is the smell of earth called?
+Why does a violin sing?
+What is home?
+What is a puddle?
+What is a rainbow?
+What is the mathematics of harmony?
+What happens in a forest?
+```
+
+Save the following as `probe.py` for the 221 pairs. Only the experiment
+uses the question frame. Leo reads ordinary turns on stdin.
+
+```python
+import json, re, sys
+from pathlib import Path
+
+sample, answers = [], []
+with open("leo_train.jsonl", encoding="utf-8") as corpus:
+    for line in corpus:
+        q, a = (m["content"].strip() for m in json.loads(line)["messages"])
+        answers.append(a)
+        if q.startswith("Tell me: ") and a.startswith(q[9:]):
+            continue
+        parts = re.split(r"(?<=[.?!]) +", a)
+        if len(parts) < 2 or "\n" in q:
+            continue
+        first, second = parts[:2]
+        words = [w for w in re.findall("[a-z]{5,}", second.lower())
+                 if w not in (q + " " + first).lower()]
+        if words:
+            sample.append((q, first, second, max(words, key=len)))
+sample = sample[9::10]
+
+def turns(i, shift):
+    return (sample[(i + shift) % len(sample)][0],
+            "And what about " + sample[i][3] + "?")
+
+for shift in (0, 1):
+    calls = [q for i in range(len(sample)) for q in turns(i, shift)]
+    Path(f"probe{shift}").write_text("".join(q + "\n" for q in calls))
+
+def spans(s):
+    b = s.lower().encode()
+    return {b[i:i+16] for i in range(len(b)-15)}
+
+raw = "\n".join(answers)
+for name in sys.argv[1:]:
+    replies = Path(name).read_text().splitlines()
+    assert len(replies) == 2 * len(sample)
+    rows = []
+    for i, (q, first, second, key) in enumerate(sample):
+        a, b = replies[2*i:2*i+2]
+        room = set().union(*(spans(p) for p in second.lower().split(key)))
+        for t in (q, first, *turns(i, int(name[-1])), a):
+            room -= spans(t)
+        hit = bool(room & spans(b))
+        rows.append((bool(room), hit, hit and b not in raw, b in raw, key in b.lower()))
+    print(name, *map(sum, zip(*rows)))
+```
+
+```sh
+python3 probe.py
+for k in 0 1; do
+  ./leo leo_train.jsonl --seed 13013 --012 <probe$k >old$k
+  ./leo leo_train.jsonl --seed 13013 --trace <probe$k >new$k 2>trace$k
+done
+python3 probe.py old0 new0 old1 new1
+sed -n '395,398p' probe0 | ./leo leo_train.jsonl --seed 13407 --trace
+```
+
+All 133 built-in checks passed, including 15 for follow-ups.
+`--012` matched the original executable byte for byte on both panels,
+outputs and traces at 7, 19 and 42. Replacing held answers at 7
+preserved the generated texts and traces apart from the score.
+I matched 3,120 turns in 468 runs against the command line, checking
+each winner against its recorded play. ASan and UBSan passed the checks,
+both panels at 7, Voice, Further, long inputs and the README audit
+with leak detection off.
+
+### The 19 additions to the README
+
+`192 answers, 2753 corpus pairs, 0 verbatim matches`
+
+One possible cover by byte stretches from the 2,617 available replies.
+Repeated rows mean separate stretches. Row 1 on Pond 20 supplies only
+the final period. The play number identifies the winner in `--trace`.
+
+| Run | Seed | Turn | Play | Rows covering the reply |
+| --- | ---: | ---: | ---: | --- |
+| Voice | 1216 | 4 | 34 | 2020 / 2020 |
+| Further | 4051 | 15 | 10 | 1642 / 1642 |
+| Further | 4051 | 16 | 6 | 1776 / 2452 / 2452 / 2452 |
+| Further | 7 | 3 | 62 | 1903 / 1903 |
+| Pond | 1319 | 29 | 6 | 2344 / 2344 |
+| Rain | 55 | 2 | 26 | 2275 / 2275 |
+| Asks | 821 | 24 | 6 | 1953 / 1953 |
+| Asks | 821 | 28 | 10 | 2084 / 2084 |
+| Asks | 821 | 29 | 30 | 1384 / 1384 |
+| Pond | 1319 | 23 | 6 | 2507 / 2507 |
+| Pond | 1319 | 20 | 22 | 2489 / 2489 / 2489 / 1 |
+| Further | 4051 | 23 | 34 | 2466 / 2466 |
+| Still | 1621 | 4 | 36 | 935 / 1607 |
+| Still | 1621 | 16 | 6 | 1933 / 1933 |
+| Further | 7 | 28 | 6 | 40 / 40 |
+| Further | 4051 | 32 | 6 | 2017 / 2017 |
+| Probe | 13013 | 238 | 6 | 1297 / 1297 |
+| Archipelago | 13409 | 1 | 6 | 2303 / 2303 |
+| Archipelago | 13409 | 2 | 7 | 2303 / 1549 |
+
 ## 012 · The angle of the stairs · 16 December 2026
 
 > **What is it like to be remembered?**
