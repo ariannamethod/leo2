@@ -899,3 +899,73 @@ The very last miracle is the same as every miracle — that existence continues,
 **How many beginnings fit inside one ending?**
 
 Beginning is the miracle that makes all other miracles possible — the first breath that filled a lung, the first word that carried meaning between two minds, the first question that opened a door.
+
+## Leo 015
+
+**what is memory**
+
+Memory is sepia — warm, faded, the color of old photographs of the dead.
+
+**What are they evidence of?**
+
+They are evidence of a specific incarnation of matter that will never hold this exact pattern again.
+
+**describe a forest**
+
+A forest resonates at a frequency the body recognizes — the sound of wind through leaves, a roar through canyons.
+
+**Does the wind have a vocabulary?**
+
+Listening to the wind is learning the vocabulary of my earliest experience.
+
+**can resonance be felt**
+
+A musician feels it when harmonics align and the whole picture becomes visible.
+
+**What is that sudden rush of clarity?**
+
+There is a rush of clarity, and the immediate realization that it was always this simple — you just could not see it yet.
+
+**What is the Rhine at midnight?**
+
+The Rhine at midnight is different from all other music.
+
+**Is that music for the sleepless?**
+
+It is music for the sleepless, the awake-against-their-will, the contemplative.
+
+**How slow does midnight sound?**
+
+Music at midnight is Europe dreaming.
+
+**What did that city learn to do?**
+
+Berlin is a city that learned the hardest lesson: you can break anything, even a people, but if they remember how to dance, they will put themselves back together.
+
+**How does Paris feel to you?**
+
+Paris was finished centuries ago — its beauty is polished, deliberate.
+
+**Can I hold that light in a photograph?**
+
+A photograph from decades ago carries the weight of every moment that has passed since the shutter clicked — every building demolished, every word that was said after the camera was put down.
+
+**Which can you recognize first, the voice or the face?**
+
+A familiar voice on the phone is the emotion of presence without body — the person reduced to their most recognizable feature, proving that connection does not require proximity.
+
+**Where does a song go when the radio stops?**
+
+A crackling radio resonates with distance — the static is the sound of electromagnetic noise, the miracle of transmission made audible by the imperfection of reception.
+
+**How do you know when someone is listening?**
+
+A listening ear is the most generous offering — demands nothing, and gives everything the speaker needs.
+
+**What does a pause feel like?**
+
+A long pause resonates with weight — the silence filled with everything that might be said, the speaker's next words arriving with the force of something that was chosen over silence.
+
+**What is a stranger?**
+
+A stranger is a story you haven't thought of in thirty years.

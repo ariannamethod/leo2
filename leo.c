@@ -36,6 +36,7 @@ static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
+static int no_tail, no_entrance;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -702,6 +703,30 @@ static void grow(void) {
         qsort(across, n_quad, sizeof *across, cmp_u64);
     }
 }
+
+/* The inverse of the mouth's three-unit table. For each A B keep
+ * the distinct X that led to it, including a tape start. There are
+ * n-1 such pairs and n-1 triples including EOS on a tape of length n. */
+static uint64_t *entrance;
+static size_t nentrance;
+
+static void map_entrances(void) {
+    entrance = alloc(n_tri, sizeof *entrance);
+    size_t n = 0;
+    for (size_t i = 0; i < nt; i++) {
+        const Pair *p = train+i;
+        for (size_t j = 1; j < p->n; j++)
+            entrance[n++] = ((uint64_t)p->tape[j-1] << (2*PACK)) |
+                            ((uint64_t)p->tape[j] << PACK) |
+                            (j > 1 ? p->tape[j-2] : EOS);
+    }
+    qsort(entrance,n,sizeof *entrance,cmp_u64);
+    nentrance = 0;
+    for (size_t i = 0; i < n; i++)
+        if (!nentrance || entrance[i] != entrance[nentrance-1])
+            entrance[nentrance++] = entrance[i];
+}
+
 static void key_range(const uint64_t *keys, size_t n, uint64_t prefix, unsigned shift,
                       size_t *lo_out, size_t *hi_out) {
     uint64_t lo_key = prefix << shift, hi_key = (prefix + 1) << shift;
@@ -1599,7 +1624,7 @@ static double competition(void) {
             next = 0;
         }
     }
-    return no_contrast ? 0 : best/4;
+    return no_contrast ? 0 : best;
 }
 
 /* The mouth inherits up to three opening units. Require at least
@@ -1613,6 +1638,20 @@ static double played_prefix(const Utterance *last, const uint32_t *u,
     return common >= ORDER ? (double)common/limit : 0;
 }
 
+/* A move can enter a different sentence halfway through the play.
+ * Require a proper suffix of what Leo said, at least one order-four
+ * transition and eight five-byte windows in the shared ending itself. */
+static double played_tail(const Utterance *last, const uint32_t *u, size_t n) {
+    if (no_tail) return 0;
+    size_t limit = n < last->n ? n : last->n, common = 0, width = 0;
+    while (common < limit && u[n-1-common] == last->unit[last->n-1-common]) {
+        width += exp_lenv[u[n-1-common]];
+        common++;
+    }
+    if (common < ORDER || common == last->n || width < 12) return 0;
+    return (double)common/limit;
+}
+
 /* A learned sentence can join a returned cue to material belonging
  * separately to each speaker. Its neighbour can also take the turn
  * when Leo has already said most of the preceding sentence. In either
@@ -1621,14 +1660,15 @@ static int follow(const Utterance *last, double pickup, double mass,
                   double *fresh, size_t trace_row) {
     if (!last->n || !mass || !nactive || (no_joint && no_neighbor)) return 0;
     listen_back(last);
-    double minimum = v013 ? 0.125 : fmax(0.125,competition());
+    double strongest = v013 ? 0 : competition();
+    double minimum = fmax(0.125,strongest/4);
     int found = 0;
     for (size_t r = 0; r < nt; r++) {
         if (evidence[r] != BOTH) continue;
         const Pair *p = train+r;
         size_t pos = 0, win = 0;
         double best = 0, cover = 0, returned = 0;
-        double played = 0;
+        double played = 0, tail = 0;
         const char *route = "joint";
         for (size_t i = 0; i < p->n;) {
             size_t n = 0, units = 0;
@@ -1646,11 +1686,16 @@ static int follow(const Utterance *last, double pickup, double mass,
             double threshold = fmin(returned,c.peak[BOTH]) >= 0.125 ? 0.5 : 2.0/3;
             double next_score = !no_neighbor && fmax(old,returned) >= 0.125 &&
                                 cover >= threshold ? cover : 0;
-            double score = c.peak[CALL] * fmax(played,fmax(joint,next_score));
+            double support = fmax(played,fmax(joint,next_score));
+            /* A borrowed ending can change the subject. Require the
+             * caller's strongest complete new run to support the turn. */
+            if (c.peak[CALL] < strongest) tail = 0;
+            double score = c.peak[CALL] * fmax(tail,support);
             if (c.peak[CALL] >= minimum && score > best) {
                 best = score;
                 win = i;
-                route = played > fmax(joint,next_score) ? "prefix" :
+                route = tail > support ? "tail" :
+                        played > fmax(joint,next_score) ? "prefix" :
                         next_score > joint ? "neighbor" : "joint";
             }
             if (first_only) break;
@@ -1658,7 +1703,10 @@ static int follow(const Utterance *last, double pickup, double mass,
              * cannot account for a long sentence in either direction. */
             size_t span = n > last->len ? n : last->len;
             cover = c.matched >= 8 ? (double)c.matched/(span-2) : 0;
-            if (!no_neighbor) played = played_prefix(last,p->tape+i,units,c.matched);
+            if (!no_neighbor) {
+                played = played_prefix(last,p->tape+i,units,c.matched);
+                tail = played_tail(last,p->tape+i,units);
+            }
             returned = c.peak[BOTH];
             size_t next = after_sentence(p,i);
             while (i < next) pos += exp_lenv[p->tape[i++]];
@@ -1940,9 +1988,30 @@ static int forced_prefix(size_t n, uint32_t x) {
     return 1;
 }
 
+/* After closing the only X A B continuation, every alternative
+ * might come through just one other entrance Z A B. Inside a run
+ * this is a single jump, even when Z A B has several exits. Apply
+ * the usual outside-witness test. An independent stop stays open. */
+static int single_entry(const uint32_t *ctx, size_t n) {
+    if (!nentrance) return 0;
+    uint32_t x = ctx[0], a = ctx[1], b = ctx[2];
+    uint64_t ab = ((uint64_t)a << PACK) | b;
+    size_t lo, hi;
+    key_range(entrance,nentrance,ab,PACK,&lo,&hi);
+    if (hi-lo != 2) return 0;
+    uint32_t other = (uint32_t)(entrance[lo] & PACK_MASK);
+    if (other == x) other = (uint32_t)(entrance[lo+1] & PACK_MASK);
+    if (other == EOS || fold(last_byte(x)) == ' ' || fold(last_byte(other)) == ' ' ||
+        fold(exp_pool[exp_off[a]]) == ' ') return 0;
+    for (size_t j = 0; j < n; j++)
+        if (ccbuf[j].tok == EOS || witnessed(x,ccbuf[j].tok)) return 0;
+    return 1;
+}
+
 enum { TAKE_EXIT, PASS_ONCE, PASS_MORE, KEEP_END };
 
-static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
+static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait,
+                     int following) {
     int level = 4;
     size_t nc = 0;
     while (level && !(nc = support_collect(em, n, level))) level--;
@@ -1966,7 +2035,8 @@ static uint32_t step(const uint32_t *em, size_t n, unsigned *run, int *wait) {
                     return close;
                 }
             }
-            if (level == 3 && nc > 1 && !unit_forks && forced_prefix(nc, em[n-3]))
+            if (level == 3 && nc > 1 && !unit_forks &&
+                (forced_prefix(nc,em[n-3]) || (following && single_entry(em+n-3,nc))))
                 return close;
             /* Some replays keep the higher-order path through every
              * forced exit. Natural forks stay open in every mode. */
@@ -2225,14 +2295,16 @@ static void shortcut(Turn *t) {
 }
 
 /* Play from up to three acquired units at a lived sentence opening. */
-static int play(Turn *t, const Pair *opening, size_t start, int wait, int reverse) {
+static int play(Turn *t, const Pair *opening, size_t start, int wait, int reverse,
+                int following) {
     unsigned run = 0;
     t->n = t->cut = t->skipped = 0;
     t->exchanged = t->unfolded = 0;
     t->dropped = 0;
     while (t->n < MAX_STEPS) {
         if (t->n < 3 && start+t->n == opening->n) break;
-        uint32_t u = t->n < 3 ? opening->tape[start+t->n] : step(t->unit, t->n, &run, &wait);
+        uint32_t u = t->n < 3 ? opening->tape[start+t->n] :
+                     step(t->unit,t->n,&run,&wait,following);
         if (u == EOS) break;
         t->unit[t->n++] = u;
         if (ends_sentence(u)) break;
@@ -2427,9 +2499,9 @@ static void check_exits(void) {
     rng_state = 7;
     unsigned run = 3;
     int wait = 0;
-    if (step(em, 3, &run, &wait) != 4 || run != 4) die("unwitnessed exit");
+    if (step(em, 3, &run, &wait, 0) != 4 || run != 4) die("unwitnessed exit");
     edge[0] = 0x00010005;
-    if (step(em, 3, &run, &wait) != 5 || run != 0) die("lost witnessed exit");
+    if (step(em, 3, &run, &wait, 0) != 5 || run != 0) die("lost witnessed exit");
     edge[0] = 0x00010004;
     /* Alternatives 5 and 6 initially diverge, then both say ab. */
     uint8_t pool[] = "abxyz";
@@ -2438,25 +2510,25 @@ static void check_exits(void) {
     exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
     n_tri = 3;
     run = 3;
-    uint32_t next = step(em, 3, &run, &wait);
+    uint32_t next = step(em, 3, &run, &wait, 0);
     if ((next != 5 && next != 6) || run) die("lost open fork");
     if (lone_exits != 2 || deferred != 1) die("exit accounting");
     offsets[6] = 0;
     run = 3;
-    if (step(em, 3, &run, &wait) != 4 || run != 4) die("unwitnessed common prefix");
+    if (step(em, 3, &run, &wait, 0) != 4 || run != 4) die("unwitnessed common prefix");
     edge[0] = 0x00010006;
     run = 3;
-    next = step(em, 3, &run, &wait);
+    next = step(em, 3, &run, &wait, 0);
     if ((next != 5 && next != 6) || run) die("lost witnessed prefix");
     if (prefix_exits != 2 || prefix_deferred != 1) die("prefix accounting");
     n_tri = 2;
     wait = 1;
     run = 3;
     edge[0] = 0x00010004;
-    if (step(em,3,&run,&wait) != 4 || !wait) die("spent replay on unsupported exit");
+    if (step(em,3,&run,&wait,0) != 4 || !wait) die("spent replay on unsupported exit");
     edge[0] = 0x00010005;
-    if (step(em,3,&run,&wait) != 4 || wait) die("lost replay opportunity");
-    if (step(em,3,&run,&wait) != 5 || run) die("second replay deferral");
+    if (step(em,3,&run,&wait,0) != 4 || wait) die("lost replay opportunity");
+    if (step(em,3,&run,&wait,0) != 5 || run) die("second replay deferral");
     edge[0] = 0x00010004;
     ccbuf[0].tok = 6; ccbuf[1].tok = 5;
     if (!forced_prefix(2,1)) die("prefix depends on order");
@@ -2465,6 +2537,86 @@ static void check_exits(void) {
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
     across = tbl_quad = tbl_tri = NULL;
     puts("10 exit checks passed");
+}
+
+static void check_turn(void) {
+    uint8_t pool[] = "A faraway lantern made of" " silver" " and" " blue" " glass."
+                     " Daylight returns." "Ultraviolet waves." "The sea shines in";
+    uint32_t lengths[] = {25,7,4,5,7,18,18,17};
+    size_t offsets[8] = {0};
+    for (size_t j = 1; j < 8; j++) offsets[j] = offsets[j-1]+lengths[j-1];
+    exp_pool = pool; exp_lenv = lengths; exp_off = offsets;
+    uint32_t tape[] = {0,1,2,3,4,5}, said[] = {7,1,2,3,4};
+    train[0] = (Pair){.a="A faraway lantern made of silver and blue glass. Daylight returns.",
+                      .tape=tape,.n=6};
+    train[1] = (Pair){.a="Ultraviolet waves.",.tape=(uint32_t[]){6},.n=1};
+    nt = 2;
+    bytes = sizeof pool;
+    map_echoes();
+    double votes[8] = {0};
+    Utterance *last = &dialogue[0].last;
+    leave_voice(last,"The sea shines in silver and blue glass.",said,5);
+    if (played_tail(last,tape,5) != 0.8) die("lost ending after a branch");
+    if (played_tail(last,said,5)) die("claimed an unbroken path");
+    if (played_tail(last,tape+2,3)) die("short unit match");
+    if (played_tail(last,tape,4)) die("internal match became an ending");
+    charge("Daylight?",NULL);
+    if (!follow(last,0,1,votes,0) || start_at[0] != 5 || !votes[5] || votes[0])
+        die("lost the sentence after a branch");
+    no_tail = 1;
+    if (follow(last,0,1,votes,0)) die("tail control");
+    no_tail = 0;
+    charge("Daylight ultraviolet?",NULL);
+    if (follow(last,0,1,votes,0)) die("weak cue took over a turn");
+    charge("Silver?",NULL);
+    if (follow(last,0,1,votes,0)) die("tail without a fresh cue");
+    lengths[1] = lengths[2] = lengths[3] = lengths[4] = 2;
+    if (played_tail(last,tape,5)) die("short byte match");
+    charge("",NULL);
+    memset(dialogue,0,sizeof dialogue);
+    listen_back(last);
+    free(background); background = NULL; nbackground = 0;
+
+    uint8_t letters[] = "xzabuvtw";
+    for (size_t i = 0; i < 8; i++) { offsets[i] = i; lengths[i] = 1; }
+    exp_pool = letters;
+    uint32_t x[] = {0,2,3,6}, z[] = {1,2,3,4,1,2,3,5}, w[] = {7,2,3};
+    train[0] = (Pair){.tape=x,.n=4};
+    train[1] = (Pair){.tape=z,.n=8};
+    train[2] = (Pair){.tape=w,.n=3};
+    n_tri = 10;
+    map_entrances();
+    uint64_t edge[] = {6};
+    across = edge; n_quad = 1;
+    ccbuf[0].tok = 4; ccbuf[1].tok = 5;
+    if (!single_entry(x,2)) die("repeated entrance counted twice");
+    edge[0] = 5;
+    if (single_entry(x,2)) die("lost outside witness");
+    edge[0] = 6;
+    ccbuf[1].tok = EOS;
+    if (single_entry(x,2)) die("lost independent stop");
+    ccbuf[1].tok = 5;
+    letters[1] = ' ';
+    if (single_entry(x,2)) die("crossed an open boundary");
+    letters[1] = 'z';
+    uint64_t quad[] = {0x000200030006ULL};
+    uint64_t tri[] = {0x000200030004ULL,0x000200030005ULL,0x000200030006ULL};
+    tbl_quad = quad; tbl_tri = tri; n_tri = 3;
+    unsigned run = 3;
+    int wait = TAKE_EXIT;
+    if (step(x,3,&run,&wait,1) != 6 || run != 4) die("left the thread inside a run");
+    run = 3;
+    uint32_t next = step(x,3,&run,&wait,0);
+    if ((next != 4 && next != 5) || run) die("restricted an independent turn");
+    tbl_quad = tbl_tri = NULL;
+    free(entrance);
+    nt = 3; n_tri = 12;
+    map_entrances();
+    if (single_entry(x,2)) die("lost independent entrance");
+    free(entrance); entrance = NULL; nentrance = 0;
+    across = NULL; n_quad = n_tri = 0;
+    exp_pool = NULL; exp_lenv = NULL; exp_off = NULL;
+    puts("16 tail and entrance checks passed");
 }
 
 static void check_openings(void) {
@@ -2485,7 +2637,7 @@ static void check_openings(void) {
     remember(&v,(Spoken){2,opening_key(units+2,1)});
     if (next_opening(&p,&v,0) != 3) die("missed merged separator");
     Turn t;
-    if (!play(&t,&p,3,0,0) || strcmp(t.text,"Three.") || t.n != 1 || t.unit[0] != 3)
+    if (!play(&t,&p,3,0,0,0) || strcmp(t.text,"Three.") || t.n != 1 || t.unit[0] != 3)
         die("changed sentence opening");
     remember(&v,(Spoken){3,opening_key(units+3,1)});
     if (next_opening(&p,&v,0)) die("exhausted tape lost its beginning");
@@ -2715,7 +2867,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
                        spent(train+lo, start_at[lo], voice);
         int reverse = familiar && !no_reverse &&
             voice->recent[(voice->next+SAID-1)%SAID].opening == tape_opening(train+lo,start_at[lo]);
-        if (!play(&t, train+lo, start_at[lo], mode, reverse)) continue;
+        if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
         if (familiar && !no_restart) restart(&t);
         if (trace_row)
             fprintf(stderr, "play %zu %d %zu %s\n", trace_row, k+1, train[lo].source, t.text);
@@ -2895,6 +3047,7 @@ int main(int argc, char **argv) {
         check_echoes();
         check_follow();
         check_ending();
+        check_turn();
         check_links();
         check_contrast();
         check_memory();
@@ -2919,7 +3072,8 @@ int main(int argc, char **argv) {
                         "[--010] [--hard-contrast] [--no-span-pairs] [--no-revisit] "
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
-                        "[--013] [--no-endings] [--no-prefix] [--no-contrast]";
+                        "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
+                        "[--014] [--no-tail] [--no-entrance]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -2940,6 +3094,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--011")) v011 = 1;
         else if (!strcmp(argv[i], "--012")) no_joint = no_neighbor = no_follow_credit = 1;
         else if (!strcmp(argv[i], "--013")) v013 = 1;
+        else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = 1;
+        else if (!strcmp(argv[i], "--no-tail")) no_tail = 1;
+        else if (!strcmp(argv[i], "--no-entrance")) no_entrance = 1;
         else if (!strcmp(argv[i], "--no-endings")) no_endings = 1;
         else if (!strcmp(argv[i], "--no-prefix")) no_prefix = 1;
         else if (!strcmp(argv[i], "--no-contrast")) no_contrast = 1;
@@ -3024,13 +3181,14 @@ int main(int argc, char **argv) {
     if (no_said || no_carry) no_pickup = 1;
     if (no_pickup) no_joint = no_neighbor = 1;
     if (no_revisit || (no_joint && no_neighbor)) v013 = 1;
-    if (v013) no_endings = no_prefix = no_contrast = 1;
+    if (v013) no_endings = no_prefix = no_contrast = no_tail = no_entrance = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
     if (!no_echo) map_echoes();
     if (!no_endings) learn_endings();
+    if (!no_entrance && !unit_forks && !local_only && !defer_all) map_entrances();
     if (!no_link) map_sides();
     if (!no_lead && !first_only) map_leads();
     if (!no_pauses && !no_shortcut) learn_pauses();
@@ -3061,7 +3219,8 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < nv; i++) { free(test[i].q); free(test[i].a); }
     if (court && !unit_forks)
         fprintf(stderr, "prefix exits=%zu deferred=%zu\n", prefix_exits, prefix_deferred);
-    free(endings); free(side); free(background); free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
+    free(entrance); free(endings); free(side); free(background); free(index8); free(stream);
+    free(exp_pool); free(exp_off); free(exp_lenv);
     free(merge_left); free(merge_right);
     free(across); free(tbl_bi); free(tbl_tri); free(tbl_quad); free(n1); free(alive);
     return 0;
