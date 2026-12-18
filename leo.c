@@ -35,6 +35,7 @@ static int v009, no_exchange, no_unfold, uniform_cut;
 static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
+static int v013, no_endings, no_prefix, no_contrast;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -1069,6 +1070,67 @@ static size_t echo_slot(uint64_t key) {
     return (size_t)(lookup(active,key)-active);
 }
 
+/* Learn which short continuations occur after many different four-byte
+ * contexts that also end here. Only acquired replies take part. Every
+ * run of L non-space bytes contributes at most L-4 entries. */
+static uint64_t *endings;
+static size_t nendings;
+
+static void learn_endings(void) {
+    uint64_t *pairs = alloc(bytes,sizeof *pairs);
+    size_t n = 0;
+    for (size_t r = 0; r < nt; r++) {
+        const char *s = train[r].a;
+        size_t len = strlen(s), run = 0;
+        for (size_t i = 0; i <= len; i++) {
+            if (i < len && fold(s[i]) != ' ') { run++; continue; }
+            uint64_t tail = 0;
+            for (size_t j = 1; j <= 4 && j+4 <= run; j++) {
+                tail |= (uint64_t)fold(s[i-j]) << (8*(j-1));
+                /* Ask the reply index for the same left context
+                 * followed immediately by a folded boundary. */
+                uint64_t key = window(s,i-j-3,i-j);
+                size_t lo, hi;
+                key_range(background,nbackground,key,PACK,&lo,&hi);
+                if (lo < hi) pairs[n++] = (tail<<32) | (key>>8);
+            }
+            run = 0;
+        }
+    }
+    qsort(pairs,n,sizeof *pairs,cmp_u64);
+    nendings = 0;
+    for (size_t i = 0; i < n;) {
+        size_t j = i;
+        uint64_t tail = pairs[i]>>32, count = 0;
+        while (j < n && (pairs[j]>>32) == tail) {
+            if (j == i || pairs[j] != pairs[j-1]) count++;
+            j++;
+        }
+        if (count >= MIN_PAIR && count*count >= nt) pairs[nendings++] = tail;
+        i = j;
+    }
+    endings = alloc(nendings,sizeof *endings);
+    memcpy(endings,pairs,nendings*sizeof *endings);
+    free(pairs);
+}
+
+enum { INSIDE_RUN, BOUNDARY, EXTENSION };
+static unsigned edge(const char *s, size_t n, size_t at) {
+    if (at >= n || fold(s[at]) == ' ') return BOUNDARY;
+    if (!nendings || no_endings) return INSIDE_RUN;
+    uint64_t tail = 0;
+    while (at < n && fold(s[at]) != ' ') {
+        if (tail>>24) return INSIDE_RUN;
+        tail = (tail<<8) | fold(s[at++]);
+    }
+    return bsearch(&tail,endings,nendings,sizeof *endings,cmp_u64) ?
+           EXTENSION : INSIDE_RUN;
+}
+
+/* Scratch indexed by the first position of each charged window. */
+typedef struct { double extra; unsigned char end, repeated; } Cue;
+static Cue cue[MAX_TURN];
+
 /* A new turn replaces the previous bet. Neither player can charge the
  * other player's field. The eight-turn history has already shaped focus. */
 static void charge(const char *q, const double *focus) {
@@ -1087,6 +1149,7 @@ static void charge(const char *q, const double *focus) {
         if (!active[slot].key) {
             touched[nactive++] = slot;
             active[slot] = (Echo){key,v,i};
+            if (!v013) cue[i] = (Cue){.end=edge(q,n,i+4)};
         } else if (v > active[slot].strength) active[slot].strength = v;
     }
 }
@@ -1451,13 +1514,12 @@ static void listen_back(const Utterance *last) {
 
 typedef struct { double peak[4]; size_t matched; } Contact;
 
-/* Count runs of at least two windows from the same side, beginning
- * at a folded boundary. Require consecutive positions on each side
- * involved. End at a boundary in the candidate so "the ra" in "the
- * ratio" cannot serve as evidence for "the rain". */
+/* Require a folded left boundary and consecutive positions on each
+ * participating side. Caller-only runs must also agree at the right
+ * edge, allowing one learned extension after four shared bytes. */
 static Contact contact(const char *s, size_t n) {
     Contact c = {0};
-    unsigned last = 0;
+    unsigned last = 0, fresh = 0;
     size_t ax = 0, bx = 0;
     size_t length = 0;
     double run = 0;
@@ -1469,16 +1531,32 @@ static Contact contact(const char *s, size_t n) {
         if (who != last || (a->key && a->first != ax) || (b->key && b->first != bx)) {
             if ((key>>32) != ' ') who = 0;
             run = 0;
-            length = 0;
+            length = fresh = 0;
         }
         last = who;
         if (!who) continue;
         ax = a->first + 1;
         bx = b->first + 1;
         run += (a->key ? a : b)->strength / ceiling;
-        if (++length < 2) continue;
-        if ((key&255) == ' ' || i+4 >= n || fold(s[i+4]) == ' ')
-            c.peak[who] = fmax(c.peak[who],run);
+        ++length;
+        int space = (key&255) == ' ';
+        if (who != CALL || v013) {
+            if (length >= 2 && (space || i+4 >= n || fold(s[i+4]) == ' '))
+                c.peak[who] = fmax(c.peak[who],run);
+            continue;
+        }
+        const Cue *q = cue+a->first;
+        if (!q->repeated) fresh = 1;
+        if (!fresh) continue;
+        unsigned x = space ? BOUNDARY : edge(s,n,i+4);
+        unsigned y = space ? BOUNDARY : q->end;
+        if (x == BOUNDARY && y == BOUNDARY && length >= 2)
+            c.peak[CALL] = fmax(c.peak[CALL],run);
+        /* Exactly one side continues. The extension needs four
+         * shared bytes and a second charged window of its own. */
+        if (((x == BOUNDARY && y == EXTENSION) || (x == EXTENSION && y == BOUNDARY)) &&
+            q->extra && fold(s[i]) != ' ' && fold(s[i+1]) != ' ' && fold(s[i+2]) != ' ')
+            c.peak[CALL] = fmax(c.peak[CALL],run+q->extra);
     }
     return c;
 }
@@ -1491,6 +1569,50 @@ static double follow_credit(const char *s) {
     return 1 + 9*fmin(1,c.peak[CALL]*fmin(old,1));
 }
 
+/* A familiar frame can surround a much stronger new cue. Compare
+ * complete runs, keeping only consecutive first positions. For an
+ * alternate ending charge at most its four bytes and the boundary. */
+static double competition(void) {
+    double best = 0, sum = 0;
+    size_t next = 0;
+    for (size_t i = 0; i < nactive; i++) {
+        const Echo *e = active+touched[i];
+        Cue *q = cue+e->first;
+        q->extra = 0;
+        if (lookup(spoken,e->key)->key) { next = 0; continue; }
+        if (q->end && nendings && !no_endings) {
+            for (size_t j = i+1; j < nactive && j <= i+5; j++) {
+                const Echo *v = active+touched[j];
+                if (v->first != e->first+(j-i) || lookup(spoken,v->key)->key) break;
+                q->extra += v->strength/ceiling;
+                if ((v->key&255) == ' ') break;
+            }
+        }
+        if ((e->key>>32) == ' ' || e->first != next) {
+            sum = 0;
+            if ((e->key>>32) != ' ') continue;
+        }
+        next = e->first+1;
+        sum += e->strength/ceiling;
+        if ((e->key&255) == ' ') {
+            best = fmax(best,sum);
+            next = 0;
+        }
+    }
+    return no_contrast ? 0 : best/4;
+}
+
+/* The mouth inherits up to three opening units. Require at least
+ * one move it actually made beyond them, and eight matching windows.
+ * A branch may have shortened either side of the comparison. */
+static double played_prefix(const Utterance *last, const uint32_t *u,
+                            size_t n, size_t matched) {
+    if (no_prefix || matched < 8) return 0;
+    size_t limit = n < last->n ? n : last->n, common = 0;
+    while (common < limit && u[common] == last->unit[common]) common++;
+    return common >= ORDER ? (double)common/limit : 0;
+}
+
 /* A learned sentence can join a returned cue to material belonging
  * separately to each speaker. Its neighbour can also take the turn
  * when Leo has already said most of the preceding sentence. In either
@@ -1499,19 +1621,22 @@ static int follow(const Utterance *last, double pickup, double mass,
                   double *fresh, size_t trace_row) {
     if (!last->n || !mass || !nactive || (no_joint && no_neighbor)) return 0;
     listen_back(last);
+    double minimum = v013 ? 0.125 : fmax(0.125,competition());
     int found = 0;
     for (size_t r = 0; r < nt; r++) {
         if (evidence[r] != BOTH) continue;
         const Pair *p = train+r;
         size_t pos = 0, win = 0;
         double best = 0, cover = 0, returned = 0;
-        int adjacent = 0;
+        double played = 0;
+        const char *route = "joint";
         for (size_t i = 0; i < p->n;) {
-            size_t n = 0;
-            for (size_t j = i; j < p->n; j++) {
-                n += exp_lenv[p->tape[j]];
-                if (ends_sentence(p->tape[j])) break;
-            }
+            size_t n = 0, units = 0;
+            do {
+                uint32_t u = p->tape[i+units++];
+                n += exp_lenv[u];
+                if (ends_sentence(u)) break;
+            } while (i+units < p->n);
             Contact c = contact(p->a+pos,n);
             double joint = !no_joint && pickup && c.peak[SPOKEN] >= 0.125 ?
                            c.peak[BOTH] * fmin(1,c.peak[SPOKEN]) : 0;
@@ -1521,17 +1646,19 @@ static int follow(const Utterance *last, double pickup, double mass,
             double threshold = fmin(returned,c.peak[BOTH]) >= 0.125 ? 0.5 : 2.0/3;
             double next_score = !no_neighbor && fmax(old,returned) >= 0.125 &&
                                 cover >= threshold ? cover : 0;
-            double score = c.peak[CALL] * fmax(joint,next_score);
-            if (c.peak[CALL] >= 0.125 && score > best) {
+            double score = c.peak[CALL] * fmax(played,fmax(joint,next_score));
+            if (c.peak[CALL] >= minimum && score > best) {
                 best = score;
                 win = i;
-                adjacent = next_score > joint;
+                route = played > fmax(joint,next_score) ? "prefix" :
+                        next_score > joint ? "neighbor" : "joint";
             }
             if (first_only) break;
             /* Compare with the longer side. A short fragment alone
              * cannot account for a long sentence in either direction. */
             size_t span = n > last->len ? n : last->len;
             cover = c.matched >= 8 ? (double)c.matched/(span-2) : 0;
+            if (!no_neighbor) played = played_prefix(last,p->tape+i,units,c.matched);
             returned = c.peak[BOTH];
             size_t next = after_sentence(p,i);
             while (i < next) pos += exp_lenv[p->tape[i++]];
@@ -1546,7 +1673,7 @@ static int follow(const Utterance *last, double pickup, double mass,
         found = 1;
         if (trace_row)
             fprintf(stderr,"follow %zu row=%zu offset=%zu via=%s score=%.6f\n",
-                    trace_row,p->source,win,adjacent ? "neighbor" : "joint",best);
+                    trace_row,p->source,win,route,best);
     }
     return found;
 }
@@ -1615,6 +1742,67 @@ static void check_follow(void) {
     background = NULL; nbackground = 0;
     exp_pool = NULL; exp_lenv = NULL; exp_off = NULL;
     puts("15 follow-up checks passed");
+}
+
+static void check_ending(void) {
+    /* A made-up extension with four distinct contexts. Repeating
+     * the other one on a single context must never license it. */
+    train[0] = (Pair){.a="Gold goldz ruby rubyz onyx onyxz jade jadez."};
+    train[1] = (Pair){.a="Dune duneqq duneqq duneqq duneqq. Mount mountain."};
+    nt = 2;
+    bytes = strlen(train[0].a) + strlen(train[1].a) + 2;
+    map_echoes();
+    learn_endings();
+    if (nendings != 1 || edge("GoldZ!",6,4) != EXTENSION) die("lost learned ending");
+    if (edge("Duneqq",6,4) != INSIDE_RUN) die("repetitions invented support");
+    if (edge("Goldz",4,4) != BOUNDARY) die("looked past the span");
+    if (edge("Goldzzzzz",9,4) != INSIDE_RUN) die("truncated long ending");
+
+    Utterance *last = &dialogue[0].last;
+    charge("Goldz?",NULL);
+    listen_back(last);
+    double minimum = competition();
+    if (!minimum || contact("Gold.",5).peak[CALL] < minimum) die("lost shorter form");
+    double first = cue[0].extra;
+    if (competition() != minimum || cue[0].extra != first) die("counted ending twice");
+    no_endings = 1;
+    charge("Goldz?",NULL);
+    listen_back(last);
+    competition();
+    if (contact("Gold.",5).peak[CALL]) die("extension control");
+    no_endings = 0;
+    charge("Gold!",NULL);
+    listen_back(last);
+    competition();
+    if (!contact("Goldz.",6).peak[CALL]) die("lost longer form");
+    charge("Mountain.",NULL);
+    listen_back(last);
+    minimum = competition();
+    if (contact("Mount.",6).peak[CALL]) die("unlearned partial ending");
+    if (contact("Mountain.",9).peak[CALL] < minimum) die("lost exact edge");
+    for (size_t i = 0; i < nactive; i++) cue[active[touched[i]].first].repeated = 1;
+    if (contact("Mountain.",9).peak[CALL]) die("previous frame counted as new");
+    charge("Mountain.",NULL);
+    if (!contact("Mountain.",9).peak[CALL]) die("frame marks survived a turn");
+
+    uint32_t units[] = {4,9,3,2,7,1};
+    memcpy(last->unit,units,sizeof units);
+    last->n = 5;
+    if (played_prefix(last,units,3,20)) die("inherited opening counted as a move");
+    if (played_prefix(last,units,6,7)) die("short echo claimed a prefix");
+    if (played_prefix(last,units,6,20) != 1) die("lost shorter spoken path");
+    units[4] = 8;
+    if (played_prefix(last,units,6,20) != 0.8) die("lost branch point");
+    no_prefix = 1;
+    if (played_prefix(last,units,6,20)) die("prefix control");
+    no_prefix = 0;
+    units[3] = 8;
+    if (played_prefix(last,units,6,20)) die("credited an unplayed move");
+    charge("",NULL);
+    memset(dialogue,0,sizeof dialogue);
+    free(endings); endings = NULL; nendings = 0;
+    free(background); background = NULL; nbackground = 0;
+    puts("18 ending and prefix checks passed");
 }
 
 static size_t revisit(const Pair *p, size_t current);
@@ -1698,6 +1886,13 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
     }
     ear->pickup = no_pickup ? 0 : hear_voice(&ear->last, mass_now, fresh);
     if (ear->pickup && !no_revisit) reconsider = 1;
+    /* Bit zero now holds this call. A whole stretch shared with
+     * the preceding question cannot count as its new contribution. */
+    if (ear->last.n && !no_contrast)
+        for (size_t j = 0; j < nactive; j++) {
+            size_t i = active[touched[j]].first;
+            cue[i].repeated = !!(ear->past[gram(q+i)] & 2);
+        }
     ear->followed = !no_revisit && follow(&ear->last,ear->pickup,mass_now,fresh,trace_row);
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
@@ -2699,6 +2894,7 @@ int main(int argc, char **argv) {
         check_exits();
         check_echoes();
         check_follow();
+        check_ending();
         check_links();
         check_contrast();
         check_memory();
@@ -2722,7 +2918,8 @@ int main(int argc, char **argv) {
                         "[--009] [--no-exchange] [--no-unfold] [--uniform-cut] "
                         "[--010] [--hard-contrast] [--no-span-pairs] [--no-revisit] "
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
-                        "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit]";
+                        "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
+                        "[--013] [--no-endings] [--no-prefix] [--no-contrast]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -2742,6 +2939,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--010")) v010 = 1;
         else if (!strcmp(argv[i], "--011")) v011 = 1;
         else if (!strcmp(argv[i], "--012")) no_joint = no_neighbor = no_follow_credit = 1;
+        else if (!strcmp(argv[i], "--013")) v013 = 1;
+        else if (!strcmp(argv[i], "--no-endings")) no_endings = 1;
+        else if (!strcmp(argv[i], "--no-prefix")) no_prefix = 1;
+        else if (!strcmp(argv[i], "--no-contrast")) no_contrast = 1;
         else if (!strcmp(argv[i], "--no-joint")) no_joint = 1;
         else if (!strcmp(argv[i], "--no-neighbor")) no_neighbor = 1;
         else if (!strcmp(argv[i], "--no-follow-credit")) no_follow_credit = 1;
@@ -2822,11 +3023,14 @@ int main(int argc, char **argv) {
         no_pickup = no_restart = no_reverse = quarter_return = 1;
     if (no_said || no_carry) no_pickup = 1;
     if (no_pickup) no_joint = no_neighbor = 1;
+    if (no_revisit || (no_joint && no_neighbor)) v013 = 1;
+    if (v013) no_endings = no_prefix = no_contrast = 1;
     if (local_only || defer_all) unit_forks = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
     if (!no_echo) map_echoes();
+    if (!no_endings) learn_endings();
     if (!no_link) map_sides();
     if (!no_lead && !first_only) map_leads();
     if (!no_pauses && !no_shortcut) learn_pauses();
@@ -2857,7 +3061,7 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < nv; i++) { free(test[i].q); free(test[i].a); }
     if (court && !unit_forks)
         fprintf(stderr, "prefix exits=%zu deferred=%zu\n", prefix_exits, prefix_deferred);
-    free(side); free(background); free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
+    free(endings); free(side); free(background); free(index8); free(stream); free(exp_pool); free(exp_off); free(exp_lenv);
     free(merge_left); free(merge_right);
     free(across); free(tbl_bi); free(tbl_tri); free(tbl_quad); free(n1); free(alive);
     return 0;
