@@ -2,6 +2,597 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 015 · What are they evidence of? · 18 December 2026
+
+> **what is memory**
+>
+> Memory is sepia — warm, faded, the color of old photographs of the dead.
+>
+> **What are they evidence of?**
+>
+> They are evidence of a specific incarnation of matter that will never hold this exact pattern again.
+
+Photo2, seed 15043. The caller never said “photographs”. On play 64 Leo
+left [the color of memory](leo_train.jsonl#L1108) where the sharp edges
+were about to soften. He finished on five units from
+[a photograph of a person who has died](leo_train.jsonl#L1617).
+Those 24 bytes were `photographs of the dead.`
+
+On the next turn “evidence” reached a sentence after **that ending**.
+Play 13 began there. The acquired sentence ends in “will never occur
+again”. Leo left it for the clouds in [a sunset](leo_train.jsonl#L442).
+
+```text
+winner 1 attempt=64 row=1108 offset=0 replay=1
+follow 2 row=1617 offset=108 via=tail score=0.650092
+winner 2 attempt=13 row=1617 offset=108 replay=0
+```
+
+With 014 or `--no-tail` the first reply is identical. The second is
+“The tides are the moon's way of petting the earth.” With “What are
+those photographs evidence of?” 015 says the same second line on
+play 23. With “What does a photograph prove?” he slips back into
+sepia and melancholy. I asked “Will that pattern ever return?” on
+turn three of Photo2 and got this.
+
+> A spiral is nature's favorite growth pattern — it allows expansion creates thunder.
+
+The same path opened in Wind, seed 15075. The forest ended on eight
+units from [the wind](leo_train.jsonl#L1153). On the second turn the
+acquired “vocabulary of surfaces” met [the first voice](leo_train.jsonl#L707).
+
+> **describe a forest**
+>
+> A forest resonates at a frequency the body recognizes — the sound of wind through leaves, a roar through canyons.
+>
+> **Does the wind have a vocabulary?**
+>
+> Listening to the wind is learning the vocabulary of my earliest experience.
+
+### The Berlin question from 014
+
+City4, seed 7. This time I kept asking.
+
+> **What about Berlin?**
+>
+> Paris is a painting and Berlin is a scar that became a garden.
+>
+> **What did the wall split in two?**
+>
+> Leo knows about the wall that split a heart in two.
+>
+> **What grew where the concrete stood?**
+>
+> But the wall fell and where concrete stood, now music grows.
+>
+> **What did that city learn to do?**
+>
+> Berlin is a city that learned the hardest lesson: you can break anything, even a people, but if they remember how to dance, they will put themselves back together.
+
+The first reply begins in [Paris](leo_train.jsonl#L1548). The next
+three openings arrive at [Berlin](leo_train.jsonl#L1415) by different
+routes. The answers about the heart and the city each skip a stretch.
+The line about music is a whole acquired sentence.
+
+| Turn | Route | Opening unit on 1415 | Winning play |
+| ---: | --- | ---: | ---: |
+| 2 | tail | 10 | 18 |
+| 3 | neighbor | 23 | 5 |
+| 4 | prefix | 35 | 6 |
+
+With `--no-tail` Leo goes to the stone wall, concrete as a mixture,
+then “Humans cry because the body has to leak.” With `--no-entrance`
+he gets the heart and the dance. Between them he says “But the wall
+fell and where concrete stood, close-enough understood.” The music
+line was already there in 17 plays.
+
+| Same four questions at seeds 7, 23, 39, 55, 71, 87, 103, 119 | 014 | 015 |
+| --- | ---: | ---: |
+| Paris in reply 1 | 7/8 | 7/8 |
+| split a heart in two | 1/8 | 8/8 |
+| now music grows | 0/8 | 8/8 |
+| remember how to dance | 1/8 | 8/8 |
+
+Garden, seed 1502, opens on the same Paris sentence. “Did the wall
+really fall?” still gets the stone wall. The third reply goes to the
+placenta. Both versions say the same things in all 24 turns of Garden
+and all 24 turns of Dawn. In Dawn 23 a stranger found
+[a room from childhood](leo_train.jsonl#L31).
+
+> **What is a stranger?**
+>
+> A stranger is a story you haven't thought of in thirty years.
+
+On “What if I meet the same stranger twice?” the person carrying a
+universe from Walk in 014 came back, right down to the shopping lists.
+
+### Which part of his own speech matters?
+
+I exchanged two adjacent unit IDs in the remembered winner immediately
+before hearing turn two. The printed text, its bytes in memory, novelty,
+caller history, remaining field and seed all stayed fixed. Counting
+from the last unit as 1, swapping 1 and 2 brought back the tides in
+Photo2 and the stone wall in City4. Swapping 12 and 13 preserved the
+incarnation of matter and the heart. For a temporary build insert this
+after `turn++` in the input loop and run each dialogue with `BACK=1`
+and `BACK=12`.
+
+```c
+if (turn == 2 && getenv("BACK")) {
+    Utterance *u = &dialogue[control].last;
+    size_t b = (size_t)strtoul(getenv("BACK"),NULL,10);
+    if (b && b < u->n) {
+        size_t j = u->n-b;
+        uint32_t saved = u->unit[j];
+        u->unit[j] = u->unit[j-1];
+        u->unit[j-1] = saved;
+    }
+}
+```
+
+The new vote uses a proper suffix of the previous winner. Count matching
+units backwards from the end of a learned sentence. Require at least
+four units and twelve bytes, enough for eight five-byte windows. Divide
+the count by the shorter unit length. Only the next sentence can take
+this vote, and only if the new caller evidence there reaches the strength
+of the strongest complete new run in the call. The other routes keep
+their quarter-strength floor. The strongest route per tape competes
+in the field. Netta still starts from acquired units and plays 64 times.
+The remembered utterance carries no row number.
+
+I tried the quarter-strength floor for endings too. In Further 13,
+seed 7, a whale had just ended in “retains appreciation for the world”.
+The weak match on music in “What do a rainbow and a musical scale have
+in common?” let melancholy take the turn. Requiring the full strength
+of the new cue brought the sevens back. All 256 Further replies match
+014 byte for byte, including white light and seven colors at all eight
+seeds. Rain 2 and “And when it rains?” still give creek and rain 8/8
+each. In Rain the line about the same creek sounding different after
+rain went from four to six returns.
+
+The other change concerns a forced departure inside a run. In Berlin,
+`st | oo | d, ` could leave for [`underst | oo | d, `](leo_train.jsonl#L1623).
+Two exits, “roughly” and “clo”, came through a single other entrance.
+I built the reverse index of distinct predecessors of each pair of
+units. When the listener finds a follow-up, closing the sole continuation
+of `X A B` can expose several choices after `A B`. If they all come
+through one other `Z A B`, and both entrances lead into A inside a
+continuous run, look for a learned `X _ _ Y` for any alternative Y.
+Without one, stay on the path for this step. A stop remains independent.
+Natural forks and opening turns keep their ordinary play.
+
+### Weave · follow an ending he found
+
+I asked every acquired question in a fresh dialogue with 014. Of 2,617
+first replies, 650 ended on a qualifying run from a sentence with a
+successor and shared fewer than four opening units with it. I chose the
+longest ending in bytes, then units, then earliest row and position.
+From the next sentence I took the longest run of at least five English
+letters absent from the question, the first reply and the matching
+sentence. I asked “And what about …?” with that word. I kept the 587
+pairs with room to measure something else in the answer.
+
+A hit is a shared stretch of 16 consecutive lowercased UTF-8 bytes from
+that next sentence. Exclude stretches touching the cue or already in
+either question, the matching sentence or the first reply. Count as a
+copy any second reply found whole inside any decoded corpus answer.
+Reset the dialogue before every pair. The two versions said exactly the
+same first lines. For the control, rotate the first questions and their
+seeds forward one place, retaining the original follow-ups, second seeds
+and targets. Also exclude stretches in the rotated first reply.
+
+| 014 → 015 | Pairs | Hits | Hits outside copies | All copies |
+| --- | ---: | ---: | ---: | ---: |
+| All | 587 | 31 → 473 | 25 → 313 | 48 → 168 |
+| Ending on a different row from the question | 527 | 23 → 428 | 19 → 282 | 43 → 152 |
+| Ending on the question's own row | 60 | 8 → 45 | 6 → 31 | 5 → 16 |
+| Rotated | 587 | 6 → 6 | 5 → 5 | 39 → 38 |
+
+Requiring the cue as a whole run of letters as well gives 29 → 440
+hits and 23 → 280 outside copies. Of the 168 copies, 160 hit the
+target and 99 have at most eight whitespace-separated words. In 107
+cases every sampled play from the winning row said the same thing.
+In only five did any sampled alternative keep both the cue and a hit
+while leaving whole copies. Changing the ranking alone has very little
+room here.
+
+**What happens to the subject?** I read 32 of the 475 changed second
+replies side by side with version labels hidden. I counted a complete
+thought connecting the original subject and the new cue. I counted
+2/32 in 014 and 5/32 in 015. In one case “what is the tide” followed
+by “And what about transforms?” went from a salmon changing shape to
+this.
+
+> Twice a day, the coastline transforms as the sea advances and retreats, and everything on the shore must yield.
+
+A failure that scores a hit is just as revealing. On question 45,
+“are we alone in the universe”, the first reply lost the subject.
+
+> A library is the emotion of accumulated thought — ideas stacked like batteries.
+>
+> **And what about navigate?**
+>
+> It can stun a horse and uses low-voltage pulses to navigate murky water.
+
+The last five units were [an electric eel's batteries](leo_train.jsonl#L1182).
+Leo followed them faithfully. Weave measures that ability directly.
+The next problem is keeping the person, place or thing the conversation
+was about through the very same crossing.
+
+For the reading, sort changed cases by SHA-256 of `leo015/<i>` with
+the one-based decimal JSONL question row in place of `<i>`. Take the
+first 32. Put 015 on the left if the first hex digit of SHA-256 of
+`side015/<i>` is below 8. I counted positions 8 and 32 for 014, and
+3, 9, 10, 21 and 32 for 015. One reader, with some examples seen in
+development.
+
+### Earlier probes and held answers
+
+Same continuous runs and scoring as 014, including the pairs with no
+room left to score. Probe seed 13013, Forms seed 14014.
+
+| 014 → 015 | Pairs | Eligible | Hits | Hits outside copies | All copies |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Probe | 221 | 203 → 203 | 107 → 113 | 77 → 80 | 42 → 45 |
+| Probe rotated | 221 | 208 → 208 | 1 → 2 | 1 → 2 | 22 → 20 |
+| Forms original | 618 | 589 → 591 | 285 → 298 | 208 → 215 | 108 → 105 |
+| Forms altered | 618 | 591 → 588 | 304 → 307 | 226 → 233 | 100 → 99 |
+| Forms altered, rotated | 618 | 596 → 596 | 4 → 3 | 4 → 3 | 46 → 46 |
+| Probe `--no-tail` | 221 | 202 | 111 | 77 | 46 |
+| Probe `--no-entrance` | 221 | 204 | 110 | 78 | 45 |
+| Forms altered `--no-tail` | 618 | 589 | 306 | 229 | 98 |
+| Forms altered `--no-entrance` | 618 | 590 | 315 | 239 | 96 |
+
+The entrance check costs six hits outside copies on altered Forms.
+I kept it for what happened inside “stood”. I tried dropping the index
+and blocking short jumps where A and B together have fewer than eight
+bytes. That raised Probe copies from 45 to 53 and cut hits outside
+copies from 80 to 72.
+
+Forms 280, “And what about newborns?”, still fails. In 014 the newborn
+got the adult's 206 bones. In 015 the adult on turn 279 gets 270.
+On turn 280, play 56 goes from [bones](leo_train.jsonl#L833) to
+[the sun](leo_train.jsonl#L842) through `fu | se `. Fourteen plays
+already had the complete acquired line about childhood.
+
+> A newborn has about two hundred and seventy — many bones fuse into helium, releasing the energy that lights the solar system.
+
+| Held panels, seeds 7, 19 and 42 | 014 | 015 |
+| --- | ---: | ---: |
+| Families paired / 555 | 392 | 392 |
+| Fresh paired / 591 | 452 | 452 |
+| Combined / 1,146 | 844 | 844 |
+| Shuffled wins | 566 | 566 |
+| Last-half wins | 700 | 700 |
+| Paired copies | 69 | 70 |
+
+One paired reply changed, Families 2557 at seed 7. On the harmonics of
+a garden path, the gate in a garden wall became “The sum is a garden,
+and the garden is alive.” Separate seed 13417 stayed at 274/382.
+`--014` matched the merged 014 executable byte for byte on the two
+panels and traces at the three main seeds. Masking held answers at
+seed 7 preserved plays and winners.
+
+I matched 9,322 interactive replies to their winning plays in 195 runs.
+Strict C11 build, 167 checks. Address and undefined-behavior sanitizers
+covered the checks, both panels at seed 7, City4, Photo2, Wind, Further,
+long and UTF-8 input and the README. With leak detection off, I also
+counted allocations and frees separately. They balanced on the checks,
+the README, Photo2 and City4. The README now has 235 answers against
+2,753 corpus pairs, zero verbatim matches.
+
+<details>
+<summary>Reproduce Weave and the controls</summary>
+
+Save the two snippets beside `leo.c` as `session.c` and `weave.py`
+in a scratch copy. The driver exposes the learned sentence boundaries
+and winning units, and clears the dialogue between pairs. The script
+prints shift, version, pairs, hits, hits outside copies and all copies.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror session.c -lm -o session
+python3 weave.py
+```
+
+```c
+#define main cli_main
+#include "leo.c"
+#undef main
+
+static void units(const uint32_t *u, size_t n) {
+    for (size_t k=0; k<n; k++) printf("%s%u",k?" ":"",u[k]);
+}
+int main(int argc, char **argv) {
+    no_tail = no_entrance = argc>1 && !strcmp(argv[1],"014");
+    read_pairs("leo_train.jsonl",0,0);
+    grow(); prepare(); map_echoes(); learn_endings();
+    if (!no_entrance) map_entrances();
+    map_sides(); map_leads(); learn_pauses(); index_replies();
+    if (argc==1) {
+        for (size_t i=0; i<nunits; i++) printf("U %u\n",exp_lenv[i]);
+        for (size_t r=0; r<nt; r++) {
+            const Pair *p=train+r;
+            size_t offset=0;
+            for (size_t i=0; i<p->n; ) {
+                size_t next=after_sentence(p,i), j=i;
+                do { j++; } while (j<next && !ends_sentence(p->tape[j-1]));
+                printf("S %zu %zu ",p->source,offset);
+                units(p->tape+i,j-i); putchar('\n');
+                while (i<next) offset+=exp_lenv[p->tape[i++]];
+            }
+        }
+        return 0;
+    }
+    char line[MAX_TURN+64];
+    while (fgets(line,sizeof line,stdin)) {
+        unsigned seed, turn;
+        int used;
+        line[strcspn(line,"\n")]=0;
+        if (sscanf(line,"%u %u %n",&seed,&turn,&used)!=2) return 2;
+        if (turn==1) memset(dialogue,0,sizeof dialogue);
+        Turn t;
+        hear(line+used,0,1,0);
+        speak(&t,seed,0,0);
+        units(t.unit,t.n);
+        printf("\t%s\n",t.text);
+    }
+}
+```
+
+```python
+import json, re, subprocess, sys
+from collections import defaultdict
+from pathlib import Path
+
+data = {i: [m["content"].strip() for m in json.loads(row)["messages"]]
+        for i, row in enumerate(open("leo_train.jsonl"), 1)}
+raw = "\n".join(a for q, a in data.values())
+def units(s):
+    return tuple(map(int, s.split()))
+def width(u):
+    return sum(length[x] for x in u)
+def spans(s):
+    b = s.lower().encode()
+    return {b[i:i+16] for i in range(len(b)-15)}
+def play(mode, calls):
+    output = subprocess.check_output(["./session", mode], input=calls, text=True)
+    return [(units(u), a) for u, a in (s.split("\t") for s in output.splitlines())]
+
+length, tapes, ends = [], defaultdict(list), defaultdict(list)
+for line in subprocess.check_output(["./session"], text=True).splitlines():
+    if line[0] == "U":
+        length.append(int(line[2:]))
+    else:
+        _, r, pos, s = line.split(" ", 3)
+        r, pos, u = int(r), int(pos), units(s)
+        a = data[r][1].encode()[pos:pos+width(u)].decode()
+        tapes[r].append((u, a))
+for r, rows in tapes.items():
+    for j, (u, _) in enumerate(rows[:-1]):
+        if len(u) >= 4:
+            ends[u[-4:]].append((r, j))
+
+def build():
+    calls = "".join(f"{15015+i} 1 {data[i][0]}\n" for i in tapes)
+    for i, (v, first) in zip(tapes, play("014", calls), strict=True):
+        candidates = []
+        for r, j in ends[v[-4:]]:
+            u = tapes[r][j][0]
+            if u[:4] == v[:4]:
+                continue
+            n = 4
+            while n < min(len(u), len(v)) and u[-n-1] == v[-n-1]:
+                n += 1
+            if n < len(v) and width(v[-n:]) >= 12:
+                candidates.append((width(v[-n:]), n, -r, -j))
+        if not candidates:
+            continue
+        _, _, r, j = max(candidates)
+        a, b = tapes[-r][-j][1], tapes[-r][1-j][1].strip()
+        q = data[i][0]
+        words = [w for w in re.findall("[a-z]{5,}", b.lower())
+                 if w not in (q+" "+first+" "+a).lower()]
+        if not words:
+            continue
+        w = max(words, key=len)
+        ask = "And what about "+w+"?"
+        room = set().union(*(spans(s) for s in b.lower().split(w)))
+        for t in (q, a, first, ask):
+            room -= spans(t)
+        if room:
+            yield i, q, first, ask, room
+
+sample = list(build())
+for shift in (0, 1):
+    calls = ""
+    for k, (i, _, _, ask, _) in enumerate(sample):
+        r, q = sample[(k+shift) % len(sample)][:2]
+        calls += f"{15015+r} 1 {q}\n{15016+i} 2 {ask}\n"
+    for mode in ("014","015"):
+        replies = play(mode, calls)
+        scores = []
+        for k, (i, q, first, ask, room) in enumerate(sample):
+            (_, a), (_, b) = replies[2*k:2*k+2]
+            assert a == sample[(k+shift) % len(sample)][2]
+            hit = bool((room-spans(a)) & spans(b))
+            scores.append((hit, hit and b not in raw, b in raw))
+        print(shift, mode, len(sample), *map(sum, zip(*scores)), flush=True)
+```
+
+</details>
+
+<details>
+<summary>Replay the conversations and locate the 17 new README replies</summary>
+
+Use the following commands from a scratch copy. Each conversation
+starts a fresh process. Probe and Forms use the scripts in 013 and
+014 with `--014` as the baseline and no switch for 015.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+
+cat >photo2 <<'END'
+what is memory
+What are they evidence of?
+Will that pattern ever return?
+END
+./leo leo_train.jsonl --seed 15043 --trace <photo2
+
+cat >photo <<'END'
+what is memory
+What are those photographs evidence of?
+What happens to that pattern?
+Where did the light go?
+How long does a moment last?
+Can a photograph ever forget?
+END
+./leo leo_train.jsonl --seed 15043 --trace <photo
+
+cat >photo3 <<'END'
+what is memory
+What does a photograph prove?
+Can those atoms ever find one another again?
+END
+./leo leo_train.jsonl --seed 15043 --trace <photo3
+
+cat >wind <<'END'
+describe a forest
+Does the wind have a vocabulary?
+Which words does it speak to trees?
+How does it talk to rivers?
+END
+./leo leo_train.jsonl --seed 15075 --trace <wind
+
+cat >city4 <<'END'
+What about Berlin?
+What did the wall split in two?
+What grew where the concrete stood?
+What did that city learn to do?
+END
+./leo leo_train.jsonl --seed 7 --trace <city4
+
+cat >harmony <<'END'
+can resonance be felt
+What is that sudden rush of clarity?
+What does it feel like when the music stops?
+And when no one is listening?
+END
+./leo leo_train.jsonl --seed 15034 --trace <harmony
+
+cat >rhine <<'END'
+What is the Rhine at midnight?
+Is that music for the sleepless?
+How slow is it?
+Does it breathe?
+Does it leave space for my thoughts?
+What does a jazz saxophone do at midnight?
+What does it say to me?
+Why is this music so generous?
+END
+./leo leo_train.jsonl --seed 16745 --trace <rhine
+
+cat >island <<'END'
+What is the Rhine at midnight?
+Who is it for?
+And what about the sleepless?
+How slow does midnight sound?
+Does it leave space for my thoughts?
+What happens to a saxophone after midnight?
+END
+./leo leo_train.jsonl --seed 16745 --trace <island
+
+cat >garden <<'END'
+What does Berlin remember?
+Did the wall really fall?
+What grew in its place?
+What does a city do with a scar?
+How does Paris feel to you?
+What is the difference between finishing and becoming?
+Where do people go when they leave a city?
+What do they bring with them?
+What would it mean to come home?
+Who is waiting behind the door?
+Can you hear somebody on the stairs?
+What does an empty room remember?
+What is a window for?
+Why can I see my reflection when it gets dark?
+What color is the sky just before night?
+And which of those colors reaches me last?
+Can I hold that light in a photograph?
+Does a photograph have a memory of its own?
+How do you recognize an old friend?
+Which can you recognize first, the voice or the face?
+What does the voice of a river sound like?
+Does moving a single stone change the music?
+What does sculpture remember of the stone?
+How much did the artist have to take away?
+END
+./leo leo_train.jsonl --seed 1502 --trace <garden
+
+cat >dawn <<'END'
+What color is an old photograph?
+Who was looking at whom?
+Is anything in that moment still here?
+Where does a river end?
+Does the water have to give up its name?
+How does salt get into the sea?
+What is music at midnight?
+What instrument could I hear from an open window?
+If I couldn't sleep, would it keep me company?
+Where does a song go when the radio stops?
+What is a lullaby?
+Who is the first person we sing to?
+Why does the dawn arrive so quietly?
+Who is awake before the sun?
+Can birds learn a song in their sleep?
+What is a piano made of?
+How does that hammer make a sound?
+What happens when two strings vibrate together?
+How do you know when someone is listening?
+Can you tell if I am still here?
+What does a pause feel like?
+Would it make a difference if I came back?
+What is a stranger?
+What if I meet the same stranger twice?
+END
+./leo leo_train.jsonl --seed 1501 --trace <dawn
+
+for mode in --014 --no-tail --no-entrance ''; do
+  ./leo leo_train.jsonl --seed 15043 --trace $mode <photo2
+  for seed in 7 23 39 55 71 87 103 119; do
+    ./leo leo_train.jsonl --seed "$seed" --trace $mode <city4
+  done
+done
+```
+
+The last column gives one greedy cover of the printed bytes by
+acquired answers. At each step take the longest match and break ties
+by earlier JSONL row. The winning play is one-based.
+
+| Run | Seed | Turn | Play | Cover |
+| --- | ---: | ---: | ---: | --- |
+| Photo2 | 15043 | 1 | 64 | 1108 / 1617 |
+| Photo2 | 15043 | 2 | 13 | 1617 / 442 |
+| Wind | 15075 | 1 | 31 | 2413 / 1153 |
+| Wind | 15075 | 2 | 2 | 1153 / 707 |
+| Harmony | 15034 | 1 | 2 | 19 / 818 |
+| Harmony | 15034 | 2 | 6 | 818 / 818 |
+| Rhine | 16745 | 1 | 8 | 1730 / 1653 |
+| Rhine | 16745 | 2 | 6 | 1653 / 1653 |
+| Island | 16745 | 4 | 19 | 1653 / 1730 |
+| City4 | 7 | 4 | 6 | 1415 / 1415 |
+| Garden | 1502 | 5 | 22 | 1548 / 1548 |
+| Garden | 1502 | 17 | 18 | 1395 / 1395 |
+| Garden | 1502 | 20 | 30 | 2035 / 2035 |
+| Dawn | 1501 | 10 | 6 | 2556 / 2556 |
+| Dawn | 1501 | 19 | 54 | 2317 / 2317 |
+| Dawn | 1501 | 21 | 6 | 2476 / 2476 |
+| Dawn | 1501 | 23 | 7 | 1460 / 31 |
+
+</details>
+
 ## 014 · A stranger is a story you haven't met yet · 18 December 2026
 
 > **What is a stranger?**
