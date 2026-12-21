@@ -36,7 +36,7 @@ static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
-static int no_tail, no_entrance, no_closing;
+static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -336,7 +336,8 @@ static uint64_t rng_next(void) {
 static size_t rng_below(size_t n) { return (size_t)(rng_next() % (uint64_t)n); }
 static double rng_double(void) { return (double)(rng_next() >> 11) / (double)(1ull << 53); }
 
-/* ── units: Body 0's pinned BPE rule, budget is a dial ── */
+/* Netta grows units on this island, starting from bytes. Each merge
+ * joins a frequent adjacent pair inside the current fences. */
 static uint32_t *merge_left, *merge_right;
 static uint32_t nmerges, max_units;
 static uint8_t *exp_pool;
@@ -1153,7 +1154,12 @@ static unsigned edge(const char *s, size_t n, size_t at) {
 }
 
 /* Scratch indexed by the first position of each charged window. */
-typedef struct { double extra; unsigned char end, repeated; } Cue;
+_Static_assert(MAX_TURN-2 <= UINT16_MAX, "cue index overflow");
+typedef struct {
+    double extra;
+    uint16_t width, number;
+    unsigned char end, repeated;
+} Cue;
 static Cue cue[MAX_TURN];
 
 /* A new turn replaces the previous bet. Neither player can charge the
@@ -1853,6 +1859,157 @@ static void check_ending(void) {
     puts("18 ending and prefix checks passed");
 }
 
+/* Like the active windows, this belongs to a single hear/speak pair. */
+static size_t linked_cues;
+
+/* The last window of each selected run carries its width in windows.
+ * Match every run from edge to edge in any order. A repeat counts once. */
+static int carries(const char *s, size_t n, size_t count) {
+    unsigned char seen[MAX_TURN/8+1];
+    memset(seen,0,count/8+1);
+    size_t next = 0, run = 0, hits = 0;
+    for (size_t k = 0; k+3 <= n; k++) {
+        const Echo *e = lookup(active,window(s,k,n));
+        if (!e->key) { run = 0; continue; }
+        run = next == e->first ? run+1 : 1;
+        next = e->first+1;
+        const Cue *a = cue+e->first;
+        if (!a->number || a->number > count || run < a->width) continue;
+        unsigned bit = 1u << (a->number%8);
+        if (seen[a->number/8] & bit) continue;
+        seen[a->number/8] |= bit;
+        if (++hits == count) return 1;
+    }
+    return 0;
+}
+
+/* First occurrences arrive in input order. A complete run must have
+ * four non-space bytes, the same minimum strength as a follow-up and
+ * a trigram with learned credit across the question/answer boundary.
+ * charge() clears the marks on every newly activated window. */
+static size_t gather(const char *q, int control, double *fresh, double mass, size_t trace_row) {
+    size_t next = 0, width = 0, count = 0, lo = 0, hi = nbackground;
+    double strength = 0, peak = 0, strongest = 0;
+    for (size_t i = 0; i < nactive; i++) {
+        const Echo *e = active+touched[i];
+        uint64_t key = e->key;
+        if ((key>>32) == ' ') {
+            width = (key&255) != ' ' && (key>>8 & 255) != ' ' &&
+                    (key>>16 & 255) != ' ' && (key>>24 & 255) != ' ';
+            strength = peak = 0;
+        } else if (width && e->first == next) width++;
+        else width = 0;
+        next = e->first+1;
+        if (!width) continue;
+        strength += e->strength/ceiling;
+        peak = fmax(peak,credit[control][gram(q+e->first)]);
+        if ((key&255) != ' ') continue;
+        if (strength >= 0.125 && peak >= 1) {
+            strongest = fmax(strongest,strength);
+            cue[e->first].width = (uint16_t)width;
+            cue[e->first].number = (uint16_t)++count;
+            size_t l,h;
+            key_range(background,nbackground,key,PACK,&l,&h);
+            if (h-l < hi-lo) { lo=l; hi=h; }
+        }
+        width = 0;
+    }
+    /* At least one run must carry as much evidence as a single
+     * maximally rare window. Leave weak coincidences to the field. */
+    if (count < 2 || strongest < 1) return 0;
+    /* If Leo just used every cue together, the existing pickup
+     * already handles their return. Keep the ordinary field. */
+    const Utterance *last = &dialogue[control].last;
+    if (last->n && carries(last->text,last->len,count)) return 0;
+    int found = 0;
+    /* Intersect on the rarest ending. Confirm every complete run in
+     * the same sentence, in any order, before voting for its opening. */
+    for (size_t j = lo; j < hi; j++) {
+        size_t r = background[j] & PACK_MASK;
+        const Pair *p = train+r;
+        size_t pos = 0;
+        for (size_t i = 0; i < p->n;) {
+            size_t k = i, n = 0;
+            do {
+                n += exp_lenv[p->tape[k++]];
+            } while (k < p->n && !ends_sentence(p->tape[k-1]));
+            if (carries(p->a+pos,n,count)) {
+                /* coincide() already hears the first sentence. Give
+                 * this tape a vote only for a later first meeting. */
+                if (!i) break;
+                found = 1;
+                start_at[r] = i;
+                cast_vote(fresh,p,i,mass*mass/sqrt((double)(k-i)),0);
+                if (trace_row)
+                    fprintf(stderr,"together %zu row=%zu offset=%zu cues=%zu\n",
+                            trace_row,p->source,i,count);
+                break;
+            }
+            size_t end = after_sentence(p,i);
+            while (i < end) pos += exp_lenv[p->tape[i++]];
+        }
+    }
+    return found ? count : 0;
+}
+
+static void check_together(void) {
+    uint8_t pool[] = "Dusk." " Silver glass." "Glass." " Silver." "Amber stone." "Silver glass.";
+    uint32_t lengths[] = {5,14,6,8,12,13};
+    size_t offsets[6] = {0};
+    for (size_t i = 1; i < 6; i++) offsets[i] = offsets[i-1]+lengths[i-1];
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    train[0] = (Pair){.a="Dusk. Silver glass.",.tape=(uint32_t[]){0,1},.n=2};
+    train[1] = (Pair){.a="Glass. Silver.",.tape=(uint32_t[]){2,3},.n=2};
+    train[2] = (Pair){.a="Amber stone.",.tape=(uint32_t[]){4},.n=1};
+    train[3] = (Pair){.a="Silver glass. Silver glass.",.tape=(uint32_t[]){5,1},.n=2};
+    nt = 16;
+    for (size_t i = 4; i < nt; i++) train[i] = train[2];
+    bytes = sizeof pool+lengths[1]+(nt-4)*lengths[4];
+    map_echoes();
+    double votes[6] = {0};
+    memset(credit,0,sizeof credit);
+    for (size_t h = 0; h < BINS; h++) credit[0][h] = 2;
+    start_at[3] = 0;
+    Utterance *last = &dialogue[0].last;
+    memset(last,0,sizeof *last);
+    const char *q = "GLASS, silver?";
+    charge(q,NULL);
+    if (gather(q,0,votes,1,0) != 2 || start_at[0] != 1 || !votes[1] || votes[0])
+        die("lost the later sentence");
+    if (votes[2] || votes[3] || votes[4]) die("joined across a sentence boundary");
+    if (votes[5] || start_at[3] || votes[1] != 1) die("reweighted a first sentence");
+    if (!carries("Silver, GLASS!",14,2)) die("lost reversed cues");
+    if (carries("Silver silver.",14,2)) die("one cue counted twice");
+    if (carries("Silver glassy.",14,2)) die("partial right edge");
+    if (carries("Quicksilver glass.",18,2)) die("partial left edge");
+    if (carries("Silver glass.",11,2)) die("read beyond the supplied span");
+    leave_voice(last,"Silver glass.",train[3].tape,1);
+    charge(q,NULL);
+    if (gather(q,0,votes,1,0) || votes[1] != 1) die("paid twice for a returned pair");
+    leave_voice(last,"Glass.",train[1].tape,1);
+    charge(q,NULL);
+    if (gather(q,0,votes,1,0) != 2) die("one shared cue erased a new pair");
+    memset(last,0,sizeof *last);
+    charge(q,NULL);
+    if (gather(q,1,votes,1,0)) die("borrowed another player's evidence");
+    q = "Silver glass dusk?";
+    charge(q,NULL);
+    if (gather(q,0,votes,1,0)) die("ignored a third cue");
+    q = "Glass silver?";
+    double focus[BINS];
+    for (size_t h = 0; h < BINS; h++) focus[h] = 0.5;
+    charge(q,focus);
+    if (gather(q,0,votes,1,0)) die("weak echoes displaced a voice");
+    q = "Glass glass?";
+    charge(q,NULL);
+    if (gather(q,0,votes,1,0)) die("repetition made a pair");
+    charge("",NULL);
+    if (carries("Silver glass.",13,2)) die("cues survived another call");
+    free(background); background = NULL; nbackground = 0;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("15 shared sentence checks passed");
+}
+
 static size_t revisit(const Pair *p, size_t current);
 
 static void hear(const char *q, int control, int continuous, size_t trace_row) {
@@ -1942,6 +2099,9 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
             cue[i].repeated = !!(ear->past[gram(q+i)] & 2);
         }
     ear->followed = !no_revisit && follow(&ear->last,ear->pickup,mass_now,fresh,trace_row);
+    linked_cues = 0;
+    if (!ear->followed && !no_gather && mass_now)
+        linked_cues = gather(q,control,fresh,mass_now,trace_row);
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
         fresh[u] *= idf[u] * idf[u];
@@ -3035,6 +3195,9 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             t.reward *= end;
             if (dialogue[control].followed && !no_follow_credit)
                 t.reward *= follow_credit(t.text);
+            /* The same ceiling as follow_credit, once per complete play. */
+            if (linked_cues && !no_pair_credit && carries(t.text,strlen(t.text),linked_cues))
+                t.reward *= 10;
             if (j == count) trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
@@ -3196,6 +3359,7 @@ int main(int argc, char **argv) {
         check_joins();
         check_drafts();
         check_closing();
+        check_together();
         return 0;
     }
     int court = 0, control = 0;
@@ -3214,7 +3378,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015]";
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -3237,6 +3401,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--016")) no_gather = 1;
+        else if (!strcmp(argv[i], "--no-pair-credit")) no_pair_credit = 1;
         else if (!strcmp(argv[i], "--no-tail")) no_tail = 1;
         else if (!strcmp(argv[i], "--no-entrance")) no_entrance = 1;
         else if (!strcmp(argv[i], "--no-endings")) no_endings = 1;
@@ -3326,6 +3492,7 @@ int main(int argc, char **argv) {
     if (v013) no_endings = no_prefix = no_contrast = no_tail = no_entrance = 1;
     if (local_only || defer_all) unit_forks = 1;
     if (v013 || unit_forks || no_steer || same_exit) no_closing = 1;
+    if (no_closing || no_span_pairs || no_revisit || first_only || no_link) no_gather = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
