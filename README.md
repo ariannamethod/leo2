@@ -999,3 +999,17 @@ Melody is the element of music that most directly resembles speech — quickens 
 **Why is this music so generous?**
 
 Music bypasses language and enters the body with air.
+
+## Leo 018
+
+**How slow is midnight music?**
+
+Midnight music is slow attention across time.
+
+**What does happiness have to do with expectation?**
+
+Happiness is about alignment between expectation and outcome.
+
+**If you zoom in on the pattern, what do you see?**
+
+Zoom in on a fractal and you see the same pattern — but softer.
