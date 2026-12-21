@@ -117,7 +117,8 @@ strength must reach 1/8 of the maximum single-window rarity after
 cubing. At least one trigram must have learned credit ≥ 1 across the
 question/answer boundary. Each player uses its own credit. At least
 two runs must qualify, one carrying a full unit of rarity. A repeated
-run counts once.
+run counts once. If Leo's previous utterance already carries all those
+runs together, leave their return to the existing dialogue field.
 
 Look up the least common right edge. On each candidate tape, find the
 first sentence containing **all** the runs in any order. If they meet
@@ -228,6 +229,35 @@ Wind, Stranger (14448) and the creek and white light conversations on
 the eight seeds above. All 89 turns match byte for byte. The creek
 has two endings. On 103 the dry bed remembers the rain.
 
+### When the listener hands Leo his own words back
+
+I replayed the 32 calls of Further from 010 at the same eight seeds
+as the Rhine experiment. On turn six Leo already said “an octave is
+a frequency ratio of 2:1.” On turn seven the listener asked “What
+does an octave have to do with a frequency?” Paying again for
+*octave* and *frequency* let this ending win on six seeds.
+
+> A musical octave is a frequency ratio of input to output.
+
+Leaving the opening vote in place and removing its extra reward gave
+“A musical octave is 2:1.” eight times. I rejected that version on
+turn eight. “How are a musical fourth and a fifth different?” lost the
+fourth on all eight runs. The follow-up went through the prefix to
+[the fifth alone](leo_train.jsonl#L1814).
+
+| Further, eight runs | Octave and 2:1 at 7 | Both 4:3 and 3:2 at 8 |
+| --- | ---: | ---: |
+| 016 | 4 | 7 |
+| Reward a pair Leo just spoke | 0 | 0 |
+| Reopen it without extra reward | 8 | 0 |
+| 017, leave a complete return to dialogue memory | 4 | 7 |
+
+017 preserves all 256 replies from 016, including the four misses on
+the octave, with no exact repeats within a conversation. White light
+and seven colors remain together on turn 15 in all eight. The two
+new checks use silver and glass. Returning both leaves the vote alone.
+Returning one with a new detail can still open a later sentence.
+
 ### The island and the voices
 
 I corrected six descriptions in the excluded heading continuations at
@@ -275,8 +305,8 @@ Why is this music so generous?
 
 The `--016` control reproduced the six fixed panel runs and their
 traces byte for byte against a build of `dabf725`.
-184 internal checks passed. The address and undefined behavior
-sanitizers completed the checks, the midnight conversation and
+186 internal checks passed. The address and undefined behavior
+sanitizers completed the checks, the octave conversation and
 maximum-length inputs. The README audit found 242 answers, 2,753
 corpus pairs and zero verbatim matches.
 

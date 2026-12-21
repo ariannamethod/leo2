@@ -1917,6 +1917,10 @@ static size_t gather(const char *q, int control, double *fresh, double mass, siz
     /* At least one run must carry as much evidence as a single
      * maximally rare window. Leave weak coincidences to the field. */
     if (count < 2 || strongest < 1) return 0;
+    /* If Leo just used every cue together, the existing pickup
+     * already handles their return. Keep the ordinary field. */
+    const Utterance *last = &dialogue[control].last;
+    if (last->n && carries(last->text,last->len,count)) return 0;
     int found = 0;
     /* Intersect on the rarest ending. Confirm every complete run in
      * the same sentence, in any order, before voting for its opening. */
@@ -1966,6 +1970,8 @@ static void check_together(void) {
     memset(credit,0,sizeof credit);
     for (size_t h = 0; h < BINS; h++) credit[0][h] = 2;
     start_at[3] = 0;
+    Utterance *last = &dialogue[0].last;
+    memset(last,0,sizeof *last);
     const char *q = "GLASS, silver?";
     charge(q,NULL);
     if (gather(q,0,votes,1,0) != 2 || start_at[0] != 1 || !votes[1] || votes[0])
@@ -1977,6 +1983,13 @@ static void check_together(void) {
     if (carries("Silver glassy.",14,2)) die("partial right edge");
     if (carries("Quicksilver glass.",18,2)) die("partial left edge");
     if (carries("Silver glass.",11,2)) die("read beyond the supplied span");
+    leave_voice(last,"Silver glass.",train[3].tape,1);
+    charge(q,NULL);
+    if (gather(q,0,votes,1,0) || votes[1] != 1) die("paid twice for a returned pair");
+    leave_voice(last,"Glass.",train[1].tape,1);
+    charge(q,NULL);
+    if (gather(q,0,votes,1,0) != 2) die("one shared cue erased a new pair");
+    memset(last,0,sizeof *last);
     charge(q,NULL);
     if (gather(q,1,votes,1,0)) die("borrowed another player's evidence");
     q = "Silver glass dusk?";
@@ -1994,7 +2007,7 @@ static void check_together(void) {
     if (carries("Silver glass.",13,2)) die("cues survived another call");
     free(background); background = NULL; nbackground = 0;
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
-    puts("13 shared sentence checks passed");
+    puts("15 shared sentence checks passed");
 }
 
 static size_t revisit(const Pair *p, size_t current);
