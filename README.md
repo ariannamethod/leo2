@@ -969,3 +969,33 @@ A long pause resonates with weight — the silence filled with everything that m
 **What is a stranger?**
 
 A stranger is a story you haven't thought of in thirty years.
+
+## Leo 017
+
+**Is writing by hand slower than typing?**
+
+Writing by hand is slower than typing, and the slowness is the universe showing off.
+
+**Where do untranslatable emotions go?**
+
+The untranslatable emotions are real, but because they are unnamed they remain private.
+
+**Why do people keep old letters?**
+
+Deep listening means hearing not just the message but the time it took to write it.
+
+**What does a photograph remember that I forget?**
+
+An old photograph resonates with absence — unchanged while the viewer has aged.
+
+**What does the first light do to the canopy?**
+
+First the sky above the canopy turns from black to silver to gold.
+
+**What is a melody?**
+
+Melody is the element of music that most directly resembles speech — quickens and slows, resolves and departs.
+
+**Why is this music so generous?**
+
+Music bypasses language and enters the body with air.

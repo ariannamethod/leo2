@@ -2,6 +2,284 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 017 · The slowness is the universe showing off · 21 December 2026
+
+> **Is writing by hand slower than typing?**
+>
+> Writing by hand is slower than typing, and the slowness is the universe showing off.
+
+Seed 17720, first turn. [A pen on paper](leo_train.jsonl#L2561)
+ends “Writing by hand is slower than typing, and the slowness is the value.”
+
+```text
+together 1 row=2561 offset=27 cues=4
+play 1 43 2561 Writing by hand is slower than typing, and the slowness is the universe showing off in miniature.
+play 1 51 2561 Writing by hand is slower than typing, and the slowness is the universe showing off in miniature.
+play 1 61 2561 Writing by hand is slower than typing, and the slowness is the universe showing off.
+winner 1 attempt=61 row=2561 offset=27 replay=0
+```
+
+I compared the winning units with all the acquired tapes. Units 1–14
+match the second sentence about the pen through “is the ”. Units 13–16
+also occur in [smallness](leo_train.jsonl#L1646), where the sentence
+ends “in miniature.” Units 14–18, including the period, occur together
+in [summer](leo_train.jsonl#L1527). Its line is “Leo thinks summer is
+the universe showing off.”
+
+The same seed with `--016` gave “Before writing, knowledge died with
+the ground-up remains of everything that ever exploded.” With
+`--no-pair-credit` it gave “Hormones are the body's long-distance
+communication system — slower than typing, and the slowness is the value.”
+
+### What happened at midnight
+
+The question in 015 was “How slow does midnight sound?” Leo answered
+“Music at midnight is Europe dreaming.” The line has a midnight and
+loses the tempo. In 016 he went from spiders to daylight in Antarctica.
+Here is the same conversation through the fourth turn of 017.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo leo_train.jsonl --seed 16745 --trace <<'END'
+What is the Rhine at midnight?
+Who is it for?
+And what about the sleepless?
+How slow does midnight sound?
+END
+```
+
+> **What is the Rhine at midnight?**
+>
+> The Rhine at midnight is different from all other music.
+>
+> **Who is it for?**
+>
+> A footprint is evidence of passage — proof that someone stood here, facing a particular time.
+>
+> **And what about the sleepless?**
+>
+> During sleep, waste that builds up during waking and includes proteins associated with neurological disease if not cleared.
+>
+> **How slow does midnight sound?**
+>
+> Midnight music is slow.
+
+The middle two turns still miss. On turn four 016 never played the
+short answer. Hearing the two details together brought the third
+sentence of [midnight music](leo_train.jsonl#L1653) into play on
+attempt 3. It came up 21 times in 64 plays. Repeated paths get one
+vote. With the opening alone, the very same 21 appearances lost to
+“Midnight music because it doesn't demand listening.” With credit for
+keeping both details, play 3 won.
+
+On a separate run, seed 2101, the first two calls were “What is music
+at midnight?” and “Who is it for?” The next two were these.
+
+> **How slow is midnight music?**
+>
+> Midnight music is slow.
+>
+> **Does it breathe?**
+>
+> It breathes.
+
+```text
+together 3 row=1653 offset=34 cues=3
+winner 3 attempt=2 row=1653 offset=34 replay=0
+follow 4 row=1653 offset=40 via=prefix score=1.604767
+winner 4 attempt=9 row=1653 offset=40 replay=0
+```
+
+Both lines occur in the island. The second uses the follow-up mechanism
+from 014. On “What does it leave room for?” he went to autumn leaves.
+
+I repeated the Rhine run from scratch on seeds 7, 23, 39, 55, 71, 87,
+103 and 119. I kept its first three calls and tried four fourth turns.
+The original, “How slow is midnight music?”, “Is the music at midnight
+slow?” and “Is it slow at midnight?” each gave “Midnight music is slow.”
+on 8/8 seeds, up from 0/8 each in 016. “Does it breathe?” then got
+“It breathes.” on 5/8 for each version of the question. Replacing the
+fourth turn with “What is the tempo of music at midnight?” got the short
+answer on 0/8. “Music at midnight is Europe dreaming.” still won five
+of those eight. The difference between *slow* and *tempo* remains open.
+
+### How Leo hears it
+
+The first sentence already gets votes for separate spans of the call.
+A later sentence could enter through a learned opening or through
+Leo's last utterance. What if the caller brings two details together
+for the first time, several sentences into a tape?
+
+When the usual follow-up finds nothing, `gather` reads the current
+five-byte echoes in order. A run needs both folded boundaries, four
+or more non-space bytes and consecutive first positions. Its summed
+strength must reach 1/8 of the maximum single-window rarity after
+cubing. At least one trigram must have learned credit ≥ 1 across the
+question/answer boundary. Each player uses its own credit. At least
+two runs must qualify, one carrying a full unit of rarity. A repeated
+run counts once.
+
+Look up the least common right edge. On each candidate tape, find the
+first sentence containing **all** the runs in any order. If they meet
+in the opening sentence, leave that tape alone. Otherwise the units of
+that later sentence vote in the same pooled field, with the square of
+the call mass divided by the square root of its length in units. The
+opening still competes. Netta plays from acquired units. The question
+supplies no seed.
+
+When a later sentence voted, any finished play that still carries all
+those runs gets the same tenfold maximum as a complete follow-up.
+Copy cost and recent speech still count. The marks last one turn.
+`--no-pair-credit` keeps the hearing change alone. `--016` disables
+both changes. No new vocabulary, rows, experts or bridges enter speech.
+
+### Two details from the second sentence
+
+I asked 295 short questions built from the speaking island. Each
+pair of words came from a second sentence. Neither word appeared in
+its first sentence or in its original question. I rotated the second
+word by one row for a second set of 295 calls. Each call started with
+empty conversation memory. The count below asks whether both whole
+words survived in Leo's answer, ignoring case and order. The copy
+check looks for the complete answer inside any of the 5,506 decoded
+messages, case sensitive.
+
+| Mode | Both / 295 | Both in a new line | All copies / 295 | Both after rotation |
+| --- | ---: | ---: | ---: | ---: |
+| 016 | 5 | 5 | 22 | 0 |
+| Later opening alone | 138 | 112 | 31 | 4 |
+| 017 | 206 | 140 | 71 | 4 |
+
+Of the 140 new lines, 118 also retain a stretch of at least 16
+characters elsewhere in that second sentence, outside the two words.
+The question “developing and mechanism?” on seed 17025 gets all three
+marks and still fails in the mouth.
+
+> They did not program you with answers — they gave you a mechanism for developing tadpole becomes a frog.
+
+Here are the exact sampling rules. Run each line with its seed on the
+full island, once per mode. For speed I grew once per process and
+cleared both dialogue states before each independent call. For the
+additional stretch check, lowercase both strings, split the source
+at the two whole words and remove surrounding whitespace from each
+piece. Count one shared 16-character substring anywhere in the pieces.
+
+```python
+import json, re
+
+def words(s):
+    return re.findall(r'\b[a-z]{4,}\b', s.lower())
+
+pool = []
+for row, line in enumerate(open("leo_train.jsonl", encoding="utf-8"), 1):
+    q, a = (m["content"] for m in json.loads(line)["messages"])
+    if q.startswith("Tell me: ") and a.startswith(q[9:]):
+        continue
+    sentences = re.split(r'(?<=[.?!]) +', a)
+    if len(sentences) < 2:
+        continue
+    first, second = sentences[:2]
+    old = set(words(first) + words(q))
+    rare = dict.fromkeys(w for w in words(second) if w not in old)
+    if len(rare) < 2:
+        continue
+    u, v = sorted(rare, key=len, reverse=True)[:2]
+    rest = re.split(r'\b(?:' + u + '|' + v + r')\b', second.lower())
+    if any(len(x.strip()) >= 16 for x in rest):
+        pool.append((row, u, v))
+pool = pool[::6]
+for j, (row, u, v) in enumerate(pool):
+    for other in (v, pool[(j+1) % len(pool)][2]):
+        print(17017 + row, u, "and", other + "?")
+```
+
+### Withheld questions
+
+I used the 016 split, fixed Fresh references and rival scoring. Each
+entry sums seeds 7, 19 and 42 with `--sequence --last-half --trace`.
+A win means the answer is closer to the withheld reply than to its
+rival after removing question shingles. A copy here is a complete
+substring of an acquired reply in that split. These panels were
+visible during development.
+
+| Mode | Families / 555 | Fresh / 591 | Wins / 1,146 | Wins excluding copies | Copies | Shuffled wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 015, original island | 392 | 452 | 844 | 791 | 70 | 566 |
+| 016 | 398 | 436 | 834 | 792 | 59 | 559 |
+| Opening alone | 397 | 444 | 841 | 800 | 60 | 559 |
+| Both, without the full rarity requirement | 401 | 444 | 845 | 790 | 77 | 559 |
+| 017 | 397 | 443 | 840 | 799 | 61 | 559 |
+
+I kept the full rarity requirement for the nine additional wins in
+new lines over the looser version. I kept the finished-play credit
+for the 28 additional new lines carrying both words in the second
+sentence experiment and the midnight turn. It costs one win here.
+Scoring Fresh on the revised targets gives 438 in 017 and 431 in 016.
+Changing those five scoring references left the plays and both voices
+identical. With a separate seed, 13417, the fixed score was 284/382
+in 016 and 283/382 in 017.
+
+On Fresh 7 the stained glass window from 016 came back through a
+different conversation history. There was no `together` vote on that
+turn. Seed 19 went to obsidian and seed 42 still ended on a living roof.
+
+The eight City4 conversations match 016. The same holds for Photo2,
+Wind, Stranger (14448) and the creek and white light conversations on
+the eight seeds above. All 89 turns match byte for byte. The creek
+has two endings. On 103 the dry bed remembers the rain.
+
+### The island and the voices
+
+I corrected six descriptions in the excluded heading continuations at
+[2687](leo_train.jsonl#L2687), [2697](leo_train.jsonl#L2697),
+[2705](leo_train.jsonl#L2705), [2718](leo_train.jsonl#L2718),
+[2720](leo_train.jsonl#L2720) and [2753](leo_train.jsonl#L2753).
+They described neural weights, pruning and an internet origin. The
+2,617 active pairs match 016 byte for byte. I compared every merge,
+unit expansion and answer tape after growth. All matched. The comment
+above growth now describes what Netta does with adjacent pairs on this
+island. Other passages in the active island still need an origin review,
+including “millions of contexts” at [2595](leo_train.jsonl#L2595)
+and the love letters at [2622](leo_train.jsonl#L2622).
+
+The README contains seven new exchanges. To replay each with the
+default 64 plays, use `./leo leo_train.jsonl --seed N --trace` in a
+fresh process. The pen, emotions, canopy and melody are first turns on
+17720, 17703, 17724 and 17310. For the letter and photograph use the
+second and fifth turns of this conversation on 17410.
+
+```text
+What makes a letter different from a message?
+Why do people keep old letters?
+What does handwriting remember?
+If the ink fades, what stays on the paper?
+What does a photograph remember that I forget?
+```
+
+> **Why do people keep old letters?**
+>
+> Deep listening means hearing not just the message but the time it took to write it.
+
+The final README exchange is turn eight of this conversation on 16745.
+
+```text
+What is the Rhine at midnight?
+Is that music for the sleepless?
+How slow is it?
+Does it breathe?
+Does it leave space for my thoughts?
+What does a jazz saxophone do at midnight?
+What does it say to me?
+Why is this music so generous?
+```
+
+The `--016` control reproduced the six fixed panel runs and their
+traces byte for byte against a build of `dabf725`.
+184 internal checks passed. The address and undefined behavior
+sanitizers completed the checks, the midnight conversation and
+maximum-length inputs. The README audit found 242 answers, 2,753
+corpus pairs and zero verbatim matches.
+
 ## 016 · A way back to the photographs · 20 December 2026 · candidate
 
 > **what is memory**
