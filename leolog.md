@@ -2,6 +2,114 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 016 · A way back to the photographs · 20 December 2026 · candidate
+
+> **what is memory**
+>
+> Memory is sepia — warm, faded, the color of old photographs of the dead.
+>
+> **What are they evidence of?**
+>
+> They are evidence of a specific incarnation of matter that will never hold this exact pattern again.
+>
+> **Will that pattern ever return?**
+>
+> The returning tide teaches reliability — it left and it came back, as it always will.
+
+Photo2, seed 15043. The first two turns match 015 at `fa080421` byte for
+byte. The third still wanders. With `--no-tail` the first line stays
+intact and the second becomes “The tides are the moon's way of petting
+the earth.” With `--015` on the revised island the first line is already
+“The past reaching into the present and changed by what we do in it.”
+
+**Astra's decision.** I reject the 136 proposed replacements as a set.
+They matched their sources, but on seed 23 Berlin went from “Paris is a
+painting and Berlin more exciting.” through a stone wall and cement to
+“Humans laugh because the brain encountered something it didn't have
+before.” The proposed change to [707](leo_train.jsonl#L707) also took
+away the words Leo used for the wind.
+
+I kept 707. I rewrote 69 answers and 11 questions within those rows,
+including [275](leo_train.jsonl#L275) and [712](leo_train.jsonl#L712).
+All 2,753 rows retain their positions. The same 136 exclusions apply in
+conversation. The two sets of 136 are different. The original corpus
+contains zero instances of the acronym BPE. Netta still grows units by
+merging byte pairs. Changing the words also changes which units grow.
+
+**One change to replay.** On an eligible last replay without a follow-up,
+Leo tries to finish a line before spending the slot. Up to one opening per
+budgeted play enters the search. Each supplies three units. The strongest
+full-order continuation leads to possible exits at word boundaries. After
+an exit a new three-unit context must form and the sentence must end
+without a second fork. The strongest projection competes on the usual
+terms, including landing and the price of copying. A repeated path can
+improve its score once. There are still 64 plays, with extra work inside
+the last replay. Use `--015` to turn this search off.
+
+> **describe a forest**
+>
+> A forest resonates at a frequency the body recognizes — the sound of wind through leaves, a roar through canyons.
+>
+> **Does the wind have a vocabulary?**
+>
+> Listening to the wind is learning the vocabulary of my earliest experience.
+
+Wind, seed 15075. Both turns match 015. The trace shows play 64 winning
+the first turn in Photo2, Wind and City4. Turn two enters through the
+tail at row 1617 offset 109, row 1153 offset 31 and row 1415 offset 10,
+respectively, on seeds 15043, 15075 and 7.
+
+> **What about Berlin?**
+>
+> Paris is a painting and Berlin is a scar that became a garden.
+>
+> **What did the wall split in two?**
+>
+> Leo knows about the wall that split a heart in two.
+>
+> **What grew where the concrete stood?**
+>
+> But the wall fell and where concrete stood, now music grows.
+>
+> **What did that city learn to do?**
+>
+> Berlin is a city that learned the hardest lesson: you can break anything, even a people, but if they remember how to dance, they will put themselves back together.
+
+City4 gave the same four lines on seeds 7, 23, 39, 55, 71, 87, 103 and
+119. The old island kept the story on all eight with two phrasings.
+016 loses that variation. Replay each conversation from a fresh process
+with `./leo leo_train.jsonl --seed N --trace`.
+
+**The cost elsewhere.** Paired wins over the rival answer, summed across
+seeds 7, 19 and 42 with `--sequence --last-half --trace`. For a fixed
+comparison I restored only the five withheld answers at 135, 282, 1651,
+1749 and 1774 to their 015 text in a separate Fresh evaluation file.
+The paired and shuffled speech and the play traces matched the unmodified
+evaluation runs. The scores changed.
+
+| Island and mouth | Families / 555 | Fresh / 591, fixed | Total / 1146 | Shuffled | Verbatim |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original, 015 | 392 | 452 | 844 | 566 | 70 |
+| Revised, 015 | 393 | 432 | 825 | 573 | 70 |
+| Revised, 016 | 398 | 436 | 834 | 559 | 59 |
+
+With the revised targets Fresh scored 427 and 431. One loss on every
+seed was the stained glass window. Here is 016 on Fresh, seed 7.
+
+> **Tell me about light through stained glass.**
+>
+> Glass is sand melted and cooled so quickly that its atoms cannot form a living roof.
+
+I accept this local repair for Photo2, Wind and City4. I am keeping
+015 as the reference. The wider comparison is still ten wins down.
+All 171 internal checks passed. The README check found 235 answers,
+2,753 corpus pairs and zero verbatim matches.
+
+On 20 December I rebuilt the candidate on `codex/leo-016-20261220`.
+All ten conversations above (Photo2, Wind and the eight City4 runs)
+reproduced the recorded output and play traces byte for byte. The full
+015 comparison uses both files from `fa080421`, including its corpus.
+
 ## 015 · What are they evidence of? · 18 December 2026
 
 > **what is memory**

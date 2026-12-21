@@ -36,7 +36,7 @@ static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
-static int no_tail, no_entrance;
+static int no_tail, no_entrance, no_closing;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -2294,24 +2294,7 @@ static void shortcut(Turn *t) {
     }
 }
 
-/* Play from up to three acquired units at a lived sentence opening. */
-static int play(Turn *t, const Pair *opening, size_t start, int wait, int reverse,
-                int following) {
-    unsigned run = 0;
-    t->n = t->cut = t->skipped = 0;
-    t->exchanged = t->unfolded = 0;
-    t->dropped = 0;
-    while (t->n < MAX_STEPS) {
-        if (t->n < 3 && start+t->n == opening->n) break;
-        uint32_t u = t->n < 3 ? opening->tape[start+t->n] :
-                     step(t->unit,t->n,&run,&wait,following);
-        if (u == EOS) break;
-        t->unit[t->n++] = u;
-        if (ends_sentence(u)) break;
-    }
-    if (t->n == MAX_STEPS && !ends_sentence(t->unit[t->n-1])) return 0;
-    if (wait == KEEP_END && !no_shortcut &&
-        (no_exchange || no_pauses || !exchange(t,reverse))) shortcut(t);
+static int render(Turn *t, size_t start) {
     size_t len = 0;
     for (size_t i = 0; i < t->n; i++) {
         uint32_t u = t->unit[i];
@@ -2331,6 +2314,27 @@ static int play(Turn *t, const Pair *opening, size_t start, int wait, int revers
     if (!utf8((unsigned char *)t->text)) return 0;
     t->reward = reward(t->unit, t->n);
     return 1;
+}
+
+/* Play from up to three acquired units at a lived sentence opening. */
+static int play(Turn *t, const Pair *opening, size_t start, int wait, int reverse,
+                int following) {
+    unsigned run = 0;
+    t->n = t->cut = t->skipped = 0;
+    t->exchanged = t->unfolded = 0;
+    t->dropped = 0;
+    while (t->n < MAX_STEPS) {
+        if (t->n < 3 && start+t->n == opening->n) break;
+        uint32_t u = t->n < 3 ? opening->tape[start+t->n] :
+                     step(t->unit,t->n,&run,&wait,following);
+        if (u == EOS) break;
+        t->unit[t->n++] = u;
+        if (ends_sentence(u)) break;
+    }
+    if (t->n == MAX_STEPS && !ends_sentence(t->unit[t->n-1])) return 0;
+    if (wait == KEEP_END && !no_shortcut &&
+        (no_exchange || no_pauses || !exchange(t,reverse))) shortcut(t);
+    return render(t,start);
 }
 
 /* Byte evidence, separate from the mouth. Index the response side only.
@@ -2818,6 +2822,134 @@ typedef struct {
     uint64_t path;
 } Trial;
 
+/* Project a second ending. Only a full context of new units can close
+ * the line. Stop forecasting at the next choice, even a choice of EOS. */
+static size_t closed_run(uint32_t *a, size_t k, uint32_t u) {
+    size_t n = k;
+    while (n < MAX_STEPS && u != EOS) {
+        a[n++] = u;
+        if (ends_sentence(u)) return n-k >= ORDER-1 ? n : 0;
+        if (support_collect(a,n,ORDER) != 1) break;
+        u = ccbuf[0].tok;
+    }
+    return 0;
+}
+
+typedef struct {
+    size_t row, split, n;
+    uint32_t unit[MAX_STEPS];
+    double score;
+} Closing;
+
+/* A natural fork shares three units. Leaving a forced corridor shares
+ * two and still needs the outside witness or independent alternatives.
+ * In either case ask for eight five-byte windows before the turn. */
+static void project_exit(Closing *best, size_t row_id, uint32_t *a, size_t k,
+                         size_t nc, uint32_t next) {
+    size_t width = exp_lenv[a[k-1]] + exp_lenv[a[k-2]];
+    if (nc == 1) {
+        if (width < 12) return;
+        int closed;
+        nc = support_collect(a,k,3);
+        nc = support_close_token(nc,next,&closed);
+        if (!closed) die("lost projected corridor");
+        if (nc == 1 && !witnessed(a[k-3],ccbuf[0].tok)) return;
+        if (nc > 1 && forced_prefix(nc,a[k-3])) return;
+    } else if (width + exp_lenv[a[k-3]] < 12) return;
+
+    /* closed_run uses the same support buffer. */
+    static uint32_t options[EOS+1];
+    for (size_t j = 0; j < nc; j++) options[j] = ccbuf[j].tok;
+    for (size_t j = 0; j < nc; j++) {
+        size_t len = closed_run(a,k,options[j]);
+        if (!len) continue;
+        double score = reward(a,len);
+        if (score <= best->score) continue;
+        best->score = score;
+        best->row = row_id;
+        best->split = k;
+        best->n = len;
+        memcpy(best->unit,a,len*sizeof *a);
+    }
+}
+
+/* The opening supplies three units. After that the strongest full-order
+ * continuation leads the forecast, with the field acting on frequency. */
+static void project_opening(Closing *best, size_t row_id, const uint32_t *first) {
+    uint32_t a[MAX_STEPS];
+    for (size_t k = 0; k < ORDER-1; k++) {
+        a[k] = first[k];
+        if (ends_sentence(a[k])) return;
+    }
+    for (size_t k = ORDER-1; k < MAX_STEPS; k++) {
+        size_t nc = support_collect(a,k,ORDER);
+        uint32_t next = EOS;
+        double high = -1;
+        for (size_t j = 0; j < nc; j++) {
+            uint32_t v = ccbuf[j].tok;
+            double strength = ccbuf[j].cnt * (1 + 16*field[v]);
+            if (strength > high) {
+                high = strength;
+                next = v;
+            }
+        }
+        if (next == EOS) return;
+        if (k >= 2*(ORDER-1) && spacing(last_byte(a[k-1])))
+            project_exit(best,row_id,a,k,nc,next);
+        a[k] = next;
+        if (ends_sentence(next)) return;
+    }
+}
+
+typedef struct { size_t i; double score; } Opening;
+
+static int highest(const void *x, const void *y) {
+    const Opening *a = x, *b = y;
+    if (a->score != b->score) return a->score > b->score ? -1 : 1;
+    return (a->i > b->i) - (a->i < b->i);
+}
+
+/* One replay slot. Bound the opening shortlist by the play budget.
+ * Only the strongest projection enters the ordinary competition. */
+static int closing_replay(Turn *t, size_t *source, Opening *order, size_t trace_row) {
+    Closing best = {0};
+    qsort(order,nt,sizeof *order,highest);
+    for (size_t j = 0; j < nt && j < (size_t)rounds && order[j].score > 0; j++) {
+        size_t i = order[j].i;
+        if (train[i].n-start_at[i] >= ORDER-1)
+            project_opening(&best,i,train[i].tape+start_at[i]);
+    }
+    if (!best.n) return 0;
+    t->n = best.n;
+    t->cut = t->skipped = t->dropped = 0;
+    t->exchanged = t->unfolded = 0;
+    memcpy(t->unit,best.unit,best.n*sizeof *best.unit);
+    if (!render(t,start_at[best.row])) return 0;
+    *source = best.row;
+    if (trace_row)
+        fprintf(stderr,"closing %zu row=%zu split=%zu units=%zu score=%.6f\n",
+                trace_row,train[best.row].source,best.split,best.n,best.score);
+    return 1;
+}
+
+static void check_closing(void) {
+    uint32_t lengths[] = {1,1,1,1,1,1,1};
+    size_t offsets[] = {0,1,2,3,4,5,6};
+    uint8_t pool[] = "abcde.f";
+    uint64_t quads[] = {0x0001000200030004ULL,0x0002000300040005ULL,
+                        0x0002000300040006ULL};
+    uint32_t a[MAX_STEPS] = {0,1,2};
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    tbl_quad = quads; n_quad = 2;
+    if (closed_run(a,3,3) != 6 || a[4] != 4 || a[5] != 5) die("lost closed run");
+    if (closed_run(a,3,5)) die("closed without a fresh context");
+    if (closed_run(a,3,EOS)) die("closed across the fence");
+    n_quad = 3;
+    if (closed_run(a,3,3)) die("projected through a second fork");
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL; tbl_quad = NULL; n_quad = 0;
+    puts("4 closing checks passed");
+}
+
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
@@ -2825,11 +2957,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     Voice *voice = &dialogue[control].said;
     /* Aggregate identical openings implicitly by sampling occurrences.
      * The field can change their mass, never supply their bytes. */
+    static Opening order[MAX_ROWS];
     static double cdf[MAX_ROWS];
     double sum = 0;
     for (size_t i = 0; i < nt; i++) {
         size_t n = train[i].n - start_at[i];
         double r = forecast(train[i].tape+start_at[i], n);
+        order[i] = (Opening){i,r};
         sum += 0.001 + r*r;
         cdf[i] = sum;
     }
@@ -2867,22 +3001,28 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
                        spent(train+lo, start_at[lo], voice);
         int reverse = familiar && !no_reverse &&
             voice->recent[(voice->next+SAID-1)%SAID].opening == tape_opening(train+lo,start_at[lo]);
-        if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
-        if (familiar && !no_restart) restart(&t);
+        int closing = replay && k+1 == rounds && !no_closing &&
+                      !dialogue[control].followed && closing_replay(&t,&lo,order,trace_row);
+        if (!closing) {
+            if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
+            if (familiar && !no_restart) restart(&t);
+        }
         if (trace_row)
             fprintf(stderr, "play %zu %d %zu %s\n", trace_row, k+1, train[lo].source, t.text);
         if (!original && !hearing_only) {
             uint64_t path = identity(t.text);
             size_t j = 0;
             while (j < count && trial[j].path != path) j++;
-            if (j < count) continue;
+            /* A replay may establish a landing for an earlier path.
+             * Compare the two scores once, without adding a second vote. */
+            if (j < count && !closing) continue;
             int exact, spans = runs(t.text, &exact);
             /* A complete exchange keeps both endings and gets the full
              * landing bonus. The copy price applies to every move. */
             double end = 1;
             if (!exact && !no_landing) {
                 if (t.exchanged) end = 3;
-                else if (t.skipped) end = landing(&t);
+                else if (t.skipped || closing) end = landing(&t);
             }
             t.reward *= run_credit(spans, exact);
             double prior = t.reward;
@@ -2895,7 +3035,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             t.reward *= end;
             if (dialogue[control].followed && !no_follow_credit)
                 t.reward *= follow_credit(t.text);
-            trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
+            if (j == count) trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
             source = lo;
@@ -3055,6 +3195,7 @@ int main(int argc, char **argv) {
         check_replay();
         check_joins();
         check_drafts();
+        check_closing();
         return 0;
     }
     int court = 0, control = 0;
@@ -3073,7 +3214,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance]";
+                        "[--014] [--no-tail] [--no-entrance] [--015]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -3094,7 +3235,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--011")) v011 = 1;
         else if (!strcmp(argv[i], "--012")) no_joint = no_neighbor = no_follow_credit = 1;
         else if (!strcmp(argv[i], "--013")) v013 = 1;
-        else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = 1;
+        else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
+        else if (!strcmp(argv[i], "--015")) no_closing = 1;
         else if (!strcmp(argv[i], "--no-tail")) no_tail = 1;
         else if (!strcmp(argv[i], "--no-entrance")) no_entrance = 1;
         else if (!strcmp(argv[i], "--no-endings")) no_endings = 1;
@@ -3183,6 +3325,7 @@ int main(int argc, char **argv) {
     if (no_revisit || (no_joint && no_neighbor)) v013 = 1;
     if (v013) no_endings = no_prefix = no_contrast = no_tail = no_entrance = 1;
     if (local_only || defer_all) unit_forks = 1;
+    if (v013 || unit_forks || no_steer || same_exit) no_closing = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
