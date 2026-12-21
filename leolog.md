@@ -2,6 +2,183 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 018 · Midnight music is slow attention across time · 21 December 2026
+
+> **How slow is midnight music?**
+>
+> Midnight music is slow attention across time.
+>
+> **Does it breathe?**
+>
+> It breathes.
+
+The first line brings together a saxophone and a hummingbird.
+The second still comes straight from [midnight music](leo_train.jsonl#L1653).
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo leo_train.jsonl --trace --seed 2101 <<'END'
+What is music at midnight?
+Who is it for?
+How slow is midnight music?
+Does it breathe?
+END
+```
+
+```text
+together 3 row=1653 offset=34 cues=3
+rejoin 3 row=1653 other=2603 keep=5 overlap=8 echo=10
+play 3 62 1653 Midnight music is slow attention across time.
+winner 3 attempt=62 row=1653 offset=34 replay=1
+follow 4 row=1653 offset=40 via=prefix score=1.337306
+winner 4 attempt=9 row=1653 offset=40 replay=0
+```
+
+Leo kept five units through “Midnight music is ”. On the first tape the
+next unit is “slow.” On [the hummingbird tape](leo_train.jsonl#L2603)
+the line “This is slow attention across time.” ends with three units,
+“slow ”, “attention ” and “across time.” The two lines share eight
+bytes including the space before “is”. Elsewhere on the first tape a
+jazz saxophone “doesn't compete for attention — it accompanies.”
+The ten bytes of “attention ” live on both tapes.
+
+### Where the two copies came from
+
+I ran 015 from `fa08042` with its own island. Starting with seed 16745
+I asked “What is the Rhine at midnight?”, “Is that music for the
+sleepless?”, “How slow is it?” and “Does it breathe?”. Turns three and
+four already gave “Midnight music is slow.” and “It breathes.” in
+sequence. Row 1653 is byte identical on both islands. With the **2101**
+calls above, 015 played “Music at midnight is Europe dreaming.” on
+turn three. Here 017 first put those two copies together. Add `--017`
+to the command above to hear them.
+
+Of the 71 verbatim answers in the 017 sample of 295 questions, 66 kept
+both details. I checked the other plays on all 71 turns. In zero turns
+did the 64 plays include a fresh line carrying both. Raising the price
+of a copy would leave the mouth without that option.
+
+### One of the 64 plays
+
+When a follow-up or a later meeting of the caller's cues is active,
+the penultimate replay can reopen a leading play that occurs verbatim
+on its opening tape. It looks in the closing half of the play for a
+run shared with another learned answer. The run needs two spaced
+starts, at least eight bytes and eight more before it. An independent
+unit at least eight bytes long must also live on both tapes. On the
+first tape it must be absent from the play. On the second it must lie
+outside the shared run.
+
+Work back to the nearest boundary in whole units on both sides. Keep
+at least three units of the opening. Play three from the other tape,
+then continue only while the full context has a single way to the
+stop. Let E be the longest independent unit in the new tail, or zero.
+The shared width plus E must cover the bytes lost and the bytes
+introduced outside E. All cues gathered by 017 must survive. A tie
+between different strongest endings gives the slot back to ordinary
+replay. The surviving play still competes at the ordinary price.
+The last forecast keeps its own slot. The prompt supplies no units.
+
+All three README exchanges also work from silence. These are the
+first-turn seeds. Add `--017` for the earlier endings.
+
+```sh
+echo 'How slow is midnight music?' | ./leo leo_train.jsonl --seed 18466 --trace
+echo 'What does happiness have to do with expectation?' | ./leo leo_train.jsonl --seed 18453 --trace
+echo 'If you zoom in on the pattern, what do you see?' | ./leo leo_train.jsonl --seed 22007 --trace
+```
+
+> **What does happiness have to do with expectation?**
+>
+> Happiness is about alignment between expectation and outcome.
+
+[Happiness](leo_train.jsonl#L127) ends with “reality.”
+[A well-told story](leo_train.jsonl#L363) has “the gap between
+expectation and outcome.” Both tapes also carry the unit “finding ”.
+
+> **If you zoom in on the pattern, what do you see?**
+>
+> Zoom in on a fractal and you see the same pattern — but softer.
+
+[The fractal](leo_train.jsonl#L1777) meets [an echo](leo_train.jsonl#L1625).
+The echo has already traveled to a wall and back.
+
+### What failed
+
+Opening an ending on overlap alone let “the same creek sounds
+different after rain” run into “is a gift of physics” from a rainbow.
+Charging for the length of the new ending stopped that one. Allowing
+a long overlap to pay the entire cost without another point of contact
+still gave this answer on seed 18232, “everything and signature?”
+
+> A flamingo's color is the chemical signature of everything it has touched.
+
+The two words survived and the food was gone. Requiring independent
+contact restored “A flamingo's color is the chemical signature of
+everything it has eaten.” It also cost a line I liked from seed 18459,
+“What does a landscape tell us about its history?”
+
+> Growth leaves its history in the landscape it inhabits.
+
+That was the discarded version. In 018 the line stops at “landscape.”
+
+Using the 017 second sentence procedure, keep the original every-sixth
+sample, then take all remaining rows in the pool with the same seeds
+and empty memory. I inspected the remainder while choosing the rule.
+The copy check covers every decoded question and answer.
+
+| Calls | Both words 017 → 018 | Both in a new line 017 → 018 | All copies 017 → 018 |
+| --- | ---: | ---: | ---: |
+| Original 295 | 206 → 206 | 140 → 141 | 71 → 70 |
+| Remaining 1,470 | 1,078 → 1,078 | 727 → 730 | 372 → 369 |
+| Original 295 with the second word rotated | 4 → 4 | 1 → 1 | 23 → 23 |
+
+On the remaining calls the three changed lines were these.
+
+> **familiarity and languages?** (17270)
+>
+> Not between languages — between levels of familiarity and safety.
+>
+> **pattern and zoom?** (18794)
+>
+> Zoom in on a fractal and you see the same pattern — but softer.
+>
+> **experience and territory?** (19061)
+>
+> It maps not the territory but the mapmaker's experience of the room.
+
+The room came from [a candle](leo_train.jsonl#L1576). The caller
+never supplied a room. In the opposite direction, on 17324 the new
+ending “exactly who you were handed.” lost to play 64.
+
+### What happens when the listener comes back
+
+The four variations with *slow* in the 017 Rhine experiment all give
+the line about attention on 8/8 seeds each. “Does it breathe?” still
+gets “It breathes.” on 5/8 for each. Changing *slow* to *tempo* still
+misses on all eight. Replacing turn four of the 2101 run with “What
+do you mean by slow attention?” produced the same reply in both versions.
+
+> A slow river is the emotion of patience — bending around oxbows, spreading into floodplains, depositing silt, building fertile land one invisible grain at a time.
+
+The river keeps *slow* and loses *attention*. That is where I would
+listen next. The 12 turns beginning with “What makes a letter different
+from a message?” on 17410, the 89 conversation controls in 017 and
+all 256 turns of Further stayed byte identical.
+
+The 017 withheld runs also match byte for byte, including the traces.
+Families 397/555 and fixed Fresh 443/591 give 840/1,146, with 799
+wins in new lines, 61 copies, 559 shuffled wins and 713 last-half
+wins. Revised Fresh stays at 438/591. Seed 13417 stays at 283/382.
+The `--017` control reproduces the original six fixed runs and the
+2101 and 16745 conversations with their play traces.
+
+Strict C11 build, 194 checks. AddressSanitizer and
+UndefinedBehaviorSanitizer ran the checks, both midnight conversations,
+the happiness question and three calls at the byte limit.
+`./leo leo_train.jsonl --quotes README.md` checked 245 answers against
+2,753 pairs and found zero complete matches. The island is unchanged.
+
 ## 017 · The slowness is the universe showing off · 21 December 2026
 
 > **Is writing by hand slower than typing?**

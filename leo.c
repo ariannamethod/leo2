@@ -36,7 +36,7 @@ static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
-static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit;
+static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -2982,17 +2982,22 @@ typedef struct {
     uint64_t path;
 } Trial;
 
-/* Project a second ending. Only a full context of new units can close
- * the line. Stop forecasting at the next choice, even a choice of EOS. */
-static size_t closed_run(uint32_t *a, size_t k, uint32_t u) {
-    size_t n = k;
-    while (n < MAX_STEPS && u != EOS) {
-        a[n++] = u;
-        if (ends_sentence(u)) return n-k >= ORDER-1 ? n : 0;
-        if (support_collect(a,n,ORDER) != 1) break;
-        u = ccbuf[0].tok;
+/* A forecast ends at the next choice, including a choice of EOS. */
+static size_t finish_run(uint32_t *a, size_t n) {
+    while (!ends_sentence(a[n-1])) {
+        if (n == MAX_STEPS || support_collect(a,n,ORDER) != 1 || ccbuf[0].tok == EOS)
+            return 0;
+        a[n++] = ccbuf[0].tok;
     }
-    return 0;
+    return n;
+}
+
+/* A projected ending needs a full context of new units. */
+static size_t closed_run(uint32_t *a, size_t k, uint32_t u) {
+    if (k == MAX_STEPS || u == EOS) return 0;
+    a[k] = u;
+    size_t n = finish_run(a,k+1);
+    return n >= k+ORDER-1 ? n : 0;
 }
 
 typedef struct {
@@ -3092,6 +3097,169 @@ static int closing_replay(Turn *t, size_t *source, Opening *order, size_t trace_
     return 1;
 }
 
+/* A byte overlap can survive two different histories of merging. Work
+ * back to the last place where both tapes can turn in whole units.
+ * Leave the acquired opening intact. */
+static size_t align_turn(const Turn *a, size_t removed, const Pair *b, size_t pos,
+                         size_t width, size_t *start) {
+    size_t j = 0, off = 0, back = 0;
+    while (off + exp_lenv[b->tape[j]] < pos) off += exp_lenv[b->tape[j++]];
+    for (size_t i = a->n; i > ORDER-1;) {
+        back += exp_lenv[a->unit[--i]];
+        if (back < removed) continue;
+        size_t shared = back - removed;
+        if (shared > width) break;
+        while (j && pos-off < shared) off -= exp_lenv[b->tape[--j]];
+        if (pos-off == shared) { *start = j; return i; }
+    }
+    return 0;
+}
+
+/* Look for a second contact outside the overlap. The first tape
+ * has already put aside every unit in the standing play. */
+static int second_contact(const Pair *p, const uint8_t *elsewhere, size_t left, size_t right) {
+    size_t offset = 0;
+    for (size_t i = 0; i < p->n; i++) {
+        uint32_t u = p->tape[i];
+        size_t end = offset+exp_lenv[u];
+        if (elsewhere[u] && (end <= left || offset >= right)) return 1;
+        offset = end;
+    }
+    return 0;
+}
+
+/* Reopen a literal play at a shared run in its closing half. Count
+ * the run and at most one independent unit in the new ending against
+ * what disappears and what the second tape introduces. An equally
+ * supported different ending leaves the ordinary replay in charge. */
+static int rejoin(Turn *out, const Turn *a, size_t source, size_t trace_row) {
+    size_t len = strlen(a->text);
+    const Pair *first = train+source;
+    if (len < 17 || !ends_sentence(a->unit[a->n-1]) || !strstr(first->a,a->text)) return 0;
+    uint8_t elsewhere[EOS] = {0};
+    for (size_t i = 0; i < first->n; i++) {
+        uint32_t u = first->tape[i];
+        elsewhere[u] = exp_lenv[u] >= 8;
+    }
+    for (size_t i = 0; i < a->n; i++) elsewhere[a->unit[i]] = 0;
+
+    size_t best = 0, other = 0, split = 0, anchor = 0;
+    int tied = 0;
+    /* Bound repeated probes on long or highly repetitive tapes. */
+    size_t budget = nt + MAX_STEPS;
+    for (size_t n = len-1; n >= 16 && n >= len/2; n--) {
+        if (n < len-1 && !spacing(a->text[n])) continue;
+        const char *end = a->text+n;
+        for (uint32_t j = head[fingerprint(end-8)]; j; j = index8[j].next) {
+            if (!budget) return 0;
+            budget--;
+            size_t pos = (size_t)index8[j].pos+8;
+            const Pair *b = train+index8[j].row;
+            if (b == first || !spacing(b->a[pos]) || memcmp(b->a+pos-8,end-8,8)) continue;
+            size_t common = 0, edges = 0;
+            for (size_t k = 1; k <= pos && k < n; k++) {
+                char c = a->text[n-k];
+                if (c != b->a[pos-k] || c == '.' || c == '?' || c == '!' || c == '\n') break;
+                if (spacing(c) && !spacing(a->text[n-k+1])) { common = k; edges++; }
+            }
+            if (edges < 2 || common < 8 || n-common < 8) continue;
+            size_t start;
+            size_t keep = align_turn(a,len-n,b,pos,common,&start);
+            if (!keep || b->n-start < ORDER-1 || keep+ORDER-1 > MAX_STEPS) continue;
+            Turn t;
+            memcpy(t.unit,a->unit,keep*sizeof *a->unit);
+            for (size_t i = 0; i < ORDER-1; i++)
+                t.unit[keep+i] = b->tape[start+i];
+            if (ends_sentence(t.unit[keep]) || ends_sentence(t.unit[keep+1])) continue;
+            t.n = finish_run(t.unit,keep+ORDER-1);
+            if (!t.n || !render(&t,start_at[source])) continue;
+
+            size_t size = strlen(t.text), echo = 0;
+            if (size < n+8 || !strcmp(end,t.text+n)) continue;
+            for (size_t i = t.n, tail = 0; i > keep;) {
+                uint32_t u = t.unit[--i];
+                tail += exp_lenv[u];
+                if (tail > size-n) break;
+                if (elsewhere[u] && exp_lenv[u] > echo) echo = exp_lenv[u];
+            }
+            size_t strength = common + echo;
+            if (strength < best || strength < (len-n)+(size-n-echo)) continue;
+            if (!echo && !second_contact(b,elsewhere,pos-common,pos)) continue;
+            if (linked_cues && !carries(t.text,size,linked_cues)) continue;
+            if (strength == best) {
+                if (strcmp(out->text,t.text)) tied = 1;
+                continue;
+            }
+            tied = 0;
+            best = strength;
+            other = b->source;
+            split = keep;
+            anchor = echo;
+            out->n = t.n;
+            memcpy(out->unit,t.unit,t.n*sizeof *t.unit);
+            strcpy(out->text,t.text);
+            out->reward = t.reward;
+            out->cut = out->skipped = out->dropped = 0;
+            out->exchanged = out->unfolded = 0;
+        }
+    }
+    if (!best || tied) return 0;
+    if (trace_row)
+        fprintf(stderr,"rejoin %zu row=%zu other=%zu keep=%zu overlap=%zu echo=%zu\n",
+                trace_row,first->source,other,split,best-anchor,anchor);
+    return 1;
+}
+
+static void check_rejoin(void) {
+    /* The two tapes learned different boundaries around the same run. */
+    const char *unit[] = {"The ","winter ","sky ","is ","dark."," A ","sapphire ","shines.",
+                          "Water is ","dark ","at dusk.","at dawn.","Sea is ","red."};
+    uint8_t pool[128];
+    size_t offsets[14], pos = 0;
+    uint32_t lengths[14];
+    for (size_t i = 0; i < 14; i++) {
+        offsets[i] = pos;
+        lengths[i] = (uint32_t)strlen(unit[i]);
+        memcpy(pool+pos,unit[i],lengths[i]);
+        pos += lengths[i];
+    }
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    train[0] = (Pair){.a="The winter sky is dark. A sapphire shines.",
+                      .tape=(uint32_t[]){0,1,2,3,4,5,6,7},.n=8};
+    train[1] = (Pair){.a="Water is dark sapphire at dusk.",
+                      .tape=(uint32_t[]){8,9,6,10},.n=4};
+    train[2] = (Pair){.a="Sea is dark sapphire at dawn.",
+                      .tape=(uint32_t[]){12,9,6,11},.n=4};
+    nt = 2; bytes = sizeof pool;
+    start_at[0] = 0;
+    index_replies();
+    Turn a = {.unit={0,1,2,3,4},.n=5}, out;
+    if (!render(&a,0) || !rejoin(&out,&a,0,0) || out.n != 7 || out.unit[4] != 9 ||
+        strcmp(out.text,"The winter sky is dark sapphire at dusk.")) die("lost second contact");
+    size_t split;
+    if (align_turn(&a,1,train+1,13,3,&split)) die("cut outside the shared run");
+    a.unit[4] = 13;
+    if (!render(&a,0) || rejoin(&out,&a,0,0)) die("reopened an original line");
+    a.unit[4] = 4;
+    uint8_t here[14] = {0};
+    here[6] = 1;
+    if (second_contact(train+1,here,14,22)) die("counted the overlap twice");
+    if (!second_contact(train+1,here,5,13)) die("lost a contact on the right");
+    if (!second_contact(train+1,here,23,30)) die("lost a contact on the left");
+    train[0].n = 5;
+    if (!render(&a,0) || rejoin(&out,&a,0,0)) die("borrowed an unsupported ending");
+    train[0].n = 8;
+    free(index8);
+    memset(head,0,sizeof head);
+    nt = 3;
+    index_replies();
+    if (rejoin(&out,&a,0,0)) die("broke an ending tie by row order");
+    free(index8); index8 = NULL;
+    memset(head,0,sizeof head);
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("8 shared ending checks passed");
+}
+
 static void check_closing(void) {
     uint32_t lengths[] = {1,1,1,1,1,1,1};
     size_t offsets[] = {0,1,2,3,4,5,6};
@@ -3161,9 +3329,14 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
                        spent(train+lo, start_at[lo], voice);
         int reverse = familiar && !no_reverse &&
             voice->recent[(voice->next+SAID-1)%SAID].opening == tape_opening(train+lo,start_at[lo]);
+        /* Use the penultimate replay. Keep the final forecast and
+         * fall back to the original draw when the overlap fails. */
+        int joined = replay && k+3 == rounds && !no_rejoin && attempt &&
+                     (linked_cues || dialogue[control].followed) && rejoin(&t,winner,source,trace_row);
+        if (joined) lo = source;
         int closing = replay && k+1 == rounds && !no_closing &&
                       !dialogue[control].followed && closing_replay(&t,&lo,order,trace_row);
-        if (!closing) {
+        if (!closing && !joined) {
             if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
             if (familiar && !no_restart) restart(&t);
         }
@@ -3360,6 +3533,7 @@ int main(int argc, char **argv) {
         check_drafts();
         check_closing();
         check_together();
+        check_rejoin();
         return 0;
     }
     int court = 0, control = 0;
@@ -3378,7 +3552,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit]";
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -3401,6 +3575,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--017")) no_rejoin = 1;
         else if (!strcmp(argv[i], "--016")) no_gather = 1;
         else if (!strcmp(argv[i], "--no-pair-credit")) no_pair_credit = 1;
         else if (!strcmp(argv[i], "--no-tail")) no_tail = 1;
@@ -3493,6 +3668,7 @@ int main(int argc, char **argv) {
     if (local_only || defer_all) unit_forks = 1;
     if (v013 || unit_forks || no_steer || same_exit) no_closing = 1;
     if (no_closing || no_span_pairs || no_revisit || first_only || no_link) no_gather = 1;
+    if (no_gather) no_rejoin = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
