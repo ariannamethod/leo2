@@ -1,4 +1,4 @@
-/* Leo, first island. GPL-3.0. Adapted 2026-12-14 from Arianna Method
+/* Leo, first island. AGPL-3.0. Adapted 2026-12-14 from Arianna Method
  * Netta's netta_mouth.c (896a7686dbe9027c26e975a446398e854dda6a72).
  * The merge frontier, packed support and corridor exit come from Netta.
  * Changes: fenced tapes, a dialogue field, whole-turn play and a blind court.
