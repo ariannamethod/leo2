@@ -36,7 +36,7 @@ static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
-static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
+static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin, no_recall;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -986,7 +986,7 @@ typedef struct {
     Voice said;
     Utterance last;
     double pickup;
-    int followed;
+    int followed, recalled;
 } Dialogue;
 static Dialogue dialogue[2];
 
@@ -1603,15 +1603,20 @@ static double follow_credit(const char *s) {
 /* A familiar frame can surround a much stronger new cue. Compare
  * complete runs, keeping only consecutive first positions. For an
  * alternate ending charge at most its four bytes and the boundary. */
-static double competition(void) {
+static double competition(int whole) {
     double best = 0, sum = 0;
     size_t next = 0;
     for (size_t i = 0; i < nactive; i++) {
         const Echo *e = active+touched[i];
         Cue *q = cue+e->first;
-        q->extra = 0;
-        if (lookup(spoken,e->key)->key) { next = 0; continue; }
-        if (q->end && nendings && !no_endings) {
+        if (!whole) q->extra = 0;
+        /* A new start can share an interior window with a different
+         * run in the last answer. Keep that run whole for recall. */
+        if ((!whole || (e->key>>32) == ' ') && lookup(spoken,e->key)->key) {
+            next = 0;
+            continue;
+        }
+        if (!whole && q->end && nendings && !no_endings) {
             for (size_t j = i+1; j < nactive && j <= i+5; j++) {
                 const Echo *v = active+touched[j];
                 if (v->first != e->first+(j-i) || lookup(spoken,v->key)->key) break;
@@ -1666,7 +1671,7 @@ static int follow(const Utterance *last, double pickup, double mass,
                   double *fresh, size_t trace_row) {
     if (!last->n || !mass || !nactive || (no_joint && no_neighbor)) return 0;
     listen_back(last);
-    double strongest = v013 ? 0 : competition();
+    double strongest = v013 ? 0 : competition(0);
     double minimum = fmax(0.125,strongest/4);
     int found = 0;
     for (size_t r = 0; r < nt; r++) {
@@ -1815,23 +1820,23 @@ static void check_ending(void) {
     Utterance *last = &dialogue[0].last;
     charge("Goldz?",NULL);
     listen_back(last);
-    double minimum = competition();
+    double minimum = competition(0);
     if (!minimum || contact("Gold.",5).peak[CALL] < minimum) die("lost shorter form");
     double first = cue[0].extra;
-    if (competition() != minimum || cue[0].extra != first) die("counted ending twice");
+    if (competition(0) != minimum || cue[0].extra != first) die("counted ending twice");
     no_endings = 1;
     charge("Goldz?",NULL);
     listen_back(last);
-    competition();
+    competition(0);
     if (contact("Gold.",5).peak[CALL]) die("extension control");
     no_endings = 0;
     charge("Gold!",NULL);
     listen_back(last);
-    competition();
+    competition(0);
     if (!contact("Goldz.",6).peak[CALL]) die("lost longer form");
     charge("Mountain.",NULL);
     listen_back(last);
-    minimum = competition();
+    minimum = competition(0);
     if (contact("Mount.",6).peak[CALL]) die("unlearned partial ending");
     if (contact("Mountain.",9).peak[CALL] < minimum) die("lost exact edge");
     for (size_t i = 0; i < nactive; i++) cue[active[touched[i]].first].repeated = 1;
@@ -1883,6 +1888,11 @@ static int carries(const char *s, size_t n, size_t count) {
     return 0;
 }
 
+static int run_start(uint64_t key) {
+    return (key>>32) == ' ' && (key&255) != ' ' && (key>>8 & 255) != ' ' &&
+           (key>>16 & 255) != ' ' && (key>>24 & 255) != ' ';
+}
+
 /* First occurrences arrive in input order. A complete run must have
  * four non-space bytes, the same minimum strength as a follow-up and
  * a trigram with learned credit across the question/answer boundary.
@@ -1894,8 +1904,7 @@ static size_t gather(const char *q, int control, double *fresh, double mass, siz
         const Echo *e = active+touched[i];
         uint64_t key = e->key;
         if ((key>>32) == ' ') {
-            width = (key&255) != ' ' && (key>>8 & 255) != ' ' &&
-                    (key>>16 & 255) != ' ' && (key>>24 & 255) != ' ';
+            width = run_start(key);
             strength = peak = 0;
         } else if (width && e->first == next) width++;
         else width = 0;
@@ -2012,6 +2021,11 @@ static void check_together(void) {
 
 static size_t revisit(const Pair *p, size_t current);
 
+typedef struct { size_t row, n, opening[4]; } Recall;
+static void recall(const Dialogue *ear, double mass, double *pool, Recall *region,
+                   size_t trace_row);
+static void place_recall(const Recall *region, size_t trace_row);
+
 static void hear(const char *q, int control, int continuous, size_t trace_row) {
     static double fresh[EOS], focus[BINS];
     Dialogue *ear = &dialogue[control];
@@ -2102,6 +2116,10 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
     linked_cues = 0;
     if (!ear->followed && !no_gather && mass_now)
         linked_cues = gather(q,control,fresh,mass_now,trace_row);
+    Recall region = {0};
+    if (!no_recall && !ear->followed && !linked_cues)
+        recall(ear,mass_now,fresh,&region,trace_row);
+    ear->recalled = region.n != 0;
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
         fresh[u] *= idf[u] * idf[u];
@@ -2110,6 +2128,7 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
     double carry = continuous ? carry_over(ear->state, fresh, nunits) : 0;
     for (size_t u = 0; u < nunits; u++)
         field[u] = ear->state[u] = carry * ear->state[u] + (peak ? fresh[u] / peak : 0);
+    if (ear->recalled) place_recall(&region,trace_row);
     /* A displaced first sentence spoke into the field. Let every tape
      * reconsider its opening against that same pooled field. */
     if (reconsider)
@@ -2235,7 +2254,7 @@ typedef struct {
     char text[MAX_TURN+1];
 } Turn;
 
-static double reward(const uint32_t *em, size_t n) {
+static double unit_mass(const uint32_t *em, size_t n) {
     double credit = 0;
     uint64_t seen[EOS/64+1] = {0};
     for (size_t i = 0; i < n; i++) {
@@ -2244,7 +2263,11 @@ static double reward(const uint32_t *em, size_t n) {
         if (!(seen[u/64] & bit)) credit += field[u];
         seen[u/64] |= bit;
     }
-    return credit / sqrt((double)n);
+    return credit;
+}
+
+static double reward(const uint32_t *em, size_t n) {
+    return unit_mass(em,n) / sqrt((double)n);
 }
 
 /* A shortcut keeps the last unit. Test how much of the field still
@@ -2520,6 +2543,197 @@ static void index_replies(void) {
             head[h] = n;
         }
     }
+}
+
+/* Listen for a phrase the caller has just handed back. Align the
+ * charged windows with the winner, in order and at both boundaries.
+ * Two starts need four following bytes each. At least one of those
+ * starts must have been Leo's contribution on the preceding turn. */
+typedef struct { size_t at, width; double strength; } Phrase;
+
+static Phrase returned_phrase(const Utterance *last) {
+    Phrase best = {0};
+    size_t start = 0, next = 0, length = 0, starts = 0;
+    int fresh = 0;
+    double weight = 0;
+    for (size_t i = 0; i+3 <= last->len; i++) {
+        uint64_t key = window(last->text,i,last->len);
+        const Echo *e = lookup(active,key);
+        if (!e->key || e->first != next) {
+            length = starts = 0;
+            weight = 0;
+            fresh = 0;
+        }
+        if (!e->key) continue;
+        next = e->first+1;
+        if (!length) {
+            if ((key>>32) != ' ') continue;
+            start = i;
+        }
+        if (run_start(key)) {
+            starts++;
+            if (last->novel[i]) fresh = 1;
+        }
+        weight += e->strength/ceiling;
+        length++;
+        if ((key&255) == ' ' && (key>>8 & 255) != ' ' && length >= 8 &&
+            starts >= 2 && fresh && weight > best.strength)
+            best = (Phrase){start,length+2,weight};
+    }
+    return best;
+}
+
+/* Recover one place from the actual spoken bytes. Neither the opening
+ * row nor the origin of a borrowed ending was stored in memory. */
+static void recall(const Dialogue *ear, double mass, double *pool, Recall *region,
+                   size_t trace_row) {
+    const Utterance *last = &ear->last;
+    if (!last->n || !mass || !nactive) return;
+    Phrase a = returned_phrase(last);
+    /* A fresh cue with a quarter of the strength still has the floor,
+     * as in follow(). The ordinary hearing paths have first refusal. */
+    if (!a.width || a.strength <= 4*competition(1)) return;
+    const char *text = last->text+a.at;
+    size_t r = nt, at = 0;
+    for (uint32_t j = head[fingerprint(text)]; j; j = index8[j].next) {
+        const char *s = train[index8[j].row].a;
+        size_t pos = index8[j].pos;
+        if ((pos && fold(s[pos-1]) != ' ') || strncmp(s+pos,text,a.width) ||
+            fold(s[pos+a.width]) != ' ') continue;
+        if (r != nt) return;
+        r = index8[j].row;
+        at = pos;
+    }
+    if (r == nt) return;
+
+    const Pair *p = train+r;
+    size_t left = 0, prior = 0, middle = 0, pos = 0;
+    while (middle < p->n) {
+        size_t end = after_sentence(p,middle);
+        for (size_t j = middle; j < end; j++) pos += exp_lenv[p->tape[j]];
+        if (at < pos) {
+            if (at+a.width > pos) return;
+            break;
+        }
+        left = prior;
+        prior = middle;
+        middle = end;
+    }
+    if (middle == p->n) return;
+
+    /* Two sentences either way can vote. If there is no other opening,
+     * the phrase may have come from an ending whose start is still new. */
+    size_t right = 0;
+    for (size_t i = left; i < p->n && right < 2;) {
+        size_t end = after_sentence(p,i);
+        if (i > middle) right++;
+        if (i != middle && end-i >= ORDER && !spent(p,i,&ear->said))
+            region->opening[region->n++] = i;
+        i = end;
+    }
+    if (!region->n && after_sentence(p,middle)-middle >= ORDER && !spent(p,middle,&ear->said))
+        region->opening[region->n++] = middle;
+    if (!region->n) return;
+    region->row = r;
+    for (size_t i = 0; i < region->n; i++)
+        cast_vote(pool,p,region->opening[i],mass*mass,0);
+    if (trace_row)
+        fprintf(stderr,"recall %zu row=%zu offset=%zu bytes=%zu openings=%zu\n",
+                trace_row,p->source,middle,a.width,region->n);
+}
+
+/* One opening per tape, as always. Keep the one carrying the greatest
+ * total field on distinct units within reach of a single play. */
+static void place_recall(const Recall *region, size_t trace_row) {
+    const Pair *p = train+region->row;
+    double best = -1;
+    for (size_t j = 0; j < region->n; j++) {
+        size_t i = region->opening[j], n = 0;
+        while (i+n < p->n && n < MAX_STEPS)
+            if (ends_sentence(p->tape[i+n++])) break;
+        double strength = unit_mass(p->tape+i,n);
+        if (strength > best) {
+            best = strength;
+            start_at[region->row] = i;
+        }
+    }
+    if (trace_row)
+        fprintf(stderr,"recall-opening %zu row=%zu offset=%zu\n",
+                trace_row,p->source,start_at[region->row]);
+}
+
+static void check_recall(void) {
+    const char *unit[] = {"Calm ","seas ","glow ","blue."," Silver ","glass ","holds ",
+                          "light."," A ","bell ","rings ","twice.","Dusk.","Class."};
+    uint8_t pool[128];
+    size_t offsets[14], pos = 0;
+    uint32_t lengths[14];
+    for (size_t i = 0; i < 14; i++) {
+        offsets[i] = pos;
+        lengths[i] = (uint32_t)strlen(unit[i]);
+        memcpy(pool+pos,unit[i],lengths[i]);
+        pos += lengths[i];
+    }
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    train[0] = (Pair){.a="Calm seas glow blue. Silver glass holds light. A bell rings twice.",
+                      .tape=(uint32_t[]){0,1,2,3,4,5,6,7,8,9,10,11},.n=12};
+    train[1] = (Pair){.a="Class.",.tape=(uint32_t[]){13},.n=1};
+    nt = 16; bytes = 2*sizeof pool;
+    for (size_t i = 2; i < nt; i++)
+        train[i] = (Pair){.a="Dusk.",.tape=(uint32_t[]){12},.n=1};
+    map_echoes();
+    index_replies();
+    memset(dialogue,0,sizeof dialogue);
+    Dialogue *ear = dialogue;
+    charge("Silver?",NULL);
+    leave_voice(&ear->last,"Silver glass holds light.",train[0].tape+4,4);
+    charge("Glass silver?",NULL);
+    if (returned_phrase(&ear->last).width) die("reversed a returned phrase");
+    charge("Glass?",NULL);
+    if (returned_phrase(&ear->last).width) die("one word became a phrase");
+    charge("Class?",NULL);
+    listen_back(&ear->last);
+    if (competition(0) || !competition(1)) die("a shared ending hid a new word");
+    charge("Silver glass twice?",NULL);
+    listen_back(&ear->last);
+    double votes[14] = {0};
+    Recall region = {0};
+    recall(ear,1,votes,&region,0);
+    if (region.n) die("overrode a new subject");
+    charge("SILVER glass?",NULL);
+    listen_back(&ear->last);
+    recall(ear+1,1,votes,&region,0);
+    if (region.n) die("returned another player's phrase");
+    recall(ear,1,votes,&region,0);
+    if (region.n != 2 || !votes[0] || votes[4] || !votes[8]) die("lost a neighboring opening");
+    memset(field,0,sizeof field);
+    field[9] = 1;
+    place_recall(&region,0);
+    if (start_at[0] != 8) die("ignored the stronger opening");
+    remember(&ear->said,(Spoken){1,tape_opening(train,0)});
+    remember(&ear->said,(Spoken){2,tape_opening(train,8)});
+    region = (Recall){0};
+    recall(ear,1,votes,&region,0);
+    if (region.n != 1 || region.opening[0] != 4) die("lost an unspoken opening");
+    remember(&ear->said,(Spoken){3,tape_opening(train,4)});
+    region = (Recall){0};
+    recall(ear,1,votes,&region,0);
+    if (region.n) die("reopened spent context");
+    free(index8);
+    memset(head,0,sizeof head);
+    train[1] = train[0];
+    index_replies();
+    ear->said = (Voice){0};
+    recall(ear,1,votes,&region,0);
+    if (region.n) die("chose an ambiguous source");
+    leave_voice(&ear->last,"Silver glass holds light.",train[0].tape+4,4);
+    if (returned_phrase(&ear->last).width) die("claimed a phrase from the caller");
+    charge("",NULL);
+    free(index8); index8 = NULL;
+    memset(head,0,sizeof head);
+    free(background); background = NULL; nbackground = 0;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("11 returned phrase checks passed");
 }
 
 /* Caller guarantees at least eight bytes from this position. */
@@ -3355,13 +3569,15 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             double end = 1;
             if (!exact && !no_landing) {
                 if (t.exchanged) end = 3;
-                else if (t.skipped || closing) end = landing(&t);
+                else if (t.skipped || closing || dialogue[control].recalled) end = landing(&t);
             }
             t.reward *= run_credit(spans, exact);
             double prior = t.reward;
             /* A completed path can earn up to tenfold credit. In the
-             * final-only control, replay sees exactly the 003 scores. */
-            if (!no_echo) t.reward *= 1 + 9*resound(t.text);
+             * final-only control, replay sees exactly the 003 scores.
+             * A returned phrase has already opened a context. Reward
+             * the landing instead of paying again for its wording. */
+            if (!no_echo && !dialogue[control].recalled) t.reward *= 1 + 9*resound(t.text);
             if (!no_said)
                 t.reward *= return_credit(voice, (Spoken){path, opening_key(t.unit,t.n)});
             if (!exact && !no_taper) t.reward *= taper(t.text);
@@ -3534,6 +3750,7 @@ int main(int argc, char **argv) {
         check_closing();
         check_together();
         check_rejoin();
+        check_recall();
         return 0;
     }
     int court = 0, control = 0;
@@ -3552,7 +3769,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017]";
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -3575,6 +3792,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--018")) no_recall = 1;
         else if (!strcmp(argv[i], "--017")) no_rejoin = 1;
         else if (!strcmp(argv[i], "--016")) no_gather = 1;
         else if (!strcmp(argv[i], "--no-pair-credit")) no_pair_credit = 1;
@@ -3669,6 +3887,7 @@ int main(int argc, char **argv) {
     if (v013 || unit_forks || no_steer || same_exit) no_closing = 1;
     if (no_closing || no_span_pairs || no_revisit || first_only || no_link) no_gather = 1;
     if (no_gather) no_rejoin = 1;
+    if (no_rejoin) no_recall = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();

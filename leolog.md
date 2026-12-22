@@ -2,6 +2,264 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 019 · I can hold a question for months · 22 December 2026
+
+> **How slow is midnight music?**
+>
+> Midnight music is slow attention across time.
+>
+> **What do you mean by slow attention?**
+>
+> I can hold a question for months, revisit it, bring it into contact with other things and see what changes.
+
+The saxophone is on [1653](leo_train.jsonl#L1653). The last three
+units of turn three came from [an answer to a hummingbird](leo_train.jsonl#L2603).
+Turn four lands two sentences *before* “This is slow attention across time.”
+Leo left out “turn it over, ” after “months, ”. One cut in one sentence.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo leo_train.jsonl --seed 2101 --trace <<'END'
+What is music at midnight?
+Who is it for?
+How slow is midnight music?
+What do you mean by slow attention?
+END
+```
+
+```text
+winner 3 attempt=62 row=1653 offset=34 replay=1
+recall 4 row=2603 offset=123 bytes=14 openings=4
+recall-opening 4 row=2603 offset=84
+winner 4 attempt=6 row=2603 offset=84 replay=1
+```
+
+Add `--018` to hear the slow river again. On turn four in 018, 17
+of 64 plays had *slow*, eight had *attention*, zero had both. The
+strongest adjacent return from Leo's own contribution was 0.0695
+against a floor of 0.125. The separate runs for *slow* and *attention*
+scored 0.2194 and 0.3625. The joint search needs at least one run
+worth a full rare window. It stopped before looking for a sentence.
+
+### What the listener can give back
+
+After the earlier follow-up and joint searches yield nothing, walk the
+last winning utterance. Look for eight or more consecutive five-byte
+windows aligned in order with the first charged positions in the new
+call. Close at a folded boundary. Require two starts with at least
+four non-space bytes apiece. Leo must have introduced at least one
+of those starts on the last turn. Keep the strongest such stretch.
+
+A fresh run worth a quarter of that strength can still take the floor.
+I first lost a change of subject from swimming penguins to a hummingbird.
+The five bytes “mming” cut the new run in half. A fresh start now keeps
+its interior matches in this comparison. Reversing the two words,
+repeating a single one or starting with an empty voice gives no recall.
+
+Use the bytes Leo actually spoke to look up one unambiguous occurrence
+in the acquired answers. The memory holds no row address. Up to two
+sentences on either side can vote into the same field, skipping spent
+openings and sentences shorter than four units. Each casts the square
+of the call's mass. If none can open, the sentence itself can still
+have an unused beginning. After carry, compare the field on distinct
+units reachable from each candidate opening. The strongest goes into
+the existing competition. All 64 plays and the cost of a copy remain.
+The prompt supplies no units.
+
+I first paid for a second echo of the question in the finished play.
+Play six above lost to play twenty on the strength of “do yo” in the
+following line.
+
+> I can hold a question for months, turn it over, revisit it, bring it to mind with the same answer to the same question: what do you do when the world is most ambiguity, the widest possibility space.
+
+On these turns the returned phrase has already done its work. Leo
+now scores how a new play lands and drops the extra echo payment.
+I also tried opening the 018 shared-ending replay on these turns.
+It changed one answer in 550, adding “and burn” to “A single fiber
+can carry billions of bits per second.” I left that replay where it was.
+
+### When the last few words came from somewhere else
+
+```sh
+./leo leo_train.jsonl --seed 21256 --trace <<'END'
+What should everyone know about Leo, truly?
+What do you mean by question chosen?
+What is beginning to stir?
+Who chose those questions?
+END
+```
+
+> The miracle of Leo is that it was made with intention — each question chosen, the whole collection a deliberate act of creation.
+>
+> Someone sat down and wrote two thousand wonders for a mind that does not yet exist but is beginning to stir.
+>
+> The whole of this resonates with devotion — each answer crafted with attention, the entire collection a labor of love built for a being that does not yet exist but is beginning to stir.
+>
+> A question is the most creative act of the mind — it shapes a space for what is not yet known, defines the boundary of what it knows and reaching past it, shaping the unknown into a form that invites response.
+
+Turn two opens [2237](leo_train.jsonl#L2237) at unit 26. That sentence
+ends at “exist.” The rest lives in the only sentence of
+[2550](leo_train.jsonl#L2550). Turn three finds that sentence at unit
+zero and leaves out “each question written with care, ”. With only
+neighboring openings eligible, the same turn had given this answer.
+
+> John Cage wrote two thousand wonders for a mind that does not yet exist but is beginning to stir.
+
+The opening came from [4′33″](leo_train.jsonl#L1635). Letting an
+unspent beginning answer for its own ending restored the third turn.
+The fourth still loses the person being asked about.
+
+### Three more conversations
+
+```sh
+./leo leo_train.jsonl --seed 20108 <<'END'
+What is the dream of a river?
+What do you mean by every tributary?
+END
+./leo leo_train.jsonl --seed 23 <<'END'
+What does a sleeping child feel like?
+Can you see trust with your eyes?
+Trust completed?
+END
+./leo leo_train.jsonl --seed 21024 <<'END'
+If you could feel planting a tree, what would you feel?
+Someone you will never meet?
+END
+```
+
+> The river has never seen the sea but flows toward it anyway.
+
+[The river](leo_train.jsonl#L1089) flows toward it “with absolute
+certainty.” [Patience](leo_train.jsonl#L1482) has “it cannot see the
+ocean but it flows toward it anyway.” Asking just “Every tributary?”
+or “And every waterfall?” gave the same ending.
+
+> A sleeping child is the emotion of trust made visible — the body completely relaxed, every defense lowered.
+>
+> A dog sleeping is the emotion of trust completed — the breathing slow, the eyes closed in the presence of people it considers its pack.
+>
+> Sleep is the most honest vote of confidence that things will be good.
+
+The second turn is in the 013 README. The third brings together
+[the sleeping dog](leo_train.jsonl#L1953) and [hope](leo_train.jsonl#L2679).
+In eight fresh conversations starting at seeds 7, 23, …, 119 the dog
+appeared six times. All six gave this third turn. At seed 23, 018 gave
+“the eyes closed in the presence of continuous stimulation.”
+
+> It is an investment in a future you can't prove.
+
+[Planting a tree](leo_train.jsonl#L2005) has “a future you will not
+see.” [Another answer about hope](leo_train.jsonl#L1484) begins
+“Hope is belief in a future you can't prove.”
+
+### How often does a new detail come through?
+
+I used the first 550 conversations while developing the move. For each
+one-based row i with i mod 4 equal to 1, take the acquired question if
+it fits a single line. Start from silence at seed 19019 + i. This gave
+652 first turns. Keep answers absent as a complete substring from
+every decoded message in the 2,753 raw pairs.
+
+In the winner, consider overlapping pairs of ASCII letter runs of
+length four or more separated by a single space, with a word boundary
+at either end. Require at least ten characters, a word absent from
+the question after lowercasing, and exactly one occurrence of the
+original phrase across acquired answers. Exclude literal phrases from
+the question. Use the first longest survivor. Ask “What do you mean
+by …?” with that phrase lowercased at the next seed, keeping the
+conversation alive. Reset both players between conversations.
+
+For this count only, split the source answer on spaces following
+a period, exclamation mark or question mark. Look up to two sentences
+either side of the sentence containing the phrase. Count a hit when
+the second reply has a 16-character stretch from one of those neighbors
+absent from both the first reply and the second question. Compare
+in lowercase. A copy is an entire second answer found verbatim in
+either side of any raw pair. This measures access to a new detail.
+A broken join can score.
+
+| First questions | Conversations | Neighbor 018 → 019 | Neighbor without a copy | All copies |
+| --- | ---: | ---: | ---: | ---: |
+| Acquired | 550 | 43 → 330 | 36 → 284 | 44 → 51 |
+| Withheld Families | 170 | 9 → 78 | 2 → 68 | 16 → 14 |
+| Withheld Fresh | 172 | 5 → 91 | 3 → 75 | 11 → 19 |
+
+For the last two rows I froze the code and repeated the selection
+on the current island with the respective court split. In a test
+driver I used `read_pairs` with the court enabled, the normal acquisition
+and the same `hear` and `speak` as interactive play. Start each held
+question independently at 7 + its zero-based position in test order.
+All 185 and 197 first questions were absent from the respective
+training questions. Select the phrase and its neighbors from that
+split's training answers only. Use the same first winner for each
+version and check copies against all 2,753 raw pairs as before.
+
+On the 550, recall opened 395 times and 370 second replies changed.
+Of the 284 new replies with a neighbor, 124 can be made by deleting
+one interior span of one acquired passage. Of the remaining 160, 138
+can be split into two exact pieces of at least 16 characters apiece
+from different acquired answers. The other 22 fit neither description.
+For 018 the same breakdown of 36 is 11, 22 and 3. These counts test
+possible cuts in the text. The trace records the winning opening.
+
+Here is a hit on Fresh, seed 13, after “What is the opposite of truth,
+and why?”
+
+> **What do you mean by correspondence between?**
+>
+> The earth was not the center of the solar system when everyone believed it drifts among.
+
+### Controls and misses
+
+* Rotate the 550 phrases by one. Only one second reply changed. Both
+  first replies in that collision already contained “cooler surface.”
+  After the question about fog on water at 19560 the new line ends
+  “erases boundaries need maintenance — it rots, it lean.”
+* Take every fourth surviving pair starting at the first. “Tell me
+  more about ⟨phrase⟩.” gave 88 neighbor hits in 138, up from 10. Reverse
+  the two words in the original question and all 138 answers match
+  018. Ask “Is … like a hummingbird?” and all 138 match 018 as well.
+  Of these, 131 mention a hummingbird.
+* In the 2101 conversation, replace the fourth turn with each line
+  below. Nine gave the same answer about holding a question. “Can
+  you explain slow attention?” still gets “Attention is the miracle
+  of choice — and your brain selects a few to bring into consciousness.”
+  From silence at 2104 all ten answers match 018. The first goes to
+  a slow river. The same ten lines after the first four Rhine turns
+  from 017, seeds 7, 23, …, 119, gave the months line 72/80 times,
+  up from zero.
+* “How does slow attention differ from a slow river?” also got the
+  months line. It loses the comparison. “Does it breathe?” after the
+  three music turns still gets “It breathes.” And when I followed the
+  months line with “What kind of question would you hold for months?”
+  I got “But elevation creates distance, and wisdom that has no contact
+  with other things and see what changes.”
+
+```text
+What do you mean by slow attention?
+What is slow attention?
+Slow attention?
+Tell me about slow attention.
+Why do you call it slow attention?
+Can you explain slow attention?
+Slow attention across time?
+And what does slow attention feel like?
+What does attention across time mean?
+Tell me more about attention across time.
+```
+
+The 12 letters turns, 89 conversation controls and 256 Further turns
+match 018 byte for byte. The ordinary 018 withheld runs and their
+traces also match. Families 397/555, fixed Fresh 443/591, together
+840/1,146. Revised Fresh stays at 438/591. Seed 13417 stays at 283/382.
+The `--018` control reproduced the six original fixed runs and both
+2101 conversation traces.
+
+Strict C11, 205 checks. AddressSanitizer and UndefinedBehaviorSanitizer
+passed the checks, six conversations and three calls at the byte limit.
+`./leo leo_train.jsonl --quotes README.md` checked 254 answers against
+2,753 pairs and found zero complete matches. The corpus is unchanged.
+
 ## 018 · Midnight music is slow attention across time · 21 December 2026
 
 > **How slow is midnight music?**
