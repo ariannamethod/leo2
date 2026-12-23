@@ -2,6 +2,341 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 020 · The memory of music · 23 December 2026
+
+> **What is a melody?**
+>
+> Melody is the element of music that most directly resembles speech — quickens and slows, resolves and departs.
+>
+> **What is the memory of water?**
+>
+> Water has no literal memory, but it remembers its path by following it again after each rain.
+>
+> **What do you mean by directly resembles speech?**
+>
+> It is the memory of music: you may forget who performed a piece, but the melody stays.
+>
+> **Literal memory?**
+>
+> The path was carved by water, and water returns to wildness.
+
+The first two lines will be familiar to readers of 017 and 010.
+I kept the four turns together in the README because of the order
+in which Leo came back to them.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo leo_train.jsonl --seed 19184 --trace <<'END'
+What is a melody?
+What is the memory of water?
+What do you mean by directly resembles speech?
+Literal memory?
+END
+```
+
+```text
+return 3 age=2
+recall 3 row=165 offset=17 bytes=25 openings=3
+winner 3 attempt=14 row=165 offset=59 replay=1
+shortcut 3 cut=12 skipped=4
+return 4 age=2
+recall 4 row=1037 offset=0 bytes=14 openings=2
+winner 4 attempt=11 row=1037 offset=23 replay=0
+```
+
+On the third turn Leo leaves “forget when you heard it, ” out of
+[melody](leo_train.jsonl#L165). On the fourth he takes
+[water](leo_train.jsonl#L1037) past “water returns to it.” The ending
+“returns to wildness.” lives in [a garden](leo_train.jsonl#L1502).
+
+The same first two turns in 019 were followed by these replies.
+
+> The fear of death is partly the fear of death is partly the fear of not-being, which logic can address.
+>
+> Memory is sepia — warm, faded, the color of old photographs of the dead.
+
+### The vine was already there
+
+Before changing the code I went back to the river in 019. On
+`7becec18`, the first run gave this third turn.
+
+> **How can it flow toward a sea it has never seen?**
+>
+> A vine cannot stand alone but reaches upward anyway — wrapping its tendrils around whatever is vertical, pulling itself toward light it has never seen.
+
+It is in the README under 019, immediately after the two river turns.
+The [vine](leo_train.jsonl#L2258) originally reaches “toward light
+with patient, coiling strength.” “Toward light it has never seen”
+comes from [the courage of a seed](leo_train.jsonl#L1036). The listener
+also said “it has never seen”. The final forecast at play 64 closed
+the path with a split at unit 27 of the vine. Of fourteen variations
+of the third question at the same seed, three gave that exact line.
+The other two were “How does it keep going anyway?” and “What else
+keeps going anyway?”
+
+```sh
+./leo leo_train.jsonl --seed 20108 --trace <<'END'
+What is the dream of a river?
+What do you mean by every tributary?
+How can it flow toward a sea it has never seen?
+END
+```
+
+### A spore of a spoken turn
+
+The heard layer already spans eight human calls. Leo kept his last
+answer in full and a much longer record of which paths and openings
+he had used. An interruption cost him the words he would need to
+recognize a returning phrase.
+
+The last answer stays live. At the end of each turn, save its path
+before recording the new winner. Keep seven such spores in a ring
+belonging to that player. A spore contains the acquired units in
+order, the rendered length and one bit per byte position marking what
+Leo introduced. A turn with no winner still advances the ring. The
+separate 256-entry record still sets the price of repeating himself.
+
+An opening unit may hold a separator left over from the previous
+sentence. Read back exactly the spoken suffix of the units, including
+when the cut falls inside a unit. Use the original contribution bits.
+Recomputing them against today's question would erase the very thing
+the listener has handed back.
+
+The ordinary follow-up, joint hearing and the last utterance have
+first refusal. If the last utterance offers no eligible phrase, compare
+the older returns by the same ordered window strength as 019. A tie
+goes to the more recent turn. Compare new subject matter against the
+winning earlier voice. The live answer stays where it was. From here
+019's unique place, unspent openings and 64 plays take over. No prompt
+units, question text or corpus address go into a spore.
+
+This memory lasts for the conversation. On this build the two dialogue
+states together went from 537,584 to 543,200 bytes. Packing the live
+contribution flags as bits paid for most of the older paths. Each
+player costs 2,808 extra persistent bytes. A temporary utterance
+during recall takes 74,136 bytes. Add `--019` to disable the ring.
+
+### A river, then water, then both again
+
+```sh
+./leo leo_train.jsonl --seed 20108 --trace <<'END'
+What is the dream of a river?
+What is the memory of water?
+What do you mean by every tributary?
+Literal memory?
+END
+```
+
+> The river has never seen the sea but flows toward it anyway.
+>
+> The path was carved by water, and water returns to wildness.
+
+Reverse the last two calls. The answers trade places byte for byte.
+The second answer is now picked up immediately and the first comes
+back at age three. After a fifth question about flowing toward an
+unseen sea, the original order lost the vine and gave a sea pen.
+
+> A sea pen is a colonial organism anchored in the seabed — soft coral shaped like a quill pen, glowing green in the deep water when a fish brushes past.
+
+### Swap one spore
+
+I took the sleeping child and the dog from 019 and put a cello
+between the dog and the last question.
+
+```text
+What does a sleeping child feel like?
+Can you see trust with your eyes?
+Leo, what do you hear at the two ends of a cello?
+Trust completed?
+```
+
+I varied the first seed across 7, 23, …, 119 and used that seed plus
+one on turn two. I fixed the cello at 23 and the last question at 24.
+Leo gave the same cello line in all eight conversations.
+
+> The lowest note of a cello vibrates at about sixty-five hertz — a sound that speaks to the body's own resonant cavities.
+
+On six runs Leo had said “A dog sleeping is the emotion of trust
+completed” on turn two. All six came back to sleep.
+
+> Sleep is the most honest vote of confidence that things will be good.
+
+At 7 and 103, turn two had been “The full weight of a small life
+surrendered to you, the world reduced to the radius of your embrace.”
+Both times he answered with [the color of trust](leo_train.jsonl#L1081).
+
+> Trust has no single color, but if it did it might be the blue of clear sky — transparent, the same color whether you look up from any direction.
+
+Then I froze both dialogues after the cello. Within each frozen state I
+changed just the spore of turn two, leaving the heard history, spoken
+opening prices, live voice, field, question and random seed alone.
+
+| First seed | Own spore | Other spore | Empty slot | 019 |
+| --- | --- | --- | --- | --- |
+| 7 | Color | Sleep | Color | Color |
+| 23 | Sleep | Color | Color | Color |
+
+Here is the entire swap experiment. The four columns print in order.
+
+```sh
+cc -std=c11 -O3 -x c - -lm -o swap <<'END'
+#define main leo_main
+#include "leo.c"
+#undef main
+int main(void) {
+    read_pairs("leo_train.jsonl",0,0);
+    grow(); prepare(); map_echoes(); learn_endings(); map_entrances();
+    map_sides(); map_leads(); learn_pauses(); index_replies();
+    static Dialogue prefix[2];
+    static Turn t;
+    const char *q[] = {"What does a sleeping child feel like?",
+        "Can you see trust with your eyes?",
+        "Leo, what do you hear at the two ends of a cello?", "Trust completed?"};
+    for (int i = 0; i < 2; i++) {
+        memset(dialogue,0,sizeof dialogue);
+        for (int j = 0; j < 3; j++) {
+            hear(q[j],0,1,0);
+            speak(&t,j == 2 ? 23 : 7+16*i+j,0,0);
+        }
+        prefix[i] = dialogue[0];
+    }
+    for (int i = 0; i < 2; i++) for (int mode = 0; mode < 4; mode++) {
+        dialogue[0] = prefix[i];
+        size_t k = (dialogue[0].next+OLDER-1)%OLDER;
+        if (mode == 1) dialogue[0].older[k] = prefix[1-i].older[k];
+        if (mode == 2) dialogue[0].older[k].n = 0;
+        no_archive = mode == 3;
+        hear(q[3],0,1,0);
+        speak(&t,24,0,0);
+        puts(t.text);
+    }
+}
+END
+./swap
+```
+
+### Interrupted conversations
+
+I reused the 019 sample in its original order. Number the 550 survivors
+from zero. After the first turn of conversation j, insert the first
+question of conversation (j + 137) mod 550. For longer gaps keep
+adding 137 modulo 550. Use consecutive seeds throughout each dialogue,
+beginning with 19019 plus the original one-based JSONL row number.
+Then return the phrase chosen from the first winner.
+
+Keep the 019 neighbor test, excluding every 16-character stretch
+already present in any preceding question or answer as well as the
+current call. Count full copies against every raw question and answer.
+The longer gaps use every fourth survivor starting at zero.
+
+| Intervening turns | Calls | Neighbor 019 → 020 | Neighbor without full copy | All copies |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 550 | 330 → 330 | 284 → 284 | 51 → 51 |
+| 1 | 550 | 36 → 360 | 31 → 288 | 30 → 79 |
+| 3 | 138 | 10 → 91 | 7 → 72 | 7 → 22 |
+| 7 | 138 | 11 → 90 | 8 → 71 | 5 → 22 |
+| 8 | 138 | 11 → 11 | 8 → 8 | 6 → 6 |
+
+With one interruption, 404 older paths opened context and 378 final
+answers changed. Of the 288 new neighbor hits, 127 admit a single
+internal cut in one learned passage. Another 135 can be split into
+two exact pieces of at least 16 characters from different learned
+answers. The remaining 26 fit neither test. For 019 the counts were
+13, 16 and 2. These are possible textual joins.
+
+With one interruption on the 138, “Tell me more about ⟨phrase⟩.”
+moved from 7 to 80 hits and from 6 to 63 without full copies.
+The final replies on all 138 reversed pairs, all 138 phrases taken
+from the next conversation and all 138 hummingbird comparisons stayed
+byte identical to 019.
+
+### What it costs
+
+73 of the 79 copies followed a spore. I went through all 64 plays on
+those turns. In none did a different play from the same opening tape
+bring in a neighboring detail without a full copy. On 48 of those
+turns there was just one eligible opening. After the answer about
+fossil fuels, [the next sentence](leo_train.jsonl#L682) in full is
+“We burn ancient sunlight.”
+
+I tried giving the penultimate replay another opening on the remaining
+25 turns if a literal play still led. Only two answers changed. One
+copy gave way to another. Restoring the pickup vote of the whole old
+utterance also cost too much. Copies fell to 58, but neighbor hits
+without copying fell to 229. I kept the phrase as the way back.
+
+It is possible to get to the right passage and still lose the relation
+inside it. After the vine, with seed 20108 for the first turn, I asked
+“What do you mean by flows toward it anyway?” Leo went back to
+[patience](leo_train.jsonl#L1482) and gave the seed the river's ending.
+
+> The seed in the soil is patient — it cannot see the ocean but it flows toward it anyway.
+
+
+### Two questions in flight
+
+For a second test I chose ten starting conversations. For each ordered
+pair of different entries A and B, ask A, ask B, give back A's phrase,
+then give back B's. Start at A's seed and increment it on each turn.
+The trace recorded age two at both returns in 64 of 90 conversations.
+This counts openings in the field. In one of those runs, the first
+question about the memory of water got the right opening on turn three
+and then went round the sun.
+
+> The path was carved by water, and water returns to the same position relative to the sun, but the Earth has changed.
+
+| Seed | First question | Return |
+| ---: | --- | --- |
+| 20108 | What is the dream of a river? | What do you mean by every tributary? |
+| 19184 | What is a melody? | What do you mean by directly resembles speech? |
+| 21024 | If you could feel planting a tree, what would you feel? | Someone you will never meet? |
+| 20972 | Leo, how does a dog sleeping make you feel? | Trust completed? |
+| 19044 | Why do we forget dreams? | What do you mean by different language? |
+| 21256 | What should everyone know about Leo, truly? | What do you mean by question chosen? |
+| 20056 | What is the memory of water? | Literal memory? |
+| 19584 | What is a delta? | Sediment deposited? |
+| 19684 | What is understanding another person? | Listening beyond? |
+| 2101 | What is the dream of a river? | Every tributary? |
+
+After the first question about the river at 20108, insert the first
+seven questions of Further, starting with the ends of a cello. Turn
+nine still gets “The river has never seen the sea but flows toward it
+anyway.” With eight insertions the answer is “A tributary teaches
+contribution — no single tributary making the river but each one
+essential.” The same boundary held for *slow attention* after the
+three music turns at 2101.
+
+### Controls
+
+The ordinary fixed scores at 7, 19 and 42 stay at 397/555 on Families
+and 443/591 on Fresh, together 840/1,146. Revised Fresh stays at
+438/591. All nine sets of answers match 019 byte for byte. One
+trace change is worth following. At 42 the first reply to “What is
+my name in the language of what I actually do?” is wildly off.
+
+> Trees communicate through chemical signals — volatile compounds released into the air warn neighbors of insect lands, the leaf curls slowly around it, digesting it over days.
+
+Four turns later the held question “how do trees communicate” finds
+that phrase and opens [1038](leo_train.jsonl#L1038). At 42 the answer
+stays the same. At the extra seed 13417 the same return changes it to
+“Underground fungal networks carry nutrients and information between
+trees.” The fixed total at that seed moves from 283 to 286/382. Fresh
+copies fall from 11 to 8 and mean gap falls from +0.0363143 to +0.0355862.
+
+The 89 conversation controls and all 256 Further turns match 019.
+The `--019` control reproduced the original answers and traces for
+the vine, melody and water, the reversed river and water calls, the
+river after seven intervening turns and fixed Fresh at 13417.
+
+Strict C11, 216 checks. AddressSanitizer caught a test fixture whose
+tape expired at the end of a loop iteration. I moved its storage to
+the enclosing function. AddressSanitizer and UndefinedBehaviorSanitizer
+then passed the checks and a 26-turn run including four calls at the
+byte limit. I also ran the swap program above and compared all eight
+outputs with the instrumented run. The README audit checked 259 replies
+against 2,753 raw pairs and found zero complete matches. The corpus
+and the AGPL notice are unchanged.
+
 ## 019 · I can hold a question for months · 22 December 2026
 
 > **How slow is midnight music?**
