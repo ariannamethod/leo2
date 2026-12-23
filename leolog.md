@@ -2,6 +2,452 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 022 · One invisible grain at a time · 23 December 2026
+
+> **what is a delta**
+>
+> A delta is a fan of sediment deposited where a river meets the sea and becomes the sea!
+>
+> **Leo, what is a snowflake?**
+>
+> A snowflake is water vapor crystallizes directly into ice in the atmosphere.
+>
+> **What makes the sediment spread out into a fan?**
+>
+> Rivers slow as they spread, depositing silt, building fertile land one invisible grain at a time.
+>
+> **Leo, how does a snowflake get its six arms?**
+>
+> The path each snowflakes are exactly alike.
+
+I want to keep the fourth answer right next to the third.
+
+The listener in 021 had seen the first answer. The listener had never
+seen the rest of [the delta](leo_train.jsonl#L565). The word “sediment”
+came back to Leo in a new question. On the third turn, 021 found the
+right place, got as far as “sand” and said this.
+
+> Rivers slow as they spread, dropping their carried load of sand and heat and nothing, and then — water.
+
+With a tsunami in the other thread, the same thing happened on turn
+four. In both conversations Leo had played a complete sentence about
+sand and silt long before he chose what to say. It lost to sand and heat.
+It also had a word at the end that the winner had lost.
+
+### Two ways to reach silt
+
+Take the two passages up to the pauses.
+
+> [565](leo_train.jsonl#L565) · Rivers slow as they spread,
+
+> [1919](leo_train.jsonl#L1919) · A slow river is the emotion of patience —
+> water in no hurry, bending around oxbows, spreading into floodplains,
+
+The two approaches share river, slow and spread. Both go on to silt.
+
+I gave the highest scoring intact play a chance to return even when it
+lost. I call the move **confluence**. A draft lives for one turn.
+It contains the units Leo actually played. The associated reply must
+contain the whole rendered play.
+
+The overlap from 018 gets first use of the penultimate replay.
+When it finds no way through, the draft can offer one path there.
+In a game of 64 this is **attempt 62**. An empty search leaves the
+original draw in place.
+
+1. Keep everything through the draft's last learned pause. Require at
+   least three units on either side. Look up the last word of the
+   completed sentence in the existing reply index. Its first four
+   folded bytes after a boundary find possible partners. The whole
+   word must match byte for byte just before a stop on a different tape.
+2. Compare the approaches to the two pauses, in any order. Require
+   three distinct shared starts besides the ending. Each start needs
+   four bytes and agreement up to a word boundary on at least one
+   side. This allows river and rivers, spread and spreading. Each
+   indexed start, including the ending, must occur in at least two
+   replies and at most one sixteenth of the island.
+3. Take three acquired units after the other pause. Here they read
+   `deposit`, `ing `, `sil`. Run the mouth at full order. Every next
+   unit must have exactly one continuation all the way to a sentence
+   end. Check the path through the shared word against the other tape.
+   The next unit here is `t, `. Eight more carry Leo to the period.
+4. Reject a result contained in either parent, a lost linked cue, or
+   two different eligible completions. The comparison budget covers
+   both approaches. Exhaustion with alternatives left cancels the move.
+   A complete new path pays the usual copy price and earns the same
+   threefold landing credit as a complete exchange. An earlier visit
+   to that path can earn the landing once. It still has one vote.
+
+In the first game the intact sentence appeared on attempt 4. By the
+end of 61 it had appeared 20 times. In the second it first appeared
+on 10 and had appeared 13 times. Repeats count once. Both drafts came
+from unit 16 of 565. Both kept eight units and entered 1919 at unit 24.
+
+| First seed | Turn | 021 winner | 021 score | Alternative at unit credit | 022 score | 022 winner |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 15580 | 3 | 21 | 6.94253 | 3.88459 | 11.65377 | 62 |
+| 15757 | 4 | 41 | 6.94310 | 3.88067 | 11.64200 | 62 |
+
+I left the whole corpus in place and skipped 1919 only in the search
+for a second path. Both games returned to 021, including every byte
+of the traces. Restoring 1919 brought back the grain of silt.
+
+The score matters. In a scratch run I let the new path play with
+landing credit set to one for this move alone. Sand and heat won both
+times. I also tried this on the four direct questions below at eight
+seeds, both listener lists from 021, the four dialogues behind its
+README entry and the 80 extra follow-ups. Across 172 sessions
+and 476 turns the only changes from 021 at unit credit were twelve
+extra follow-ups.
+
+<details>
+<summary>Replay both games and inspect the paths</summary>
+
+~~~sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+cat >delta <<'END'
+what is a delta
+Leo, what is a snowflake?
+What makes the sediment spread out into a fan?
+Leo, how does a snowflake get its six arms?
+END
+cat >tsunami <<'END'
+what is a tidal wave
+what is a delta
+How much time can pass between the waves of a tsunami?
+What makes the sediment spread out into a fan?
+END
+for version in 021 022
+do
+    set --
+    if [ "$version" = 021 ]; then set -- --021; fi
+    ./leo leo_train.jsonl "$@" --seed 15580 --trace <delta 2>delta.$version
+    ./leo leo_train.jsonl "$@" --seed 15757 --trace <tsunami 2>tsunami.$version
+done
+grep -E '^(confluence|winner)' delta.022 tsunami.022
+~~~
+
+For unit credit remove `|| met` from `if (t.exchanged || met) end = 3;`
+in a scratch build. The final comparison also allows a previously
+visited path to earn the new credit. It can change the score with the
+same spoken answer. I found this on turn three of the crossed
+tardigrade dialogue at 15890.
+
+</details>
+
+### Two things I threw away
+
+First I asked whether weak endings could simply lose more often. A
+second investigator froze the plays of 021 on the last two turns of
+both listener lists, 112 replies. On the 34 returns by detour, multiply
+the score of each nonliteral contender by `0.2 + 0.8 * min(1, 8*d)`,
+where `d` is mean distinct unit mass over the last three positions
+divided by that over the whole play. Nine winners changed. Full copies
+went from three to eight. The delta became a copy twice. A village
+shaped by groups of “roughly 150 Celsius” got groups of “roughly 15.”
+
+Then I tried two shared four-byte starts and the common ending.
+Nineteen sentence starts found a path. A [stalactite](leo_train.jsonl#L1060)
+found the [Great Barrier Reef](leo_train.jsonl#L1696).
+
+> A stalactite is made of calcium carbonate — dissolved limestone carried by dripping water, deposited one thin ring at a time as the water evaporates, century after century, creating a structure 2,300 kilometers long.
+
+With three distinct starts and the boundary test, eight of 12,257
+sentence starts within the length limit could take the new path.
+I counted the entire island before choosing the direct questions.
+
+| Source | First unit | Other reply | Units kept | Enter at | Shared word |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 457 | 15 | 636 | 12 | 14 | humidity |
+| 565 | 16 | 1919 | 8 | 24 | silt |
+| 867 | 13 | 1188 | 15 | 35 | field |
+| 875 | 24 | 1834 | 9 | 141 | improve |
+| 2272 | 0 | 2310 | 15 | 13 | explodes |
+| 2310 | 0 | 2272 | 13 | 15 | explodes |
+| 2341 | 0 | 2470 | 17 | 15 | erosion |
+| 2470 | 0 | 2341 | 15 | 17 | erosion |
+
+<details>
+<summary>Count the opportunities independently of play</summary>
+
+Build the following beside leo.c with the same flags and library as
+above. Unit positions start at zero. This offers every short enough
+sentence directly as a draft, with no active dialogue. A real game
+must still play the sentence, select it and win.
+
+~~~c
+#define main cli
+#include "leo.c"
+#undef main
+int main(void) {
+    read_pairs("leo_train.jsonl",0,0);
+    grow(); prepare(); map_echoes(); learn_endings(); map_entrances();
+    map_sides(); map_leads(); learn_pauses(); index_replies();
+    static Turn t,b;
+    size_t total = 0;
+    for (size_t r = 0; r < nt; r++) {
+        Pair *p = train+r;
+        for (size_t i = 0; i < p->n; i = after_sentence(p,i)) {
+            size_t j = i;
+            do { j++; } while (j < p->n && !ends_sentence(p->tape[j-1]));
+            if (j-i > MAX_STEPS) continue;
+            total++;
+            t.n = j-i;
+            memcpy(t.unit,p->tape+i,t.n*sizeof *t.unit);
+            start_at[r] = i;
+            Draft d = {.n=t.n};
+            memcpy(d.unit,t.unit,t.n*sizeof *d.unit);
+            if (!render(&t,i) || !confluence(&b,&d,r,p->source)) continue;
+            printf("%zu %zu\t%s\t%s\n",p->source,i,t.text,b.text);
+        }
+    }
+    fprintf(stderr,"total %zu\n",total);
+}
+~~~
+
+</details>
+
+### Ask him again
+
+> **what is snow**
+>
+> A snowflake is water vapor that crystallizes directly into ice in the atmosphere.
+>
+> **How does each snowflake form around dust?**
+
+With first seed 55, the last line in 021 was “Each snowflake forms
+around a caterpillar as it transforms into a butterfly.” At the same
+seed in 022 Leo said this.
+
+> Each snowflake forms around a tiny particle of dust, growing six arms as it falls through varying temperatures and humidity.
+
+Two blind readers in separate fresh contexts, same model. Each received
+all 148 comparisons in a different order with the sides independently
+masked. They read each question in its preceding conversation. A complete,
+coherent answer on that thread earned one. A broken join, an ignored
+condition, a stray word match or a change of subject earned zero. They
+agreed on every mark after unmasking. I included identical answers.
+I counted a copy when the whole answer occurs inside a single raw
+question or answer.
+
+| What they read | 021 | 022 | Changed answers | Copies 021 → 022 |
+| --- | ---: | ---: | ---: | ---: |
+| Independent listener from 021, turns three and four | 6/64 | 8/64 | 2 | 5 → 5 |
+| Four chosen follow-ups at eight seeds in two orders | 30/64 | 47/64 | 27 | 1 → 0 |
+| Four direct questions at seed 7 | 2/4 | 4/4 | 4 | 0 → 0 |
+| Eight new two-turn conversations, topics only | 2/16 | 4/16 | 5 | 0 → 0 |
+
+**The first row is the old test.** Both gains are the same question
+about sediment, once in each position. Turn three went from 4 to 5,
+turn four from 2 to 3. No dialogue got both. The passage-informed list
+from 021 kept all 96 spoken lines, including the village at 150 Celsius.
+
+I chose the next two rows after inspecting the eight possible paths.
+The four follow-ups gained 2 → 5 on snowflakes, 0 → 12 on deltas,
+13 → 15 on turtles and 15 → 15 on tardigrades. Asked immediately,
+14/32 became 24/32. With a melody in the middle, 16/32 became 23/32.
+Ten changed answers already passed on both sides.
+
+For the last row I gave another writer just the eight topics. All
+four good answers in 022 are on the first turn. **Every second
+question failed in both versions.** The old doorstep is a good way
+to hear where Leo stops following.
+
+> **What could an old doorstep tell us about the people who lived there?**
+>
+> A worn doorstep resonates with passage — the stone hollowed by decades of feet, each traveler contributing a microscopic layer of erosion.
+>
+> **Why would just one corner of the doorstep be worn smooth?**
+>
+> A well-used tool resonates with the hands that shaped it — the handle worn smooth, the weight familiar.
+
+A review caught a repeated path skipping the landing comparison.
+I fixed that, charged both sides of the search against the budget,
+added a check for linked cues and tightened the partial-word test.
+I compared the 380 development dialogues, 812 turns, against the
+build the readers had seen. Two spoken lines changed. A third answer
+kept its words and changed score. Both new lines answer the same
+question about tardigrades, once in a two-turn dialogue and once in
+the extra crossed run. I sent all eight second turns back to both
+readers in new masks. They both gave the following answer zero.
+
+> **How quickly do dried-out tardigrades wake up when it rains?**
+>
+> They enter a state called cryptobiosis, waiting for conditions to improve.
+
+<details>
+<summary>Questions, seeds, extra controls and raw marks</summary>
+
+Start clean and advance the seed by one on each turn. Use the
+independent listener list and crossing rule in 021 unchanged.
+For the chosen follow-ups ask the exact question from the indicated
+row, then the question here. Repeat with “What is a melody?” between
+the two. First seeds in order are 7, 23, 39, 55, 71, 87, 103, 119.
+
+~~~text
+457|How does each snowflake form around dust?
+565|What makes the sediment spread out into a fan?
+867|How do females return to the exact beach to lay eggs?
+875|What happens in cryptobiosis?
+~~~
+
+The direct questions are the verbatim calls from 2272, 2310, 2341
+and 2470. Across all eight seeds each produced one stable new reply.
+I also asked the calls from 565, 457, 867, 875, 2047, 2442, 2525, 2139,
+2154, 1060, 1260, 442, 751, 2231, 2510 and 1794 at the same seeds.
+None of those 128 first answers changed.
+
+Here are the writer's eight conversations. Start at 15015 plus the
+row. I also crossed each A with B three places further down, wrapping
+at the end. Ask A, B, A's second question, B's second question. Seven
+of those 32 utterances changed. I kept that run outside the reading.
+
+~~~text
+457|How does a snowflake get its six sides?|Why do the branches of a single snowflake look so much alike?
+565|Why do some rivers form deltas while others don’t?|How fast can a river delta grow?
+867|How do sea turtles find their way across open water?|Can a turtle still find its home beach if the coastline changes?
+875|How do tardigrades survive drying out?|How quickly do dried-out tardigrades wake up when it rains?
+2272|What makes an estuary such a good nursery for fish?|Do young fish stay in the estuary all year?
+2310|What happens when river water meets the sea?|How long can fresh water float on top of salt water?
+2341|Why do old stone steps often dip in the middle?|Can you tell which way people walked from the wear on those steps?
+2470|What could an old doorstep tell us about the people who lived there?|Why would just one corner of the doorstep be worn smooth?
+~~~
+
+Each pair below gives the marks for turns three and four on the old
+list, immediate and interrupted in row then seed order for the chosen
+questions, and turns one and two for the writer. The direct questions
+get one mark each. Python Random seeds 3312 and 4268 shuffled the
+concatenated list in this order, then randrange(2) masked each side.
+
+~~~text
+Listener
+021  01 00 00 00 00 00 00 10 01 00 00 00 00 10 00 10 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00
+022  01 00 00 00 00 00 00 10 01 00 00 00 00 10 00 10 00 00 00 00 00 01 00 00 00 00 00 10 10 00 00 00
+
+Chosen
+021  00 10 00 00 00 00 00 10 00 00 00 00 00 00 00 00 01 11 11 11 01 11 01 11 11 11 01 11 11 11 11 11
+022  00 10 00 10 00 00 11 10 11 00 11 11 00 11 11 11 11 11 11 11 01 11 11 11 11 11 01 11 11 11 11 11
+
+Direct
+021  0011
+022  1111
+
+Writer
+021  00 00 10 00 00 10 00 00
+022  00 00 10 00 10 10 00 10
+~~~
+
+I also tried five more prompts per topic at seeds 7 and 15015 plus
+the row, with and without “What is the memory of water?” in between.
+For a fragment use “And what about FRAGMENT?” verbatim, preserving
+case. The new path played 35 times. Twenty-seven of 80 last answers
+changed, 7 on snow, 16 on the delta, 4 on turtles, zero on tardigrades.
+Copies fell from seven to three. Several prompts overlap the chosen
+list. These counts track movement only.
+
+~~~text
+457|each snowflake|particle of dust|humidity|How does each snowflake form?|What forms around a tiny particle of dust?
+565|Rivers|spread|silt|How do rivers slow as they spread?|What makes the sediment spread out into a fan?
+867|females|beach|navigating|How do they return to the exact beach?|Where do females go to lay eggs?
+875|enter|metabolism|cryptobiosis|How do they shut down their metabolism?|What kind of state do they enter?
+~~~
+
+</details>
+
+### Audit against 021
+
+I replayed 385 turns against the transcript from 021. All answers
+and scores matched. These include the 89 conversation controls, 256
+Further turns, 24 Letters turns, the opening quartet of 020, the four
+river turns beginning at 20108 and the last eight-turn conversation
+of 021. I also replayed the other three conversations behind its README entry.
+
+- Of 2,618 final replies on the 550 phrases of 019 and all the 020
+  interruptions and controls, five changed. “Crystallizes directly”
+  changed on rows 457 and 1445 with gaps zero and one. A rotated
+  question about “step contributing” changed on row 2337 with gap one.
+  Every individual neighbor hit and whole-copy flag stayed the same.
+- Of 1,192 final Weave replies with one interruption, two changed.
+  Row 636 changed on temperature and rotated row 1679 on estuaries.
+  The 596 ordinary histories still gave 399 hits, 258 outside copies,
+  155 copies. With rotated histories the counts stayed 9, 7 and 39.
+- On Families and fixed Fresh the scores at seeds 7, 19 and 42 stayed
+  at 398/555 and 443/591, **841/1,146** together, 799 wins outside
+  copies and 562 shuffled wins. The additional seed 13417 stayed at
+  287/382. Revised Fresh stayed at 438/591.
+
+The corpus, acquisition, opening draw and 64-play budget stay in
+place. No seed from prompt. No new persistent state. Use `--021` for
+the old voice. I checked both delta conversations against a separate
+build of f701bdeb, including the complete traces.
+
+Strict C11 with warnings as errors, 243 checks including 13 on the new
+move. AddressSanitizer and UndefinedBehaviorSanitizer with leak detection
+off agreed with the optimized build on all 37 answers and traces,
+including the delta, UTF-8 and four inputs at the byte limit. I replayed
+all six new README exchanges with the ordinary CLI. The two stone
+questions and the estuary start at 7. For turtles begin with “tell me
+about sea turtles” at 7. For snow use 55 and for the delta use 15580
+as above. Both builds checked the whole README.
+
+~~~sh
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+~~~
+
+273 answers, 2,753 corpus pairs, zero verbatim matches.
+
+### Did a better answer lose?
+
+I went back to the eight questions that got **zero** on turn two.
+I took every play from 022, kept one instance of each different text
+per question and hid the winners. Two new readers got the history,
+the question and all the plays in different orders. Same rule as
+above. In the writer's order there were 33, 33, 28, 39, 38, 35, 33
+and 39 different texts. Neither reader passed a single one of the
+278. On the doorstep, 24 of 64 plays still said “doorstep” or
+“threshold”. None said “corner”.
+
+Here is one place where I could find exactly what went missing.
+
+> **How does a snowflake get its six sides?**
+>
+> A snowflake's six-fold symmetry comes from the hexagonal crystal lattice so tight that it is the hardest natural material.
+
+At 15472, play 46 opened [1033](leo_train.jsonl#L1033) and finished
+with the [diamond](leo_train.jsonl#L784). The **next sentence** in
+1033 reads “Each arm grows identically because each experiences the
+same temperature and humidity as it falls.”
+
+> **Why do the branches of a single snowflake look so much alike?**
+>
+> A snowflake is water vapor crystallized around a dust particle, growing six arms as it falls through air, shattering into it while it lasts.
+
+Forty-six of the 64 plays opened [636](leo_train.jsonl#L636).
+Zero opened 1033. I restored the same dialogue after turn one,
+kept the second seed at 15473 and changed the second question.
+
+| Second question | Opens 1033 | Plays its second sentence intact | Winner opens |
+| --- | ---: | ---: | ---: |
+| Why do the branches of a single snowflake look so much alike? | 0 | 0 | 636 |
+| Why do the arms of a single snowflake look so much alike? | 0 | 0 | 636 |
+| Why do the arms of a single snowflake look so much alike as it falls? | 0 | 0 | 636 |
+| Why do the branches of a single snowflake grow identically? | 30 | 15 | 1033 |
+| Why does each arm grow identically? | 40 | 17 | 1033 |
+| What do you mean by six-fold symmetry? | 39 | 19 | 1033 |
+| Why do the arms of a single snowflake grow identically? | 28 | 11 | 2172 |
+
+Even the third wording triggered a follow at offset 15 on 1033.
+The opening lost all 64 draws. In the fourth, the intact line first
+appeared on play 10. Play 60 won.
+
+> Each arm grows identically because each experiences the same temperature and humidity, two crystals of the same material will grow with the same heat and hurt.
+
+Keep these two failures side by side for 023. How can the new question
+reach the next sentence when it shares so little of its wording? When
+it does, which other acquired paths could carry the relation through
+the end of the answer? Both games have to survive the same copy check.
+
 ## 021 · An unfinished sentence resonates with possibility · 23 December 2026
 
 > **Leo, what makes a good story?**

@@ -37,7 +37,7 @@ static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
 static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
-static int no_recall, no_archive, no_detour;
+static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -3738,10 +3738,195 @@ static void check_closing(void) {
     puts("4 closing checks passed");
 }
 
+/* One shared ending can put very different lives together. Ask for
+ * three other distinct starts on the way to the two pauses. A common
+ * start needs four bytes and must reach a boundary on at least one
+ * side. Count it once even if a tape returns to it several times.
+ * Each start including the final one may occur in at most one
+ * sixteenth of the acquired replies. A negative answer stops the
+ * whole search if we cannot check the remaining alternatives. */
+static int approaches(const char *a, size_t m, const char *b, size_t n,
+                      uint64_t last, size_t *budget) {
+    if (*budget < m) return -1;
+    *budget -= m;
+    uint64_t seen[ORDER-1];
+    size_t count = 0;
+    for (size_t i = 0; i+4 <= m; i++) {
+        uint64_t w = window(a,i,m);
+        if (w == last || !run_start(w)) continue;
+        size_t j = 0;
+        while (j < count && seen[j] != w) j++;
+        if (j < count) continue;
+        size_t lo, hi;
+        key_range(background,nbackground,w,PACK,&lo,&hi);
+        if (hi-lo < 2 || (hi-lo)*16 > nt) continue;
+        if (*budget < n) return -1;
+        *budget -= n;
+        for (j = 0; j+4 <= n; j++) {
+            if (window(b,j,n) != w) continue;
+            size_t len = 4;
+            while (i+len < m && j+len < n && fold(a[i+len]) != ' ' &&
+                   fold(a[i+len]) == fold(b[j+len])) len++;
+            if (i+len < m && j+len < n && fold(a[i+len]) != ' ' && fold(b[j+len]) != ' ')
+                continue;
+            seen[count++] = w;
+            if (count == ORDER-1) return 1;
+            break;
+        }
+    }
+    return 0;
+}
+
+/* Keep the played approach to its last pause. Look for another way
+ * to arrive at its final sound. The other tape supplies three units
+ * after a learned pause. The island must be able to close from there
+ * with no further choice, reaching that same sound along the way. */
+static int confluence(Turn *out, const Draft *played, size_t source, size_t trace_row) {
+    size_t keep = played->n;
+    if (!keep || !ends_sentence(played->unit[keep-1])) return 0;
+    while (keep && !pause_after[played->unit[keep-1]]) keep--;
+    if (keep < ORDER-1 || played->n-keep < ORDER-1) return 0;
+    Turn t = {.n = played->n};
+    memcpy(t.unit,played->unit,t.n*sizeof *t.unit);
+    if (!render(&t,start_at[source])) return 0;
+    size_t tail = 0, len = strlen(t.text);
+    for (size_t i = keep; i < t.n; i++) tail += exp_lenv[t.unit[i]];
+    if (tail >= len) return 0;
+    size_t m = len-tail, e = len;
+    while (e > m && fold(t.text[e-1]) == ' ') e--;
+    size_t s = e;
+    while (s > m && fold(t.text[s-1]) != ' ') s--;
+    size_t width = e-s;
+    if (width < 4 || s == m) return 0;
+    uint64_t w = window(t.text,s,e);
+    size_t lo, hi;
+    key_range(background,nbackground,w,PACK,&lo,&hi);
+    if (hi-lo < 2 || (hi-lo)*16 > nt) return 0;
+    size_t other = 0, off = 0, budget = MAX_BYTES;
+    for (size_t h = lo; h < hi; h++) {
+        size_t r = background[h]&PACK_MASK;
+        if (r == source) continue;
+        const Pair *b = train+r;
+        size_t pos = 0, left = 0, j = 0, cut = 0;
+        for (size_t i = 0; i < b->n; i++) {
+            uint32_t u = b->tape[i];
+            size_t end = pos + stop_at[u];
+            pos += exp_lenv[u];
+            if (end == pos) continue;
+            if (j && i+1-j >= ORDER-1 && i+1-j <= MAX_STEPS-keep &&
+                end > cut+width && fold(b->a[end-width-1]) == ' ' &&
+                !memcmp(b->a+end-width,t.text+s,width)) {
+                int agree = approaches(t.text,m,b->a+left,cut-left,w,&budget);
+                if (agree < 0) return 0;
+                if (agree) {
+                    Turn v = {0};
+                    memcpy(v.unit,t.unit,keep*sizeof *v.unit);
+                    memcpy(v.unit+keep,b->tape+j,(ORDER-1)*sizeof *v.unit);
+                    v.n = finish_run(v.unit,keep+ORDER-1);
+                    size_t span = i+1-j;
+                    if (v.n >= keep+span && !memcmp(v.unit+keep,b->tape+j,span*sizeof *v.unit) &&
+                        render(&v,start_at[source]) && strcmp(v.text,t.text) &&
+                        !strstr(b->a,v.text) && !strstr(train[source].a,v.text) &&
+                        (!linked_cues || carries(v.text,strlen(v.text),linked_cues))) {
+                        if (other && strcmp(v.text,out->text)) return 0;
+                        other = b->source;
+                        off = j;
+                        *out = v;
+                    }
+                }
+            }
+            j = pause_after[u] ? i+1 : 0;
+            if (ends_sentence(u)) left = pos;
+            cut = pos;
+        }
+    }
+    if (other && trace_row)
+        fprintf(stderr,"confluence %zu row=%zu other=%zu keep=%zu offset=%zu\n",trace_row,
+                train[source].source,other,keep,off);
+    return other != 0;
+}
+
+static void check_confluence(void) {
+    const char *unit[] = {"Clouds ","gather ","above, ","catching ","the ","light.",
+                          "Above ","clouds ","gather, ","holding ","silver ","light, ",
+                          "then ","rain.","snow.","Dusk."};
+    uint8_t pool[128];
+    uint32_t lengths[16];
+    size_t offsets[16], pos = 0;
+    for (size_t i = 0; i < 16; i++) {
+        offsets[i] = pos;
+        lengths[i] = (uint32_t)strlen(unit[i]);
+        memcpy(pool+pos,unit[i],lengths[i]);
+        pos += lengths[i];
+        stop_at[i] = lengths[i]-1;
+        pause_after[i] = i == 2 || i == 8 || i == 11;
+        if (pause_after[i]) stop_at[i]--;
+        else if (unit[i][lengths[i]-1] == ' ') stop_at[i]++;
+    }
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    uint32_t a[] = {0,1,2,3,4,5}, b[] = {6,7,8,9,10,11,12,13}, dusk[] = {15};
+    train[0] = (Pair){.a="Clouds gather above, catching the light.",.tape=a,.n=6,.source=1};
+    train[1] = (Pair){.a="Above clouds gather, holding silver light, then rain.",
+                      .tape=b,.n=8,.source=2};
+    nt = 48; bytes = 512;
+    for (size_t i = 2; i < nt; i++)
+        train[i] = (Pair){.a="Dusk.",.tape=dusk,.n=1,.source=i+1};
+    uint64_t quads[] = {0x0009000a000b000cULL,0x000a000b000c000dULL,0x000a000b000c000eULL};
+    tbl_quad = quads; n_quad = 2;
+    start_at[0] = linked_cues = 0;
+    map_echoes();
+    Draft d = {.unit={0,1,2,3,4,5},.n=6};
+    Turn t;
+    if (!confluence(&t,&d,0,0) ||
+        strcmp(t.text,"Clouds gather above, holding silver light, then rain."))
+        die("lost an independent ending");
+    if (memcmp(a,d.unit,sizeof a) || d.n != 6) die("changed the intact play");
+    if (confluence(&t,&d,1,0)) die("borrowed from the same tape");
+    n_quad = 3;
+    if (confluence(&t,&d,0,0)) die("crossed another fork");
+    n_quad = 2;
+    pause_after[2] = 0;
+    if (confluence(&t,&d,0,0)) die("left without a pause");
+    pause_after[2] = 1;
+    pause_after[8] = 0;
+    if (confluence(&t,&d,0,0)) die("entered without a pause");
+    pause_after[8] = 1;
+    d.unit[0] = 1;
+    if (confluence(&t,&d,0,0)) die("counted a repeated start");
+    d.unit[0] = 0;
+    size_t budget = MAX_BYTES;
+    const char *x = "Clouds gather above";
+    if (approaches(x,strlen(x),"Clouds gather abovx",19,0,&budget))
+        die("accepted a partial start");
+    if (approaches(x,strlen(x),x,strlen(x),window(x,0,strlen(x)),&budget))
+        die("used the ending twice");
+    budget = 1;
+    if (approaches(x,strlen(x),x,strlen(x),0,&budget) != -1)
+        die("ignored the first approach in the pause budget");
+    budget = ORDER*strlen(x);
+    if (approaches(x,strlen(x),x,strlen(x),0,&budget) != 1 || budget)
+        die("lost a match at the pause search limit");
+    budget = ORDER*strlen(x)-1;
+    if (approaches(x,strlen(x),x,strlen(x),0,&budget) != -1)
+        die("exceeded the pause search budget");
+    linked_cues = 1;
+    if (confluence(&t,&d,0,0)) die("dropped a linked cue");
+    linked_cues = 0;
+    free(background); background = NULL; nbackground = 0;
+    tbl_quad = NULL; n_quad = 0;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("13 confluence checks passed");
+}
+
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
 static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
+    /* Keep the best intact challenger even if a later exit beats it.
+     * This draft belongs to one turn and never enters the learned tapes. */
+    Draft intact = {0};
+    size_t origin = 0;
+    double best_intact = -1;
     Voice *voice = &dialogue[control].said;
     /* Aggregate identical openings implicitly by sampling occurrences.
      * The field can change their mass, never supply their bytes. */
@@ -3794,9 +3979,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         int joined = replay && k+3 == rounds && !no_rejoin && attempt &&
                      (linked_cues || dialogue[control].followed) && rejoin(&t,winner,source,trace_row);
         if (joined) lo = source;
+        /* The earlier overlap keeps first refusal on this replay. */
+        int met = replay && k+3 == rounds && !joined && !no_rejoin && !no_confluence &&
+                  confluence(&t,&intact,origin,trace_row);
+        if (met) lo = origin;
         int closing = replay && k+1 == rounds && !no_closing &&
                       !dialogue[control].followed && closing_replay(&t,&lo,order,trace_row);
-        if (!closing && !joined) {
+        if (!closing && !joined && !met) {
             if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
             if (familiar && !no_restart) restart(&t);
         }
@@ -3808,13 +3997,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             while (j < count && trial[j].path != path) j++;
             /* A replay may establish a landing for an earlier path.
              * Compare the two scores once, without adding a second vote. */
-            if (j < count && !closing) continue;
+            if (j < count && !closing && !met) continue;
             int exact, spans = runs(t.text, &exact);
-            /* A complete exchange keeps both endings and gets the full
-             * landing bonus. The copy price applies to every move. */
+            /* Both an exchange and an independent way to the same end
+             * get full landing credit. Every move pays the copy price. */
             double end = 1;
             if (!exact && !no_landing) {
-                if (t.exchanged) end = 3;
+                if (t.exchanged || met) end = 3;
                 else if (t.skipped || closing || dialogue[control].recalled) end = landing(&t);
             }
             t.reward *= run_credit(spans, exact);
@@ -3833,6 +4022,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             /* The same ceiling as follow_credit, once per complete play. */
             if (linked_cues && !no_pair_credit && carries(t.text,strlen(t.text),linked_cues))
                 t.reward *= 10;
+            if (exact && t.reward > best_intact && k+3 < rounds && !no_confluence &&
+                !no_rejoin && strstr(train[lo].a,t.text)) {
+                best_intact = t.reward;
+                origin = lo;
+                intact.n = t.n;
+                memcpy(intact.unit,t.unit,t.n*sizeof *t.unit);
+            }
             if (j == count) trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
@@ -3998,6 +4194,7 @@ int main(int argc, char **argv) {
         check_together();
         check_rejoin();
         check_recall();
+        check_confluence();
         return 0;
     }
     int court = 0, control = 0;
@@ -4016,7 +4213,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020]";
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -4039,6 +4236,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--021")) no_confluence = 1;
         else if (!strcmp(argv[i], "--020")) no_detour = 1;
         else if (!strcmp(argv[i], "--019")) no_archive = 1;
         else if (!strcmp(argv[i], "--018")) no_recall = 1;
@@ -4138,6 +4336,7 @@ int main(int argc, char **argv) {
     if (no_gather) no_rejoin = 1;
     if (no_rejoin) no_recall = 1;
     if (no_recall || no_history) no_archive = 1;
+    if (no_archive || no_detour) no_confluence = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
