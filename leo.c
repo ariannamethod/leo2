@@ -38,6 +38,7 @@ static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
 static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
 static int no_reprise, no_cadence, whole_credit, no_return_credit;
+static int cut_echo;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -2560,6 +2561,33 @@ static int unfold(const Turn *t, Draft *d) {
 /* Prefer the interval that loses the least field support. A surviving
  * side shorter than an eighth of the result costs one extra field unit.
  * Use the same random draw per legal interval as in 009 to break ties. */
+/* A cut may not carry away the only place where the question sounds.
+ * Echo windows are read on the played bytes; a removed window survives
+ * if the same window occurs on a kept byte. Seams are not counted. */
+static int drops_echo(const uint32_t *a, size_t n, size_t i, size_t j) {
+    if (cut_echo || !nactive) return 0;
+    static char text[MAX_STEPS*64+1];
+    size_t at[MAX_STEPS+1], len = 0;
+    for (size_t k = 0; k < n; k++) {
+        at[k] = len;
+        uint32_t w = exp_lenv[a[k]];
+        if (len+w >= sizeof text) return 0;
+        memcpy(text+len, exp_pool+exp_off[a[k]], w);
+        len += w;
+    }
+    at[n] = len;
+    size_t lo = at[i], hi = at[j];
+    for (size_t p = lo; p < hi && p+3 <= len; p++) {
+        uint64_t key = window(text,p,len);
+        if (active[echo_slot(key)].strength <= 0) continue;
+        int kept = 0;
+        for (size_t q = 0; q+3 <= len && !kept; q++)
+            if ((q+4 <= lo || q >= hi) && window(text,q,len) == key) kept = 1;
+        if (!kept) return 1;
+    }
+    return 0;
+}
+
 static void shortcut(Turn *t) {
     Draft d = {0};
     int expanded = !no_unfold && !no_pauses && unfold(t,&d);
@@ -2570,6 +2598,7 @@ static void shortcut(Turn *t) {
     for (size_t i = 3; i+1 < n; i++) {
         for (size_t j = i+1; j < n; j++) {
             if (!allow_cross && opposition(a,n,i,j)) continue;
+            if (drops_echo(a,n,i,j)) continue;
             int seam = pause_after[a[i-1]] && pause_after[a[j-1]];
             int pivot = seam || (a[i] == a[j] && exp_lenv[a[i]] >= 5);
             if (!pivot && !(lived_three(a[i-2], a[i-1], a[j]) &&
@@ -4534,7 +4563,7 @@ int main(int argc, char **argv) {
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
                         "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] "
-                        "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence]";
+                        "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -4562,6 +4591,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--no-return-credit")) no_return_credit = 1;
         else if (!strcmp(argv[i], "--no-reprise")) no_reprise = 1;
         else if (!strcmp(argv[i], "--no-cadence")) no_cadence = 1;
+        else if (!strcmp(argv[i], "--cut-echo")) cut_echo = 1;
         else if (!strcmp(argv[i], "--021")) no_confluence = 1;
         else if (!strcmp(argv[i], "--020")) no_detour = 1;
         else if (!strcmp(argv[i], "--019")) no_archive = 1;
