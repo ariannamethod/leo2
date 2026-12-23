@@ -1133,3 +1133,21 @@ Each snowflake forms around a tiny particle of dust, growing six arms as it fall
 **What makes the sediment spread out into a fan?**
 
 Rivers slow as they spread, depositing silt, building fertile land one invisible grain at a time.
+
+## Leo 023
+
+**How could taking a few branches off a crowded fruit tree help the harvest?**
+
+Pruning teaches that cutting back promotes growth — shaping the tree's energy toward fruit rather than foliage.
+
+**How does a swift manage to stay airborne while it sleeps?**
+
+A swift sleeps in the air — resting half its brain at a time while the other half maintains flight.
+
+**What would a Taoist see in a plain block of wood that a sculptor has yet to touch?**
+
+The uncarved block is a concept from Taoism — a thing contains all its potential.
+
+**If everything starts with a question, which one comes first, and why that one?**
+
+The beginning of everything is a question — the one that opens the door to all the others: what is this?

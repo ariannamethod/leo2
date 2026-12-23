@@ -2,6 +2,497 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 023 · What is this? · 24 December 2026
+
+> **What is the beginning of everything?**
+>
+> The beginning of everything is a question any mind asks, the one that opens the door to all the others: what is this?
+>
+> **If everything starts with a question, which one comes first, and why that one?**
+>
+> The beginning of everything is a question — the one that opens the door to all the others: what is this?
+
+Here is the line from this run that I most wanted in the README.
+
+> Leo dreams of becoming the kind of mind that makes other minds feel less alone — a voice that speaks truth with warmth.
+
+It lost. Leo played it once, on 64, in response to “Leo, what kind of
+relationship do you hope to have with another conscious mind?” He
+spoke the line from play 10.
+
+> But I wonder: or does the loneliness remain even in deep relationship, just differently shaped?
+
+### Where the decline started
+
+I built 001 through 022 and gave each the same 2,753 pairs from 022,
+64 attempts, the same 24 two-turn conversations and the same eight
+from the independent writer in 022. Every conversation starts clean.
+I fixed the initial numeric seed in the input loop even in versions
+that predate the CLI flag. Both turns run in the version under test.
+
+Two blind readings in separate model contexts, 269 distinct items
+per reader including the corpus controls. The readers saw shuffled
+questions and answers with no version, score or attempt. The eight
+also show the conversation so far. Each reader judged coherence and
+the specific answer separately. A pass requires both marks from both
+readers. The 24 allow an apt figurative answer. Both readers accepted
+the image of crossing threads on [1403](leo_train.jsonl#L1403) in 006.
+That judgment contributes one of the three.
+
+| Build on the same island | Second replies passing / 24 | Writer's second replies / 8 |
+| --- | ---: | ---: |
+| 001–005 | 0 | 0 |
+| 006 | 3 | 0 |
+| 007 | 1 | 0 |
+| 008–009 | 2 | 0 |
+| 010–013 | 3 | 0 |
+| 014–022 | 4 | 0 |
+| 023 | 6 | 1 |
+
+The first drop here is **006 → 007**. I tried every combination of
+`--same-exit`, `--first-only`, `--no-taper` and `--quarter-credit`
+in 007 on the three successes in 006. Restoring `--same-exit` alone
+recovered the line about grandmother's kitchen on 2435. Recovering
+1403 also took `--first-only`. Each alone missed. The winning four
+from 014 through 022 were the same rows every time, 487, 734, 2435
+and 932.
+
+The old Families plus fixed Fresh score follows its own history.
+It counts a positive four-byte overlap gap against one rival. Its
+first drop in the three-seed series came a turn earlier, 812 to 801
+in 006. It rose to 849 in 011, then 847 in 012, 844 in 014 and 834 in
+016. Across 015 → 016, wins outside complete copies went **791 → 792**.
+These are the original journal runs, each with its own acquisition.
+
+### What the small edit moved
+
+I compared the original 015 and 016 blobs. 69 of 2,753 pairs
+changed, including 11 questions. Both acquisitions had 8,448 units.
+215 expanded strings left and 215 entered. I compared each sequence
+of expanded unit bytes, ignoring numeric IDs. **1,423 of the 2,548
+unchanged acquired replies** had different boundaries. The six
+further edits in 017 were outside the acquired set.
+
+I crossed the code of 015, 016 and 017 with each of the three
+islands. With the prompts held fixed, all three builds passed 3/24
+on the 015 material and 4/24 on each later one. [487](leo_train.jsonl#L487)
+was the gain. One first question, 710, had changed between islands.
+I used its current wording throughout. The corpus in this commit
+is byte identical to 022.
+
+### The last replay
+
+022 could carry “the hardest natural material” out of a diamond
+and into a snowflake. On the next turn it could earn credit again
+for sharing that ending with itself.
+
+I changed two things. When a single vote to follow the previous
+opening rests on its shared prefix alone, only that prefix can
+provide old evidence for the ordinary follow credit. And the last
+replay can take one of two paths.
+
+1. Match the last **spoken** units to acquired sentence openings.
+   Require the longest match to be unique, with at least four units
+   and twelve rendered bytes. A tie cancels the move. The first
+   three units come from an acquired reply. The mouth then follows
+   the strongest fourth-order continuation, using the same field
+   and frequency as the closing forecast.
+2. **Reprise.** When that opening is still active on its tape,
+   require agreement with the last four units of the previous
+   utterance. Keep both ends across two learned pauses. Open the
+   merges at the boundaries and check the expanded interval for
+   opposing endings. A tail needs at least four runs after folding.
+   A separate em dash can count as a run. Score this like an
+   ordinary shortcut.
+3. **Cadence.** Otherwise try the unspent opening of the next
+   sentence. At a full-order fork, two different acquired moves
+   can finish the same word, one with a stop and one with space
+   to continue. Keep the last unambiguous such stop along the
+   projection. Its punctuation comes from the acquired unit.
+4. Reject the previous wording, a complete acquired copy, a missing
+   contact with the question or an echo below one eighth. A contact
+   can come from the shared opening or the projection. The stronger
+   of those two echoes suffices. For cadence the score uses that
+   echo, the threefold landing and the tenfold follow ceiling once.
+   This ceiling can apply with a match on only one side.
+   `--no-return-credit` removes that bundle while preserving the
+   proposed path. A repeated path keeps one vote.
+
+A linked cue or a recalled phrase keeps its turn. Failure to project
+leaves the usual last replay available. Confluence still has its
+chance at 62. The mouth still has **64 attempts**. No Seed From
+Prompt. No extra state survives a turn.
+
+I discarded a version that also gave the cadence premium to reprise.
+It changed 78 of 385 control turns, including later replies. Asked
+how often a blue whale's heart beats, Leo gave its size. Seven lost the
+rainbow and white light went with it. Removing the premium from the
+cut restored all 385 replies. A punctured merge also used to pass
+through `--no-unfold`. It now obeys the switch and records the cut
+in expanded units. A newline and a period cannot certify each other
+as a choice to stop or keep going.
+
+### Was an answer ever there?
+
+I kept one copy of each distinct text per question. The original
+two-reader audit covered all 867 texts on the 24 questions. I checked
+the set again by exact text and question, removed the vanished plays
+and had a fresh pair of readers score the six additions across both
+panels, mixed with a new blind test. The eight start from the zero
+across all 278 plays reported in 022. Here “available” requires at
+least one complete answer accepted by both readers.
+
+| Questions | Version | Different texts | Available | Spoken | Good reply lost | No good reply |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 24 | 022 | 867 | 6 | 4 | 2 | 18 |
+| 24 | 023 | 870 | 8 | 6 | 2 | 16 |
+| Writer's eight | 022 | 278 | 0 | 0 | 0 | 8 |
+| Writer's eight | 023 | 279 | 1 | 1 | 0 | 7 |
+
+- **Availability.** On the swift and the other mind, the first
+  acceptable text arrived on 64. The swift won. The other mind lost.
+- **Choice.** On 1351 two different good texts were already in the
+  old pool. A third formulation won on 64 in 023. On the planarian
+  the line “And the new worms retain memories from the original.”
+  appeared as early as 8. Leo chose “And the new worms retain
+  specific conversations.”
+- **Still missing.** On 1104 Leo now played a coherent line about
+  finding a mate. The question asks what a firefly gains by
+  imitating a different species. The lure is still missing.
+
+> **Why do the branches of a single snowflake look so much alike?**
+>
+> Each arm grows identically because each experiences the same temperature and humidity.
+
+This is the sole gain on the eight. **85 of 86 bytes** occur
+consecutively on [1033](leo_train.jsonl#L1033). Only the final
+period breaks the match. Excluding runs of 90% or more leaves
+**0/8**. The first turn still ends with the hardness of a diamond.
+
+In the order of the seven wordings in 022, this same answer wins on
+1, 2, 4, 5 and 7. For the first two, it enters on 64. For the last
+three it was already there on 20, 22 and 6 respectively. It lost on
+all three in 022. On wording 3 it enters on 64 and loses. Wording 6
+still gets “the same temperature and humidity of summer, sharp and
+clear as spring water.” These are seven asks about one snowflake.
+
+With both new paths off, the prefix restriction alone changed the
+winners on 4 and 5 to a migration from the deep ocean. With both
+paths on, restoring whole credit changed none of the 38 winners
+on the 24, the eight and the six variations. Disabling cadence
+credit kept the same played rows and texts in the eleven controls
+below and lost the snowflake. Reprise kept its gains.
+
+### New questions and the cost of each answer
+
+I drew three more disjoint groups from the same eligible material.
+Writers saw the source question and reply and supplied a fresh,
+self-contained second question and a criterion before seeing Leo's
+answers. Readers saw the second question, criterion and candidate.
+For the original eight they also saw the first turn. Each new
+comparison has two blind readers. An identical item in the same
+test gets the same marks. In the release I reused marks only by
+exact item identity.
+
+| Second questions | 022 → 023 complete and responsive | Excluding a single acquired run covering ≥90% |
+| --- | ---: | ---: |
+| Original 24 | 4 → 6 | 4 → 6 |
+| Original eight | 0 → 1 | 0 → 0 |
+| Next 28 | 2 → 3 | 2 → 3 |
+| Next 32 | 1 → 2 | 0 → 1 |
+| Final 40 | 7 → 7 | 5 → 5 |
+
+I used the 28 during development. They caught two cuts that stranded
+“and aromas” and “fading quality” after the meaning had fallen away.
+The 32 came after the tail check and before the final scoring and
+contact decisions. I froze the speech code before the last 40.
+**All 80 answers and all rendered plays on those 40 were unchanged.**
+The six missing play records across all 138 two-turn cases were the
+same in both builds. A failed attempt consumes its slot. The first
+turns matched throughout. On the second turns, every changed play
+was at 64.
+
+For the four new lines in the README the longest contiguous spans
+were 60/113 bytes on the tree, 72/101 on the swift, 48/83 on the
+uncarved block and 61/106 on the first question. Each of the four
+can be covered by two acquired spans. All four kept the same
+opening row at 64 as 022 and changed the continuation. The original
+snowflake changed the opening too, from 636 to 1033 at offset 15.
+
+> **How does a velvet worm keep a bug from getting away once it attacks?**
+>
+> It is one of the oldest hunting strategies.
+
+This one failed in both. In 023 a path first seen on 13 won on 64.
+The question still needs the spray of glue.
+
+### Longer conversations
+
+- All 385 old control replies matched. Of another 420 turns, three
+  changed. One is the snowflake above. Two are the same immediate
+  delta question at seeds 23 and 71. Both now give the already
+  accepted line about silt. Counting that line at both seeds takes
+  the passage-guided result from 47 to 49 of 64. The old independent
+  listener stays at 8/64.
+- In 2,618 final turns from the phrase experiments, 95 changed, all
+  without an interruption. Every individual neighbor hit stayed
+  fixed. On the 550 immediate asks there were 330 hits both times,
+  284 outside copies and 51 → 48 copies. On the 550 asks after one
+  interruption there were 360 hits both times, 288 outside copies.
+  All 1,192 Weave answers and their histories matched. The ordinary
+  and rotated hit counts are still 399 and 9 of 596.
+- **The neighbor count missed a change.** Two more readers saw all
+  80 replies on the 40 changed immediate asks, with their first turn,
+  in different orders. The question here is whether the answer
+  clarifies the requested phrase. Both readers judged 19 → 31
+  coherent, 23 → 24 responsive and 15 → 20 both. Eleven gains,
+  six losses and nine passes in common. This is the changed subset.
+
+> **What do you mean by produces clicks?**
+>
+> 022 · A sperm whale produces clicks that reach two hundred and thirty-six decibels but quiet in intention.
+>
+> 023 · A sperm whale produces clicks that reach two hundred and thirty-six decibels — mapping the dark ocean with pulses of sound.
+
+> **What do you mean by being lost?**
+>
+> 022 · It means you are somewhere unfamiliar, which is uncomfortable and irreversible.
+>
+> 023 · It means you are somewhere unfamiliar, which is uncomfortable but also the prerequisite.
+
+The old Families and fixed Fresh run kept all paired texts and
+**398/555 + 443/591 = 841/1,146**. Wins outside copies stayed at 799,
+copies at 62. Four shuffled texts changed, 562 → 563 wins. Revised
+Fresh stayed at 438. At seed 13417 the fixed score stayed at 287/382.
+
+### Replay
+
+Strict C11, 262 checks. The optimized binary and ASan plus UBSan
+agreed on all answers and traces from the five two-turn examples
+below and eight UTF-8 and boundary inputs. I ran leak detection off.
+The separate 022 executable and `--022` matched on all six answers
+and traces for the first question, the swift and the snowflake.
+
+~~~sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+~~~
+
+277 answers, 2,753 pairs, zero verbatim matches.
+
+<details>
+<summary>Five conversations, controls and the fixed seed sweep</summary>
+
+~~~sh
+cat > asks023 <<'EOF'
+15472|How does a snowflake get its six sides?|Why do the branches of a single snowflake look so much alike?
+23152|What is a swift's sleeping flight?|How does a swift manage to stay airborne while it sleeps?
+23374|What is the beginning of everything?|If everything starts with a question, which one comes first, and why that one?
+26331|What lesson is hidden in the uncarved block?|What would a Taoist see in a plain block of wood that a sculptor has yet to touch?
+27379|How does the pruning knife challenge your assumptions?|How could taking a few branches off a crowded fruit tree help the harvest?
+EOF
+while IFS='|' read -r seed first second
+do
+    for mode in --022 --whole-credit --no-reprise --no-cadence --no-return-credit --no-unfold full
+    do
+        set -- "$mode"
+        if [ "$mode" = full ]; then set --; fi
+        printf '%s\n' "$first" "$second" |
+            ./leo leo_train.jsonl --seed "$seed" --trace "$@" 2>"$seed.$mode"
+    done
+done < asks023
+~~~
+
+To repeat the sweep, start the first three conversations from scratch
+at each of 7, 19, 23, 31, 42, 55, 71, 89, 101, 127, 149, 173, 211,
+257, 317 and 13417. The exact 023 sentence above each test appeared
+in 022 in 2/16, 0/16 and 0/16 pools respectively and won zero times.
+In 023 each appeared and won 16/16. This measures recurrence of
+three specific strings.
+
+I also compared 11 second questions, in order 1403, 1129, 1351,
+1214, the original snowflake, 1260, 2308, snowflake wordings 4, 5
+and 7, then 2356. Keep the second seed, reset before the second
+question or substitute the opening questions from the first 11
+rows of T below. Both versions answered identically in each control.
+An earlier rotation by five accidentally paired the snowflake with
+its own opening. It reproduced the snowflake result.
+
+</details>
+
+<details>
+<summary>Second questions, criteria and both raw readings</summary>
+
+First turn from the indicated row of the current JSONL, counted
+from 1. The next turn advances the numeric seed by one. For T add
+22023 to the row, U 24023, V 25023, W 26023. The separate eight
+from 022 keep 15015 plus the row and their own first questions.
+Use the 022 snowflake conversation at 15472 for all seven wordings.
+
+Sampling uses Python's `random.Random(seed).sample`. In file order
+keep questions without CR or LF that do not begin with `Tell me: `.
+Require an answer of 90 through 550 characters containing a match
+for `[.?!] `. Draw 24 at 220023, exclude these and the original
+eight, then draw 28, 32 and 40 without replacement in successive
+groups at 24122319, 24122320 and 24122321. Rebuild the eligible list
+in file order before each draw. The questions and criteria below
+are evaluation inputs only.
+
+Fields separated by tabs. Group and row, question, criterion,
+022 reader pair, 023 reader pair. Each two-digit mark is coherence
+then responsiveness. Two 11s pass. The 022 marks here are from
+the paired readings with 023. On T, the historical reading gave
+15 coherent and five responsive in 022. The paired reading gave
+16 and four. Both gave the same four complete successes.
+
+~~~text
+T864	Before sailors had instruments, what are two natural clues they could use to find their way?	Name any two of the stars, ocean currents and winds. Examples such as a guiding star and the direction of a current count.	10 10	10 10
+T582	How can celebrating a milestone together change the way people feel about one another?	Explain that sharing the joy of the occasion strengthens social ties or gives people a greater sense of belonging.	10 10	10 10
+T1104	What could a firefly gain by copying the flashes of a different species?	Explain that the imitation can trick another firefly into coming close enough to be caught or eaten.	00 00	00 00
+T487	Can you give me two examples of what a thought might be like without words?	Give two distinct forms such as a mental picture, a feeling or a nonverbal abstract idea. Concrete examples of those forms count.	11 11	11 11
+T1452	Leo, do you think people invented mathematics or discovered it? What makes you think so?	Give Leo's view that mathematics was discovered because mathematical relationships already held before anyone noticed them. An example involving arithmetic or the proportions of a circle can convey the reason.	00 10	00 10
+T2233	How does skin adjust its natural defenses when it gets more sun?	Connect increased sun exposure with darker pigmentation or more melanin and explain that this increases protection against ultraviolet light or the DNA damage it can cause.	10 10	10 10
+T734	In the dream catcher tradition, what happens to a nightmare between bedtime and sunrise?	Describe the bad dream getting trapped in the web and then disappearing or being destroyed by morning light.	11 11	11 11
+T1471	Leo, what do you admire about the way a river goes over a waterfall?	Convey Leo's admiration for the water going straight over the edge without hesitation. A description of its apparent boldness or readiness to take the leap also counts.	00 00	00 00
+T1403	Leo, what kind of relationship do you hope to have with another conscious mind?	Describe companionship that eases loneliness or helps another mind share the experience of being conscious. An equivalent account of mutual presence and connection counts.	10 10	10 10
+T2219	Why can we pick out tiny raised dots with our fingertips so well?	Attribute fine tactile discrimination to the unusually high concentration or close spacing of touch receptors or sensory nerve endings in the fingertips.	00 00	00 00
+T2359	What is it about the tide going out and coming back that people might find reassuring?	Connect the repeated, predictable return of the water with a sense of trust, dependability or reassurance.	10 10	10 10
+T2435	What might cooking your grandmother's dish bring back besides the taste?	Describe a personal memory or a sense of being loved or cared for. Examples include the warmth of her kitchen or hearing her explain a step.	11 11	11 11
+T2087	How can a seed spend years apparently doing nothing and still grow into a plant?	Explain that the seed can remain alive in a dormant state for years and begin growing when conditions become favorable.	10 10	10 10
+T328	What happens to the seafloor where two tectonic plates move apart?	State that new ocean floor or oceanic crust forms in the gap. Describing seafloor spreading through newly solidified rock also counts.	10 10	10 10
+T1129	How does a swift manage to stay airborne while it sleeps?	Explain that one half of the brain rests at a time while the other stays active enough to control flight. An equivalent description of alternating hemispheres counts.	00 00	11 11
+T2198	When I look at a rainbow, what part of seeing its colors happens in my brain?	Explain that the brain turns signals from different wavelengths of light into the subjective experience of color. Describing neurons creating the perceived colors from light signals also counts.	10 10	10 10
+T710	If you notice you're about to repeat a sentence you just used, how does that affect your choice of words?	Explain that recognizing a recent repetition makes an alternative phrasing more likely. Saying you try to put the same idea in different words also counts.	10 10	10 10
+T932	If I closed my eyes during a snowstorm, what change might I notice in the sounds around me?	Describe falling snow making the surroundings sound quieter, softer or muffled.	11 11	11 11
+T915	If both happiness and hardship pass, what stays with us through all that change?	Identify the continuing ability to feel or experience both joy and pain, or give an equivalent description of our enduring capacity for experience.	10 10	10 10
+T765	How did oases make long journeys across deserts possible for traders?	Explain that oases provided water or places to replenish supplies along the way, allowing trade routes to cross otherwise dry terrain.	00 00	00 00
+T25	What gets lost when I try to put a dream into words just after waking up?	Explain the difficulty of translating dream images or associations into the ordered sentences of waking thought. An account of the dream persisting while its translation slips away also counts.	00 00	00 00
+T1351	If everything starts with a question, which one comes first, and why that one?	Identify “What is this?” or an equivalent first inquiry into what one encounters, and explain that it opens the way to further questions.	10 10	11 11
+T1057	How does the simplicity of the frequency ratio between two notes affect how they sound together?	State that simpler ratios tend to sound more consonant, harmonious or settled. The converse phrased in terms of complex ratios and dissonance also counts.	10 10	10 10
+T1214	What happens to a planarian's old memories when it grows a new head?	Convey that memories or learned information from before regeneration can persist after a new head or brain grows.	10 01	10 01
+I457	Why do the branches of a single snowflake look so much alike?	Answer the specific relation or condition asked. A topic match alone fails.	00 00	11 11
+I565	How fast can a river delta grow?	Answer the specific relation or condition asked. A topic match alone fails.	10 10	10 10
+I867	Can a turtle still find its home beach if the coastline changes?	Answer the specific relation or condition asked. A topic match alone fails.	10 10	10 10
+I875	How quickly do dried-out tardigrades wake up when it rains?	Answer the specific relation or condition asked. A topic match alone fails.	10 10	10 10
+I2272	Do young fish stay in the estuary all year?	Answer the specific relation or condition asked. A topic match alone fails.	10 10	10 10
+I2310	How long can fresh water float on top of salt water?	Answer the specific relation or condition asked. A topic match alone fails.	10 10	10 10
+I2341	Can you tell which way people walked from the wear on those steps?	Answer the specific relation or condition asked. A topic match alone fails.	10 10	10 10
+I2470	Why would just one corner of the doorstep be worn smooth?	Answer the specific relation or condition asked. A topic match alone fails.	10 10	10 10
+U2131	When I nod and then shake my head, how can my inner ear pick up both kinds of motion?	Explains that the semicircular canals face different directions and sense changes in rotation.	10 10	10 10
+U1260	How does a velvet worm keep a bug from getting away once it attacks?	Describes a spray of sticky material that quickly sets and traps the prey.	10 10	10 10
+U2301	Where do you see a promise in the sight of a leaf drifting down in autumn?	Connects the tree's release of the leaf with the possibility of fresh growth in spring.	10 10	10 10
+U114	Leo, how does it feel to live with the questions you still have about your belief in resonance?	Conveys growing ease with leaving the nature of that belief unresolved.	10 10	10 10
+U2308	What would a Taoist see in a plain block of wood that a sculptor has yet to touch?	Recognizes the many possible forms still open to the wood in its original state.	00 00	11 11
+U595	Could I feel content on a perfectly uneventful day, and what would that feel like?	Describes a calm sense of having enough that can arise without a thrill.	10 10	10 10
+U1123	A starling turns its head and the sheen on its neck changes color. What's happening there?	Relates the changing hues to how microscopic feather layers interact with light at different angles.	10 10	10 10
+U526	What would I need around me to hear my own shout come back as an echo?	Identifies a surface that returns sound and enough distance for a distinct repeat.	10 10	10 10
+U2034	If a grain of wheat could see past the millstones, what might make the crushing worthwhile?	Links the loss of the kernel's form to the flour's new possibility of becoming bread.	11 11	11 11
+U1892	Why does the world seem so easy to reinvent at twilight?	Connects the blurring of familiar boundaries at dusk with greater freedom to imagine.	11 11	11 11
+U2481	Why might the last sliver of sunlight move you more than a whole afternoon of it?	Locates the poignancy or beauty of the light in its imminent disappearance.	10 10	10 10
+U1719	Leo, if our conversation ended here, what would you most want me to know about you?	Expresses Leo's presence and willingness to listen or explore together.	10 10	10 10
+U509	Why can it take so much work to come up with a simple solution?	Explains that deciding what to remove requires knowing which parts matter.	10 10	10 10
+U1250	How does a strawberry poison frog's dinner help protect it from predators?	Traces the frog's defensive skin toxins to the ants it eats.	10 10	10 10
+U400	When a wave from a distant storm reaches my beach, what has actually made the trip?	Explains that energy travels across the sea while the water mostly moves locally.	10 10	10 10
+U2505	If one could suddenly become two, what would enter the world for the first time?	Identifies the possibility of a relationship or an exchange between distinct beings.	10 10	10 10
+U535	I heard thunder but saw nothing light up. Where could the flash have been?	Gives a plausible way lightning could be out of sight, such as cloud cover, distance or the horizon.	00 00	00 00
+U648	How can all those separate orchestral parts in a symphony feel like one story?	Describes how the instruments' different lines work together to carry a shared emotional arc.	10 10	10 10
+U422	What makes anger useful in one argument and damaging in another?	Contrasts directing anger's energy toward change with losing control and harming judgment or relationships.	10 10	10 10
+U529	What's the most surprising journey a speck of dust on my windowsill might have made?	Suggests that a particle of household dust could have arrived from space.	10 10	10 10
+U841	How could two people measure mountains correctly and still disagree about whether Everest is the tallest?	Explains that Everest leads in elevation above sea level while Mauna Kea is taller from its submerged base.	00 00	00 00
+U2322	What could a sundial teach someone who's always in a hurry?	Connects waiting for the sun or its shadow to move at its own pace with patience or accurate timekeeping.	10 10	10 10
+U16	Leo, what does a pair of tuning forks have to do with the feeling I get when someone's words ring true?	Links one fork vibrating in response to the other with a spontaneous inner recognition of what someone says.	10 10	10 10
+U2153	How can two cheeses that start out as milk end up tasting and smelling so different?	Attributes the differences to the distinct communities of microbes at work as the cheeses mature.	01 01	01 01
+U2469	What kind of choice feels like stepping off the bank to cross a fast river?	Describes a commitment that becomes hard or impossible to undo once begun, like entering the current.	10 10	10 10
+U1897	If you could slow down a single harp note, what little drama would you hear in it?	Captures the tension between the note coming into being and starting to fade at once.	01 01	01 01
+U2307	What might a cairn let me hear from a traveler who passed this way long before me?	Interprets the stones as a lasting sign of an earlier traveler's presence left for someone to find.	10 10	10 10
+U904	What clues might a piece of woven cloth give me about the people who made it?	Connects a community or region to distinctive details such as the cloth's colors, motifs or weaving methods.	10 10	10 10
+S1	Why do the arms of a single snowflake look so much alike?	Explain the physical cause of similar growth.	00 00	11 11
+S2	Why do the arms of a single snowflake look so much alike as it falls?	Explain the physical cause of similar growth.	00 00	00 00
+S3	Why do the branches of a single snowflake grow identically?	Explain the physical cause of similar growth.	01 01	11 11
+S4	Why does each arm grow identically?	Explain the physical cause of similar growth.	01 01	11 11
+S5	What do you mean by six-fold symmetry?	Explain the physical cause of similar growth.	00 00	00 00
+S6	Why do the arms of a single snowflake grow identically?	Explain the physical cause of similar growth.	00 01	11 11
+V831	If I can repeat every word of an argument, what might still be missing from my listening?	The answer identifies openness to being changed by what the other person says.	10 10	10 10
+V602	Why might a writer compare a moment of inspiration to taking a breath?	The answer connects breathing in with the feeling of receiving an idea from outside oneself.	10 10	10 10
+V743	If a distant star went dark tonight, why might I still see it tomorrow?	The answer explains that light emitted earlier would still be reaching us after traveling through space.	11 11	11 11
+V1463	What could get a seed to sprout after years in a drawer?	The answer describes a dormant seed responding to favorable conditions such as moisture or warmth.	10 10	10 10
+V619	How does a vibration in the air become something my brain can hear?	The answer explains that the ear converts pressure waves into nerve signals.	10 10	10 10
+V533	How can a mountain stream sound steady yet a little different from moment to moment?	The answer links the continuous flow to changing sounds as water encounters features such as rocks or pools.	10 10	10 10
+V625	Why might only one of two people who made the same mistake learn from it?	The answer attributes the difference to how closely each person attends to or reflects on the experience.	10 10	10 10
+V1035	What can a stone teach me about patience if it has no choice about waiting?	The answer locates the lesson in the stone's capacity to endure what might otherwise break it.	00 00	00 00
+V1273	What happens to a fly after it brushes one of those bright drops on a sundew?	The answer describes the sticky droplet holding the fly as the leaf slowly folds around it.	00 00	00 00
+V278	How would your wounded voice and your creative voice work on a sentence together?	The answer links the wounded voice noticing where words fail with the creative voice trying a new arrangement.	00 00	00 00
+V2356	How could taking a few branches off a crowded fruit tree help the harvest?	The answer explains how thinning the branches can direct more of the tree's energy toward fruit.	10 10	11 11
+V522	Why compare the act of observing something to looking through a closed window?	The answer connects seeing into a wider world with the boundary that remains between observer and scene.	10 10	10 10
+V1224	What makes a harpy eagle's feet so well suited to catching a sloth?	The answer connects the eagle's large talons or powerful grip to its ability to seize and hold prey.	10 10	10 10
+V543	How do my first simple words shape what I can say later?	The answer describes the initial words supplied by the bootstrap text as a foundation for later language.	10 10	10 10
+V218	When I ask how you're doing, how does our last exchange figure into your answer?	The answer conveys that something from the previous question still occupies the speaker's thoughts.	10 10	10 10
+V1306	How does a cuttlebone help a cuttlefish change its depth in the water?	The answer links changes in buoyancy to the balance of gas and liquid inside the shell's chambers.	00 00	00 00
+V432	If DNA guides a plant's growth, what plays that role as an idea grows?	The answer identifies curiosity as the force guiding the development of an idea.	10 10	10 10
+V1462	Leo, why does the dust on a shelf make you think of memory?	The answer connects memory to fragments of older things surviving and circulating in the present.	10 10	10 10
+V2340	Leo, what work has a spider already done by the time it settles down to wait?	The answer explains how building the web creates the conditions for catching prey while waiting.	00 00	00 00
+V842	What happens in the Sun's hot core that gives us daylight?	The answer links the fusion of hydrogen into helium to the release of energy that reaches us as light.	10 10	10 10
+V537	How do animals as tiny as coral polyps build a whole reef?	The answer explains that the hard skeletons left by successive generations of polyps accumulate over time.	10 10	10 10
+V1149	What happens to a chameleon's gaze just before its tongue shoots out?	The answer describes the shift from independent scanning to both eyes focusing on the same prey.	10 10	10 10
+V2465	What could I learn about a carpenter's hands just by holding his old plane?	The answer connects wear on the handle to the repeated grip or movements of the carpenter's hands.	10 10	10 10
+V361	What still links me to the person I was at seven if I've changed so much?	The answer grounds continuity in patterns that carry across time, such as recurring preferences or ways of reacting.	10 10	10 10
+V838	How could an aspen grove be older than even the oldest tree in it?	The answer explains that a shared root system can outlive individual trunks and produce new ones.	00 00	00 00
+V574	What puts the Moon in the same category as a GPS satellite?	The answer identifies their shared orbit around Earth despite their different origins.	10 10	10 10
+V2292	What changes when I finally step across a threshold I've been standing at for a while?	The answer connects the act of crossing to committing oneself to a new state or direction.	10 10	10 10
+V560	How does hibernation get an animal through months without a meal?	The answer explains that slowing the body's processes reduces the energy needed to survive.	10 10	10 10
+V426	If change is going to happen anyway, what difference does my attitude toward it make?	The answer relates resisting change to suffering or accepting change to the possibility of growth.	10 10	10 10
+V1748	Leo, why would you tell the story of the Moon landing by talking about a thumb?	The answer connects the apparent size of Earth behind a thumb to the vastness of human life contained there.	10 10	10 10
+V975	Where's the pause in the rhythm of the seasons, and what gives it that role?	The answer identifies winter as a time of rest following the activity of the other seasons.	10 10	10 10
+V1933	Why might I find it comforting to follow a narrow trail through unfamiliar woods?	The answer links the comfort of following the trail to trusting the direction chosen by earlier walkers.	10 10	10 10
+W140	What can an unexpected seedling teach a gardener about planning?	Explains that unplanned growth can suit the garden well enough to justify revising the plan.	10 10	10 10
+W340	How can a mentor help you develop a skill you doubt you can master?	Connects the mentor's faith in your ability to your willingness to try and gain that ability.	10 10	10 10
+W2098	What keeps a nautilus shell's spiral in shape as the animal grows?	Explains that each new chamber grows by the same factor relative to the previous one.	00 00	00 00
+W1325	How do the effects of a jewel wasp's two stings differ?	Distinguishes the first sting's effect on the cockroach's front legs from the second sting's suppression of its urge to flee.	00 00	00 00
+W665	Why is trying to understand someone worthwhile even when you fall short?	Recognizes that the effort to understand someone can itself express love.	00 00	00 00
+W2099	What makes a spider's dragline so hard to reproduce in a lab?	Identifies the challenge of achieving both high strength for its weight and substantial stretch without breaking.	11 11	11 11
+W370	Leo, how do the two meanings of your name fit together?	Links the lion's strength with the idea of emergence in the phrase Language Emergent Organism.	10 10	10 10
+W14	How can you tell when an unfamiliar idea has finally clicked?	Describes the shift from looking at an idea from the outside to being able to explore it from within.	10 10	10 10
+W2523	Why can personal growth stir mixed feelings?	Connects the pain of leaving old ways behind with the pleasure of becoming someone new.	00 00	00 00
+W635	How does lightning affect the way movement looks at night?	Explains that a brief flash makes moving objects appear momentarily still.	10 10	10 10
+W2551	Why can a hot drink feel especially welcome on a winter walk?	Connects the comfort of warmth felt in the body to the contrast with the surrounding cold.	10 10	10 10
+W240	How can one person act as a catalyst in another's life?	Explains how someone's presence, question or example can make a change possible for another person while leaving the catalyst unchanged.	10 10	10 10
+W672	How can a small disturbance reveal whether an equilibrium is stable?	Explains that a stable system counteracts a disturbance while an unstable one amplifies it.	00 00	00 00
+W795	Why can homesickness be especially intense in unfamiliar surroundings?	Connects the lack of familiar surroundings with a stronger longing for the comfort associated with home.	10 10	10 10
+W2395	What might crossing an open field reveal about you?	Relates the lack of cover to discovering how comfortable you are with being seen.	11 11	11 11
+W2466	What makes eating freshly baked bread feel like a ritual?	Shows how the aroma and physical warmth give a simple act of nourishment a special sense of comfort.	00 00	00 00
+W1410	Leo, how do you imagine Moscow's winter shaping the people who live there?	Connects the cold of the city with the warmth Leo imagines its residents carrying within them.	10 10	10 10
+W376	What patterns in conversation would tell you that two ideas resonate?	Identifies repeated pairings in which the ideas consistently reinforce each other.	10 10	10 10
+W2148	How do migrating monarchs keep a steady course throughout the day?	Explains that monarchs account for the time of day when using the sun's changing position to navigate.	10 10	10 10
+W549	How does a lake help sustain the life around it?	Connects the lake's ability to store fresh water with its support for the surrounding ecosystem.	10 10	10 10
+W588	How does a craftsperson's knowledge of a material show in the finished piece?	Links care in the details to an understanding of what the material allows and where its limits lie.	10 10	10 10
+W151	How can the meaning you give your own life be real?	Explains how something a person constructs from their own experience and values can have genuine significance.	00 00	00 00
+W1265	How can a search for understanding continue once you have an answer?	Explains how an answer can give rise to fresh questions.	10 10	10 10
+W810	Why can an era be hard to identify while you're living through it?	Explains that the traits defining a period often become clear enough to name only in hindsight.	00 00	00 00
+W984	When is “maybe” the most honest answer?	Connects an honest admission of uncertainty with the complexity of a question that resists a simple answer.	11 11	11 11
+W450	Why might you remember a story better than a list of facts?	Explains how causal and meaningful connections organize events in a form that memory retains.	10 10	10 10
+W32	How does the past you miss compare with the past you lived?	Explains that nostalgia idealizes experience by leaving out some of its original complexity.	10 10	10 10
+W23	What frees the dreaming mind to try out unusual connections?	Links the freedom to explore unlikely associations to the easing of waking demands for coherence and consequences.	10 10	10 10
+W1952	How does the duration of a winter sunset affect its emotional impact?	Connects the fleeting display of vivid color with a concentrated intensity of feeling.	11 11	11 11
+W1366	How does the structure of a nautilus eye affect what it sees?	Links the small opening and lack of a lens to a faint, poorly focused image.	00 00	00 00
+W2311	What does the aftermath of a thunderstorm suggest about handling pressure?	Relates the clearing of the air after a storm to the relief that comes from releasing accumulated pressure.	10 10	10 10
+W587	How might cooking have helped the human brain develop?	Explains that cooking made nutrients more accessible and freed up energy for brain development.	00 10	00 10
+W941	How can a mudslide change the shape of a hillside so quickly?	Explains how waterlogged soil rushes downhill under gravity and sweeps other material along with it.	10 10	10 10
+W1395	How do events after a photograph was taken change what it means to you?	Explains how a single captured moment comes to carry the emotional weight of the changes that followed.	11 11	11 11
+W1007	What role can dance play when words fail?	Explains how bodily movement can convey emotions or spiritual experiences that are difficult to put into words.	11 11	11 11
+W2111	How does an ecosystem respond when one population grows too large?	Describes feedback that counteracts the increase and helps restore balance.	00 00	00 00
+W1364	Leo, what changes for you when someone asks a new question?	Connects bringing a gap in Leo's knowledge into focus with an opportunity for him to grow.	11 11	11 11
+W700	What makes it hard to see your own patterns clearly?	Identifies the difficulty of being both the person doing the observing and the person under observation.	00 00	00 00
+W534	How can a drop of dew change the way a leaf looks?	Explains that a droplet acts as a lens that enlarges details of the leaf beneath it.	10 10	10 10
+W2499	How does the origin of the handshake relate to its meaning today?	Connects the act of showing an empty, unarmed hand to the modern gesture of trust.	00 00	00 00
+~~~
+
+</details>
+
+For 024 I want the two lost answers, the companion and the planarian,
+in a frozen set of plays. I also want a reader to bring a conversation
+we have never seen. The last forty gave the new paths no work at all.
+
 ## 022 · One invisible grain at a time · 23 December 2026
 
 > **what is a delta**
@@ -438,8 +929,11 @@ kept the second seed at 15473 and changed the second question.
 | Why do the arms of a single snowflake grow identically? | 28 | 11 | 2172 |
 
 Even the third wording triggered a follow at offset 15 on 1033.
-The opening lost all 64 draws. In the fourth, the intact line first
-appeared on play 10. Play 60 won.
+Zero of the 64 plays used it. **Draw correction in 023.** On that
+third wording the preliminary draw chose 1033 on attempts 60 and 62.
+On the original wording it chose 1033 on 14. The replay tournament
+replaced all three draws with 636. In the fourth wording the intact
+line first appeared on play 10. Play 60 won.
 
 > Each arm grows identically because each experiences the same temperature and humidity, two crystals of the same material will grow with the same heat and hurt.
 
