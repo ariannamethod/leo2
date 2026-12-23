@@ -2558,47 +2558,91 @@ static int unfold(const Turn *t, Draft *d) {
     return d->n > t->n;
 }
 
-/* Prefer the interval that loses the least field support. A surviving
- * side shorter than an eighth of the result costs one extra field unit.
- * Use the same random draw per legal interval as in 009 to break ties. */
-/* A cut may not carry away the only place where the question sounds.
- * Echo windows are read on the played bytes; a removed window survives
- * if the same window occurs on a kept byte. Seams are not counted. */
-static int drops_echo(const uint32_t *a, size_t n, size_t i, size_t j) {
-    if (cut_echo || !nactive) return 0;
-    static char text[MAX_STEPS*64+1];
-    size_t at[MAX_STEPS+1], len = 0;
+/* resound() pays for the strongest echo. When two distinct complete
+ * runs answer the question, that maximum can hide the loss of the other.
+ * Require consecutive charged windows between two folded spaces, as
+ * in gather(). Take only the evidence already present before the cut.
+ * Store the first end and last start in the original draft, without
+ * its delimiters. Deleting one of two copies is legal. Joining
+ * fragments into a new copy cannot replace an intact one. */
+typedef struct {
+    size_t at[MAX_STEPS+1], count;
+    char text[MAX_TURN];
+    struct { uint32_t end, start; } run[MAX_TURN/5+1];
+} CutEcho;
+
+static void cut_echoes(CutEcho *c, const uint32_t *a, size_t n) {
+    /* A charged window has one first position in the call. Use it
+     * to identify the final window of each matched run. */
+    static uint16_t slot[MAX_TURN];
+    _Static_assert(MAX_TURN/5+1 <= UINT16_MAX, "too many complete runs");
+    c->count = c->at[0] = 0;
+    if (cut_echo || !nactive || n < 5) return;
     for (size_t k = 0; k < n; k++) {
-        at[k] = len;
-        uint32_t w = exp_lenv[a[k]];
-        if (len+w >= sizeof text) return 0;
-        memcpy(text+len, exp_pool+exp_off[a[k]], w);
-        len += w;
+        size_t w = exp_lenv[a[k]];
+        if (w > sizeof c->text - c->at[k]) {
+            /* Leave an oversized draft intact for render() to reject. */
+            c->count = SIZE_MAX;
+            return;
+        }
+        memcpy(c->text+c->at[k],exp_pool+exp_off[a[k]],w);
+        c->at[k+1] = c->at[k]+w;
     }
-    at[n] = len;
-    size_t lo = at[i], hi = at[j];
-    for (size_t p = lo; p < hi && p+3 <= len; p++) {
-        uint64_t key = window(text,p,len);
-        if (active[echo_slot(key)].strength <= 0) continue;
-        int kept = 0;
-        for (size_t q = 0; q+3 <= len && !kept; q++)
-            if ((q+4 <= lo || q >= hi) && window(text,q,len) == key) kept = 1;
-        if (!kept) return 1;
+    for (size_t k = 0; k < nactive; k++) slot[active[touched[k]].first] = 0;
+    size_t len = c->at[n], begin = 0, next = 0;
+    for (size_t p = 0; p+3 <= len; p++) {
+        const Echo *e = lookup(active,window(c->text,p,len));
+        if (e->strength <= 0) { next = 0; continue; }
+        if (run_start(e->key)) {
+            begin = p;
+        } else if (!next || e->first != next) {
+            next = 0;
+            continue;
+        }
+        next = e->first+1;
+        if ((e->key&255) != ' ') continue;
+        next = 0;
+        /* A run has at least four bytes and a separator. The last
+         * separator may be the virtual space at the end. */
+        if (!slot[e->first]) {
+            slot[e->first] = (uint16_t)++c->count;
+            c->run[c->count-1].end = (uint32_t)(p+3);
+        }
+        c->run[slot[e->first]-1].start = (uint32_t)begin;
     }
+}
+
+static int drops_echo(const CutEcho *c, size_t i, size_t j) {
+    if (c->count < 2) return 0;
+    if (c->count == SIZE_MAX) return 1;
+    size_t lo = c->at[i], hi = c->at[j];
+    /* Joining two non-spaces also destroys any run boundary directly
+     * beside the cut. A surviving delimiter may come from either side. */
+    if (fold(c->text[lo-1]) != ' ' && fold(c->text[hi]) != ' ') {
+        lo--;
+        hi++;
+    }
+    for (size_t k = 0; k < c->count; k++)
+        if (c->run[k].end > lo && c->run[k].start < hi) return 1;
     return 0;
 }
 
+/* Prefer the interval that loses the least field support. A surviving
+ * side shorter than an eighth of the result costs one extra field unit.
+ * Use the same random draw per legal interval as in 009 to break ties. */
 static void shortcut(Turn *t) {
     Draft d = {0};
     int expanded = !no_unfold && !no_pauses && unfold(t,&d);
     const uint32_t *a = expanded ? d.unit : t->unit;
     size_t n = expanded ? d.n : t->n, choices = 0;
+    static CutEcho guard;
+    cut_echoes(&guard,a,n);
     double least = 0, mass[MAX_STEPS+1] = {0};
     for (size_t i = 0; i < n; i++) mass[i+1] = mass[i] + field[a[i]];
     for (size_t i = 3; i+1 < n; i++) {
         for (size_t j = i+1; j < n; j++) {
             if (!allow_cross && opposition(a,n,i,j)) continue;
-            if (drops_echo(a,n,i,j)) continue;
+
             int seam = pause_after[a[i-1]] && pause_after[a[j-1]];
             int pivot = seam || (a[i] == a[j] && exp_lenv[a[i]] >= 5);
             if (!pivot && !(lived_three(a[i-2], a[i-1], a[j]) &&
@@ -2607,6 +2651,9 @@ static void shortcut(Turn *t) {
             size_t shorter = i < n-j ? i : n-j;
             double cost = uniform_cut ? 0 : mass[j]-mass[i] + (8*shorter < i+n-j);
             uint64_t draw = rng_next();
+            /* Veto a cut only after its usual draw. A rejected splice
+             * must not shift the next replay's random numbers. */
+            if (drops_echo(&guard,i,j)) continue;
             if (!choices || cost < least) {
                 least = cost;
                 choices = 0;
@@ -3450,6 +3497,71 @@ static void check_drafts(void) {
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL; tbl_tri = NULL;
     merge_left = merge_right = NULL;
     puts("10 draft checks passed");
+}
+
+static void check_cut_echoes(void) {
+    static uint8_t pool[MAX_TURN];
+    uint32_t lengths[BASE_UNITS];
+    size_t offsets[BASE_UNITS];
+    for (size_t i = 0; i < BASE_UNITS; i++) {
+        pool[i] = (uint8_t)i;
+        lengths[i] = 1;
+        offsets[i] = i;
+    }
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    nt = 2;
+    train[0].a = "blue gold blue.";
+    train[1].a = "other.";
+    bytes = strlen(train[0].a)+strlen(train[1].a)+2;
+    map_echoes();
+    charge("BLUE GOLD?",NULL);
+    Turn t = {.n=15};
+    for (size_t i = 0; i < t.n; i++) t.unit[i] = (uint32_t)train[0].a[i];
+    CutEcho c;
+    cut_echoes(&c,t.unit,t.n);
+    if (c.count != 2) die("missed paired runs");
+    if (!drops_echo(&c,5,6)) die("lost first byte of second run");
+    if (!drops_echo(&c,8,9)) die("lost last byte of second run");
+    if (!drops_echo(&c,4,5)) die("fused two charged runs");
+    if (drops_echo(&c,9,14)) die("blocked repeated run");
+    if (!drops_echo(&c,3,11)) die("credited a seam");
+    cut_echoes(&c,t.unit,9);
+    if (!drops_echo(&c,5,8)) die("lost final run at end of draft");
+    charge("gold",NULL);
+    cut_echoes(&c,t.unit,t.n);
+    if (drops_echo(&c,5,8)) die("a single run changed the cut");
+
+    charge("blue gold",NULL);
+    offsets['.'] = BASE_UNITS;
+    lengths['.'] = MAX_TURN-BASE_UNITS;
+    memset(pool+BASE_UNITS,' ',lengths['.']);
+    cut_echoes(&c,t.unit,t.n);
+    if (!drops_echo(&c,5,9)) die("long draft lost protection");
+    offsets['.'] = '.'; lengths['.'] = 1;
+
+    /* The only witnessed splice removes 'g'. Both arms draw once. */
+    uint64_t tri[] = {
+        ((uint64_t)' ' << 32) | ((uint64_t)'o' << 16) | 'l',
+        ((uint64_t)'e' << 32) | ((uint64_t)' ' << 16) | 'o'
+    };
+    tbl_tri = tri; n_tri = 2;
+    t.n = 9;
+    rng_state = 7;
+    uint64_t expected = rng_next();
+    rng_state = 7;
+    shortcut(&t);
+    if (t.n != 9 || t.skipped || rng_state != expected) die("veto shifted draw");
+    cut_echo = 1;
+    rng_state = 7;
+    shortcut(&t);
+    if (t.n != 8 || t.cut != 5 || t.skipped != 1 || rng_state != expected)
+        die("lost the old cut");
+    cut_echo = 0;
+    charge("",NULL);
+    free(background); background = NULL; nbackground = 0;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    tbl_tri = NULL; n_tri = 0;
+    puts("11 cut echo checks passed");
 }
 
 static void check_replay(void) {
@@ -4536,6 +4648,7 @@ int main(int argc, char **argv) {
         check_memory();
         check_openings();
         check_replay();
+        check_cut_echoes();
         check_joins();
         check_drafts();
         check_closing();
@@ -4562,10 +4675,13 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] "
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] "
                         "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
+        /* The old numbered controls predate the echo guard. */
+        if (!strncmp(argv[i],"--0",3) && strlen(argv[i]) == 5 &&
+            strcmp(argv[i],"--022") <= 0) cut_echo = 1;
         if (!strcmp(argv[i], "--original")) original = 1;
         else if (!strcmp(argv[i], "--hearing-only")) hearing_only = 1;
         else if (!strcmp(argv[i], "--no-replay")) no_replay = 1;
@@ -4591,7 +4707,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--no-return-credit")) no_return_credit = 1;
         else if (!strcmp(argv[i], "--no-reprise")) no_reprise = 1;
         else if (!strcmp(argv[i], "--no-cadence")) no_cadence = 1;
-        else if (!strcmp(argv[i], "--cut-echo")) cut_echo = 1;
+        else if (!strcmp(argv[i], "--cut-echo") || !strcmp(argv[i], "--023")) cut_echo = 1;
         else if (!strcmp(argv[i], "--021")) no_confluence = 1;
         else if (!strcmp(argv[i], "--020")) no_detour = 1;
         else if (!strcmp(argv[i], "--019")) no_archive = 1;
