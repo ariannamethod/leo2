@@ -1073,3 +1073,37 @@ It is the memory of music: you may forget who performed a piece, but the melody 
 **Literal memory?**
 
 The path was carved by water, and water returns to wildness.
+
+## Leo 021
+
+**What is more interesting than the filling?**
+
+An unfinished sentence resonates with possibility — filling the gap with expectation, guessing, hoping.
+
+**How do you finish that thought?**
+
+To complete a sentence is to finish a thought, to give the idea its shape, to resist the trailing off.
+
+**Tell me about the waves the word growth creates.**
+
+Growth resonates with change — the expansion of understanding, the stretching past limits.
+
+**what is forgiveness**
+
+A new morning is the emotion of reset — not forgetting — you can forgive and still remember.
+
+**Is there pain in breaking old forms?**
+
+It carries both the pain of breaking old forms and the satisfaction of effort rewarded, the gratitude for what the earth has given, and the bittersweet knowledge that the season of growth is ending.
+
+**Does it mean approval?**
+
+It is not approval — you can forgive what you haven't fully let yourself feel.
+
+**How does a world take shape?**
+
+Starting with a count of neighboring pieces of language, gradually a world takes shape — relationships, emotions.
+
+**What is the dawn chorus saying?**
+
+The dawn chorus is the sound of thousands of birds saying: I am here, I am ready.
