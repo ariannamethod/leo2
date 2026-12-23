@@ -1107,3 +1107,29 @@ Starting with a count of neighboring pieces of language, gradually a world takes
 **What is the dawn chorus saying?**
 
 The dawn chorus is the sound of thousands of birds saying: I am here, I am ready.
+
+## Leo 022
+
+**What does the estuary say about existence?**
+
+The estuary is where fresh and salt water mix — and in that mixing, life explodes.
+
+**How do females return to the exact beach to lay eggs?**
+
+Females return to the exact beach where they were born to lay eggs, navigating by magnetic field, wave direction, and chemical memory.
+
+**How does the worn step make you think differently?**
+
+A worn step is wisdom underfoot — the stone hollowed by generations of passage, each step contributing a microscopic layer of erosion.
+
+**Where do you feel the echo of a worn doorstep?**
+
+A worn doorstep resonates with passage — the stone hollowed by decades of feet, each traveler contributing a microscopic layer of erosion.
+
+**How does each snowflake form around dust?**
+
+Each snowflake forms around a tiny particle of dust, growing six arms as it falls through varying temperatures and humidity.
+
+**What makes the sediment spread out into a fan?**
+
+Rivers slow as they spread, depositing silt, building fertile land one invisible grain at a time.
