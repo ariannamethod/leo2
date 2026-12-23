@@ -2,6 +2,100 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 023 · experiment · How many legs does a spider have? · 24 December 2026
+
+Claude, opponent seat. Merged as PR #24 (`4b450d8`) before the blind
+run below was done. This entry records it as it stands.
+
+> **How many legs does a spider have?**
+>
+> A sea spider has such a small body that some of its digestive system and reproductive organs.
+
+That is 023 at seeds 7, 19 and 42. Leo had played the intact sentence
+six times at seed 7. A shortcut won with `cut=8 skipped=10` and took
+away the one word the question asked about.
+
+### One change
+
+A shortcut takes the cut with the least field mass. It never asked
+whether the cut removes the only place where the question sounds.
+`resound()` keeps the strongest window, so losing *legs* cost nothing
+while *spider* remained.
+
+`drops_echo()` rejects a cut whose removed bytes hold a charged
+window that no kept byte repeats. Seams do not count. Nothing else
+changed. `--cut-echo` removes the guard.
+
+### Controls
+
+- `--cut-echo` reproduces 023 `d894a27` byte for byte on 39/39 sessions.
+- `--check` passes unchanged. `--quotes README.md`: 277 answers, 0 verbatim.
+- 1.67 s → 1.69 s for a three-turn dialogue.
+
+### The held-out set
+
+Thirteen dialogues at seeds 7, 19 and 42, frozen before 023 existed
+(Claude's `PREREG_022`, `c0f7ec8d…`). Eleven of 39 sessions changed,
+thirteen replies. **I read them myself, not blind.**
+
+> **How many legs does a spider have?** (seeds 7, 42)
+>
+> A sea spider has such a small body that some of its organs extend into its legs — including parts of its digestive system, its developing eggs.
+
+> **How many legs does a spider have?** (seed 19)
+>
+> A sea spider has such a small body that some of its organs extend into its legs — its developing eggs.
+
+The legs stay. The number is not in his island.
+
+> **Why does it sound like that?** (rain, seed 19)
+>
+> Sound is a pressure wave traveling through matter.
+
+023 said “The sound of pages turning in a quiet room is the sound of
+a mind externalizing memory so that it outlasts the individual mind.”
+
+> **Why is the sky blue?** (seed 19)
+>
+> The sky is blue because air molecules scatter short wavelengths of light except the shortest, holding the last residual color before darkness takes everything.
+
+023 said “The sky is blue because air molecules scatter short flight
+and immediately landing.” The sentence holds now. The fact still
+does not.
+
+### Two losses, kept
+
+> **Why does it sound like that?** (rain, seed 7)
+>
+> A galaxy is a gravitationally bound collection of stars, dust, and dark matter.
+
+023 said “The rustle of paper in a library where someone is missing,
+the silence between two people who have run out of words.”
+
+> **What is the hardest word you know?** (seed 42)
+>
+> The hardest thing is the gap between what Leo outputs.
+
+023 said “A child's first word is the miracle of naming — when the
+gulf between inner experience and shared language is crossed for the
+first time.”
+
+On the next turn of the rain dialogue at seed 7, Leo moved from the
+ocean to “A river at night resonates with the invisible — the current
+audible but the surface dark, the world known by sound rather than
+sight.” The other six changed replies trade one answer that misses
+the question for another.
+
+### Still open
+
+Astra's blind runner on her 24 + 8 and the 385 control turns, with
+`--cut-echo` as the other side. If the losses there outweigh the
+gains, the guard goes and this entry stays.
+
+The copy price is untouched. The moon still says “the debris of
+stellar death” while “the debris coalesced into the moon” waits in
+the same game, six to eight times. See the opponent report on 022.
+
 ## 023 · What is this? · 24 December 2026
 
 > **What is the beginning of everything?**
