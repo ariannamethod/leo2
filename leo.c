@@ -36,7 +36,8 @@ static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
-static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin, no_recall, no_archive;
+static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
+static int no_recall, no_archive, no_detour;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -1545,7 +1546,7 @@ static void cast_vote(double *pool, const Pair *a, size_t start, double w, int w
 /* Each span can belong to the new call, Leo's last utterance, or both.
  * The second table is scratch. Rebuild it from this player's winner.
  * The background index also tells us which tapes can contain both sides. */
-enum { CALL = 1, SPOKEN = 2, BOTH = CALL | SPOKEN };
+enum { CALL = 1, SPOKEN = 2, BOTH = CALL | SPOKEN, EDGE = 4 };
 static Echo spoken[2*MAX_TURN];
 static size_t marked[MAX_TURN], nmarked;
 static unsigned char evidence[MAX_ROWS];
@@ -1697,19 +1698,29 @@ static double played_tail(const Utterance *last, const uint32_t *u, size_t n) {
     return (double)common/limit;
 }
 
+static void mark_edges(const Utterance *last);
+
 /* A learned sentence can join a returned cue to material belonging
  * separately to each speaker. Its neighbour can also take the turn
  * when Leo has already said most of the preceding sentence. In either
  * case the sentence must carry something new from the listener. */
-static int follow(const Utterance *last, double pickup, double mass,
-                  double *fresh, size_t trace_row) {
+static int follow_path(const Utterance *last, double pickup, double mass,
+                       double *fresh, size_t trace_row, const Voice *past, size_t age) {
     if (!last->path.n || !mass || !nactive || (no_joint && no_neighbor)) return 0;
     listen_back(last);
     double strongest = v013 ? 0 : competition(0);
     double minimum = fmax(0.125,strongest/4);
+    /* An older voice needs a played edge. Allow half the strongest
+     * fresh run on a prefix, the full run on a borrowed ending. */
+    if (past) {
+        mark_edges(last);
+        strongest = fmax(strongest,competition(1));
+        minimum = fmax(0.125,strongest/2);
+    }
+    unsigned required = past ? BOTH | EDGE : BOTH;
     int found = 0;
     for (size_t r = 0; r < nt; r++) {
-        if (evidence[r] != BOTH) continue;
+        if (evidence[r] != required) continue;
         const Pair *p = train+r;
         size_t pos = 0, win = 0;
         double best = 0, cover = 0, returned = 0;
@@ -1731,16 +1742,16 @@ static int follow(const Utterance *last, double pickup, double mass,
             double threshold = fmin(returned,c.peak[BOTH]) >= 0.125 ? 0.5 : 2.0/3;
             double next_score = !no_neighbor && fmax(old,returned) >= 0.125 &&
                                 cover >= threshold ? cover : 0;
-            double support = fmax(played,fmax(joint,next_score));
+            double support = past ? played : fmax(played,fmax(joint,next_score));
             /* A borrowed ending can change the subject. Require the
              * caller's strongest complete new run to support the turn. */
             if (c.peak[CALL] < strongest) tail = 0;
             double score = c.peak[CALL] * fmax(tail,support);
-            if (c.peak[CALL] >= minimum && score > best) {
+            if (c.peak[CALL] >= minimum && score > best && (!past || !spent(p,i,past))) {
                 best = score;
                 win = i;
                 route = tail > support ? "tail" :
-                        played > fmax(joint,next_score) ? "prefix" :
+                        (past || played > fmax(joint,next_score)) ? "prefix" :
                         next_score > joint ? "neighbor" : "joint";
             }
             if (first_only) break;
@@ -1756,7 +1767,9 @@ static int follow(const Utterance *last, double pickup, double mass,
             size_t next = after_sentence(p,i);
             while (i < next) pos += exp_lenv[p->tape[i++]];
         }
-        if (best < 0.125) continue;
+        /* One eighth of a rare window per turn of distance. Only
+         * the right to vote decays. The path and its payout stay intact. */
+        if (best < age*0.125) continue;
         /* One opening per tape. The vote competes in the pooled field
          * with the 012 pickup, which can still bring the first line back. */
         double scale = 2*mass*fmax(4*pickup,1);
@@ -1769,6 +1782,36 @@ static int follow(const Utterance *last, double pickup, double mass,
                     trace_row,p->source,win,route,best);
     }
     return found;
+}
+
+static int follow(const Utterance *last, double pickup, double mass,
+                  double *fresh, size_t trace_row) {
+    return follow_path(last,pickup,mass,fresh,trace_row,NULL,1);
+}
+
+/* Only after the live routes and the return of a spoken phrase
+ * have fallen silent. A shared run can still belong to the last
+ * turn even if its individual windows missed the pickup floor.
+ * Leave the winning voice in the scratch index for follow_credit. */
+static int detour(const Dialogue *ear, double mass, double *fresh, size_t trace_row) {
+    if (!mass || !nactive || ear->pickup) return 0;
+    int checked = 0;
+    Utterance u;
+    for (size_t i = 1; i <= OLDER; i++) {
+        const Spore *s = &ear->older[(ear->next+OLDER-i)%OLDER];
+        if (s->n < ORDER || s->len < 12) continue;
+        if (!checked && ear->last.path.n) {
+            listen_back(&ear->last);
+            if (contact(ear->last.text,ear->last.path.len).peak[BOTH] >= 0.125) return 0;
+            checked = 1;
+        }
+        recover(&u,s);
+        if (follow_path(&u,0,mass,fresh,trace_row,&ear->said,i+1)) {
+            if (trace_row) fprintf(stderr,"detour %zu age=%zu\n",trace_row,i+1);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static void check_follow(void) {
@@ -2154,6 +2197,8 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
     if (!no_recall && !ear->followed && !linked_cues)
         recall(ear,mass_now,fresh,&region,trace_row);
     ear->recalled = region.n != 0;
+    if (!no_detour && !no_archive && !ear->followed && !linked_cues && !ear->recalled)
+        ear->followed = detour(ear,mass_now,fresh,trace_row);
     double peak = 0;
     for (size_t u = 0; u < nunits; u++) {
         fresh[u] *= idf[u] * idf[u];
@@ -2579,6 +2624,20 @@ static void index_replies(void) {
     }
 }
 
+/* Use the existing eight-byte index to shortlist tapes containing
+ * twelve actual bytes at either end of the spore. A hit alone cannot
+ * vote. The adjacent sentence and the ordered units must agree. */
+static void mark_edges(const Utterance *last) {
+    for (int end = 0; end < 2; end++) {
+        const char *p = last->text + (end ? last->path.len-12 : 0);
+        for (uint32_t j = head[fingerprint(p)]; j; j = index8[j].next) {
+            size_t r = index8[j].row;
+            if (evidence[r] == BOTH && !strncmp(train[r].a+index8[j].pos,p,12))
+                evidence[r] |= EDGE;
+        }
+    }
+}
+
 /* Listen for a phrase the caller has just handed back. Align the
  * charged windows with the winner, in order and at both boundaries.
  * Two starts need four following bytes each. At least one of those
@@ -2785,6 +2844,67 @@ static void check_archive(void) {
     puts("11 spoken history checks passed");
 }
 
+/* Same island as check_recall. The listener can ask about the bell
+ * after a detour without using any words from the glass sentence. */
+static void check_detour(void) {
+    Dialogue *ear = dialogue+1;
+    double v[14] = {0};
+    start_at[0] = 0;
+    const uint32_t *glass = train[0].tape+4;
+    leave_voice(&ear->last,"Silver glass holds light.",glass,4);
+    archive(ear);
+    leave_voice(&ear->last,"Dusk.",train[2].tape,1);
+    charge("Twice?",NULL);
+    if (detour(dialogue,1,v,0)) die("used the other player's path");
+    if (!detour(ear,1,v,0) || start_at[0] != 8 || !v[8] || v[4])
+        die("lost an older opening");
+    if (strcmp(ear->last.text,"Dusk.")) die("detour displaced the live voice");
+    no_prefix = 1;
+    if (detour(ear,1,v,0)) die("old prefix control");
+    no_prefix = 0;
+    remember(&ear->said,(Spoken){1,tape_opening(train,8)});
+    if (detour(ear,1,v,0)) die("older path opened a spent beginning");
+    ear->said = (Voice){0};
+    ear->pickup = 1;
+    if (detour(ear,1,v,0)) die("overrode a live pickup");
+    ear->pickup = 0;
+    leave_voice(&ear->last,"A bell rings twice.",train[0].tape+8,4);
+    if (detour(ear,1,v,0)) die("overrode a shared live run");
+    memset(ear,0,sizeof *ear);
+    uint32_t joined[] = {12,4,5,6,7};
+    leave_voice(&ear->last,"Dusk. Silver glass holds light.",joined,5);
+    archive(ear);
+    leave_voice(&ear->last,"Dusk.",train[2].tape,1);
+    start_at[0] = 0;
+    memset(v,0,sizeof v);
+    if (!detour(ear,1,v,0) || start_at[0] != 8 || !v[8]) die("lost an older ending");
+    no_tail = 1;
+    if (detour(ear,1,v,0)) die("old ending control");
+    no_tail = 0;
+    /* Keep the last twelve bytes but break the four-unit suffix. */
+    ear->older[0].unit[1] = 5;
+    ear->older[0].unit[2] = 4;
+    if (detour(ear,1,v,0)) die("edge bytes replaced a played path");
+    memset(ear,0,sizeof *ear);
+    charge("",NULL);
+    leave_voice(&ear->last,"Silver glass holds light.",glass,4);
+    archive(ear);
+    ear->last.path.n = 0;
+    charge("Twice?",NULL);
+    for (size_t j = 0; j < nactive; j++) active[touched[j]].strength = ceiling/8;
+    if (!detour(ear,1,v,0)) die("lost fresh evidence after a pause");
+    for (size_t j = 0; j < OLDER-1; j++) archive(ear);
+    if (detour(ear,1,v,0)) die("weak evidence let an old path speak");
+    charge("Twice?",NULL);
+    if (!detour(ear,1,v,0)) die("muted the old path permanently");
+    archive(ear);
+    if (detour(ear,1,v,0)) die("detour past expiry");
+    memset(ear,0,sizeof *ear);
+    charge("",NULL);
+    start_at[0] = 0;
+    puts("14 interrupted follow-up checks passed");
+}
+
 static void check_recall(void) {
     const char *unit[] = {"Calm ","seas ","glow ","blue."," Silver ","glass ","holds ",
                           "light."," A ","bell ","rings ","twice.","Dusk.","Class."};
@@ -2809,6 +2929,7 @@ static void check_recall(void) {
     index_replies();
     memset(dialogue,0,sizeof dialogue);
     check_archive();
+    check_detour();
     Dialogue *ear = dialogue;
     charge("Silver?",NULL);
     leave_voice(&ear->last,"Silver glass holds light.",train[0].tape+4,4);
@@ -3895,7 +4016,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019]";
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -3918,6 +4039,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--020")) no_detour = 1;
         else if (!strcmp(argv[i], "--019")) no_archive = 1;
         else if (!strcmp(argv[i], "--018")) no_recall = 1;
         else if (!strcmp(argv[i], "--017")) no_rejoin = 1;

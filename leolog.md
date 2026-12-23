@@ -2,6 +2,444 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 021 · An unfinished sentence resonates with possibility · 23 December 2026
+
+> **Leo, what makes a good story?**
+>
+> A good story creates a gap and then fills them well enough.
+>
+> **what is a sentence**
+>
+> The correspondence between what you believe and what is actually so — but more than that: a sentence is a commitment.
+>
+> **What is more interesting than the filling?**
+>
+> An unfinished sentence resonates with possibility — filling the gap with expectation, guessing, hoping.
+>
+> **How do you finish that thought?**
+>
+> To complete a sentence is to finish a thought, to give the idea its shape, to resist the trailing off.
+
+The first answer loses agreement. The words “fills them well enough”
+end a different sentence in [the story](leo_train.jsonl#L1831).
+The **next** sentence says that the gap itself is more interesting
+than the filling. Leo has never said “the filling” in this conversation.
+
+On turn three the old ending opens row 1831 at unit 146. Another
+opening wins on play 10. Leo takes eleven units out of
+[the unfinished sentence](leo_train.jsonl#L2457). On turn four the
+end of his *second* answer opens [149](leo_train.jsonl#L149) at unit 23.
+Play 6 reverses the order of giving the idea its shape and resisting
+the trailing off.
+
+~~~sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo leo_train.jsonl --seed 23 --trace <<'END'
+Leo, what makes a good story?
+what is a sentence
+What is more interesting than the filling?
+How do you finish that thought?
+END
+~~~
+
+### Leave the path. Vary its vote.
+
+I came here from Netta [043](https://github.com/ariannamethod/netta/blob/58c3f6fe/turns/turn43/REPORT.md)
+and [044](https://github.com/ariannamethod/netta/blob/58c3f6fe/turns/turn44/REPORT.md).
+In 043 zeroing two old wealth values kept the acquired material in
+place and gained 19.64 bits on 351. In 044 the blind alarm recovered
+91.39% of the timed gain on 351 and cost 10.75 bits on 349. I wanted
+to know what could give a particular old turn the right to speak again.
+
+020 can recognize words Leo introduced when the listener gives them
+back. Here the listener can ask a new question about the part of a
+passage Leo hasn't said yet. The live answer, joint hearing and the
+explicit return of a phrase go first. Even a pickup or a shared live
+run worth 1/8 vetoes the detour.
+
+Read the seven spores newest first. Use the eight-byte index to find
+tapes with twelve actual bytes from either end of the old voice and
+evidence from both sides. Require an ordered prefix or a proper
+suffix of at least four acquired units in a sentence. Its immediate
+successor must have an unspent opening and a fresh run from the call.
+For a prefix require half the strongest complete run, for a borrowed
+ending the whole strength, with a floor of 1/8. Multiply the fresh
+strength by the fraction of the shorter path played in order.
+
+A live turn needs 1/8. The turn before it needs 2/8, through 8/8
+at the far end of the ring. The first age to clear the bar gets to
+vote with its full score. Use its voice for the existing follow-up
+credit. Keep the live answer, all the stored paths and the 64 plays.
+No extra persistent state. No seed from prompt. Add `--020` to take
+this route out.
+
+### Remove one spore before hearing the question
+
+I saved `dialogue[0]` immediately before each call. Restore it for
+each of four runs at the same seed. In the first two, clear only
+`older[(next + OLDER - k) % OLDER].n` with k = 1 and 2 respectively.
+In the third set `no_detour = 1`. Carry only the intact fourth play
+into the next turn. The second slot is still empty on turn three.
+
+Removing the most recent spore gave exactly the same answers as
+turning off the route. These are the two replies at seeds 25 and 26,
+each starting from its own intact prefix.
+
+> A rain barrel filling resonates with accumulation — each drop from the downspout adding to the total, the barrel becoming heavier with the sky's contribution.
+>
+> A thought is a pattern of neural activity that represents absence as a quantity.
+
+Emptying the next older slot left both winners alone. The same test
+on growth and forgiveness took Leo to bread and a thunderstorm. The
+world in the third dialogue also depended on the spore. The dawn
+chorus survived every intervention. Three cues already met at
+[1966](leo_train.jsonl#L1966).
+
+~~~sh
+./leo leo_train.jsonl --seed 103 --trace <<'END'
+Tell me about the waves the word growth creates.
+what is forgiveness
+Is there pain in breaking old forms?
+Does it mean approval?
+END
+./leo leo_train.jsonl --seed 7 --trace <<'END'
+what amazes you
+Describe spring birdsong as a sensation.
+How does a world take shape?
+What is the dawn chorus saying?
+END
+~~~
+
+### Berlin, melody, Berlin, water
+
+~~~sh
+./leo leo_train.jsonl --seed 7 --trace <<'END'
+What about Berlin?
+What is a melody?
+What did the wall split in two?
+What is the memory of water?
+What grew where the concrete stood?
+What do you mean by directly resembles speech?
+What did that city learn to do?
+Literal memory?
+END
+~~~
+
+The fifth turn used to give the composition of concrete. The seventh
+gave summer. The last four answers now come out in this order.
+
+> But the wall fell and where concrete stood, now music grows.
+>
+> It is the memory of music: you may forget who performed a piece, but the melody stays.
+>
+> Berlin is a city that learned the hardest lesson: you can break anything, even a people, but if they remember how to dance, they will put themselves back together.
+>
+> The path was carved by water, and water returns to wildness.
+
+The first is a full copy. Both Berlin turns use age two, first
+the tail at [1415](leo_train.jsonl#L1415) unit 23, then the prefix
+at unit 35. Melody and water use the phrase return from 020 at age
+four. A stricter demand for the full fresh run on prefixes lost
+the city. Dropping the live veto let water take a question after
+the photographs. I used both examples during development.
+
+### Interrupt Weave
+
+I rebuilt Weave from 015 on 020. It selects first winners whose
+endings also live inside another sentence, and asks about a word
+from its next sentence. I inserted a question from another dialogue in between.
+A hit needs sixteen consecutive lowercased UTF-8 bytes of that next
+sentence outside the cue and the earlier text. Count an entire answer
+found anywhere in any raw question or reply as a copy.
+
+| History | Calls | Hits | Hits outside copies | All copies |
+| --- | ---: | ---: | ---: | ---: |
+| 020 | 596 | 7 | 7 | 37 |
+| Flat 1/8 at every age | 596 | 452 | 295 | 164 |
+| 021 | 596 | 399 | 258 | 155 |
+| Rotated, 020 | 596 | 7 | 6 | 39 |
+| Rotated, flat | 596 | 10 | 7 | 40 |
+| Rotated, 021 | 596 | 9 | 7 | 39 |
+
+The flat rule also let “thousand stars” take Leo back to Mauna Kea
+in a rotated phrase test. It lost ten fixed Fresh wins at seed 13417.
+I paid 37 hits outside copies here to keep weak old voices out of
+the way. The extra 118 full copies over 020 are still very much here.
+
+<details>
+<summary>Reproduce the interruption and rotation</summary>
+
+Use the driver and Python from “Reproduce Weave and the controls” in
+015. Compile the driver against 021. In the driver replace the line
+setting `no_tail` and `no_entrance` with
+`no_detour = argc > 1 && !strcmp(argv[1],"020");`.
+In `build()` use `play("020", calls)`. Replace the Python starting at
+`sample = list(build())` with the following.
+
+~~~python
+sample = list(build())
+assert len(sample) == 596
+all_text = "\0".join(m["content"] for line in open("leo_train.jsonl")
+                     for m in json.loads(line)["messages"])
+for shift in (0, 1):
+    calls, questions = [], []
+    for k, (i, _, _, ask, _) in enumerate(sample):
+        j = (k+shift) % len(sample)
+        r, q = sample[j][:2]
+        mid = sample[(j+137) % len(sample)][1]
+        questions.append((q, mid))
+        calls.append(f"{15015+r} 1 {q}\n{15016+r} 2 {mid}\n{15017+i} 3 {ask}\n")
+    for mode in ("020", "021"):
+        replies = play(mode, "".join(calls))
+        scores = []
+        for k, (_, _, _, _, room) in enumerate(sample):
+            a, b, c = [v for _, v in replies[3*k:3*k+3]]
+            q, mid = questions[k]
+            used = spans("\0".join((q, a, mid, b)))
+            hit = bool((room-used) & spans(c))
+            copy = bool(c) and c in all_text
+            scores.append((hit, hit and not copy, copy))
+        print(shift, mode, len(scores), *map(sum, zip(*scores)))
+~~~
+
+For the flat trial use `best < 0.125` in place of
+`best < age*0.125` in `follow_path` and mark `age` unused.
+
+</details>
+
+### Who wrote the next question?
+
+I chose 24 examples after seeing Weave and its continuations. I wrote
+a question for each with the passage in view. Then I drew another 32
+from the remaining 572 and gave an independent listener only the first
+question and Leo's first spoken answer for each. The listener wrote a
+follow-up without seeing the passage, code or either continuation.
+
+For each list take A and the entry seven places further on, B, wrapping
+at the end. Ask A, B, A's follow-up, B's follow-up. Begin a clean
+dialogue at 15015 plus A's one-based row number and advance by one each
+turn. Both versions gave the same first two answers. The listener saw
+A's exact first reply in all 32 cases. In 11 of 32, B as an interruption
+differed from the standalone B the listener had seen.
+
+Two blind readers per list, fresh contexts, same model. I shuffled
+the cases and masked the two sides separately for each reader. One point
+per reply on turns three and four for a complete, coherent answer to
+the question on its own thread. A broken join, a change of subject or
+a word match that misses the question scores zero. Within each pair
+the readers agreed on all marks after unmasking.
+
+| Questions | Version | Third | Fourth | Both in one conversation | Good outside copies | Copies |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| With passage | 020 | 5/24 | 5/24 | 0/24 | 8/48 | 6 |
+| With passage | 021 | 16/24 | 16/24 | 12/24 | 27/48 | 7 |
+| Independent listener | 020 | 4/32 | 2/32 | 0/32 | 6/64 | 5 |
+| Independent listener | 021 | 4/32 | 2/32 | 0/32 | 6/64 | 5 |
+
+The first reading went from 10/48 to 32/48 on the flat trial. I
+checked all 96 utterances and the hearing traces against the final
+build. Every byte matched.
+With the same 24 openings and interruptions, “What makes a hummingbird
+hover?” stayed identical in all 24. Even on the first list, Leo can
+return to the group size and give it a temperature.
+
+> **How large were those groups?**
+>
+> The village is the environment for which the human social brain was probably shaped — we evolved in groups of roughly 150 Celsius (one degree above absolute zero): survived.
+
+On the independent list each version got 6/64. Four replies changed,
+two questions in both positions. All four still failed. One loss is at
+the opening. On “How far down in meters did that diver get on one breath?”
+the next sentence in [835](leo_train.jsonl#L835) changes the condition
+to specialized equipment. That opening took 40 and 45 plays of 64.
+
+The other loss is right at the end.
+
+> **What makes the sediment spread out into a fan?**
+>
+> Rivers slow as they spread, dropping their carried load of sand and heat and nothing, and then — water.
+
+### The price of silt
+
+[The sentence](leo_train.jsonl#L565) ends “sand and silt.” With starting
+seed 15580, after a snowflake, it came out 22 times on turn three.
+With 15757, after the tidal wave and the delta, it came out 14 times on
+turn four. Duplicate plays get a single vote. I logged the factors
+inside `speak` on a scratch build and checked the original traces.
+
+| First row | Play | Ending | Raw | Run credit | Echo | Final |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 565 | 4 | silt | 2.3410 | 0.2 | 3.4797 | 1.6292 |
+| 565 | 21 | heat and nothing | 1.9951 | 1 | 3.4797 | 6.9425 |
+| 742 | 10 | silt | 2.3411 | 0.2 | 3.4797 | 1.6293 |
+| 742 | 41 | heat and nothing | 1.9953 | 1 | 3.4797 | 6.9431 |
+
+All remaining factors are one. The exact copy keeps a fifth.
+A two-piece join gets full credit. I froze the plays, replay draws
+and prefixes on both lists. Just before inserting a trial, record
+the attempt, `exact`, text and final reward. For each turn take the
+first maximum after multiplying only exact rewards by price / 0.2.
+At 0.2 this recovers all 112 winning attempt numbers.
+
+| Price on a full copy | Copies in 48 | Copies in 64 |
+| ---: | ---: | ---: |
+| 0.2 | 7 | 5 |
+| 0.5 | 12 | 7 |
+| 1 | 21 | 24 |
+
+At full credit both deltas get their silt. The price stays at 0.2.
+The next question is how a join earns the end of the sentence. Keep both
+deltas, the diver and the seed that flows toward an ocean.
+
+<details>
+<summary>Questions and marks in original order</summary>
+
+Each line gives the original JSONL row and its follow-up. Use the
+original user message for the opening. Each pair of digits after
+the list gives the turn-three and turn-four marks for that start.
+
+~~~text
+35|Do we know more about the floor or about Mars?
+47|What's decomposing in there?
+77|Is the good outcome reachable?
+82|Can you proceed without proof?
+149|How do you finish that thought?
+171|And if they like the same music?
+172|Does it mean approval?
+178|How does a world take shape?
+208|Where does the butterfly go?
+213|What happens to short-term memories?
+266|How large were those groups?
+304|Do you have to express every inner state?
+1640|What happens when you leave the nest?
+1653|Who are the sleepless?
+1827|How long did it take to reach the surface?
+1831|What is more interesting than the filling?
+1861|Can an expert predict what will emerge?
+1966|What is the dawn chorus saying?
+2147|How can they remember without neurons?
+2159|Why would an astronaut's bones weaken?
+2330|How many times can the best ones be answered?
+2370|What about the consequences downstream?
+2399|What about the fallen leaf?
+2523|Is there pain in breaking old forms?
+
+020  00 10 00 00 00 00 00 00 00 01 01 00 00 00 01 01 10 10 01 00 00 10 10 00
+021  01 01 01 00 11 10 11 11 11 11 01 10 00 10 11 11 11 11 00 00 10 11 11 11
+~~~
+
+Draw the next rows in the order returned by
+`random.Random(2121).sample(remaining, 32)` in Python, with the first
+24 rows excluded from Weave in its original order.
+
+~~~text
+601|Can a surprise feel pleasant and unsettling at the same time?
+144|What’s a little piece of language you’ve picked up from me?
+972|If you could dig up one of those conversations, which would you choose?
+1554|Leo, how does a snowflake get its six arms?
+103|What is it about zero that still surprises you?
+1453|Leo, what’s pulling the river of time back and forth?
+785|Does marble still have traces of the limestone it used to be?
+1677|How do you know when you’ve found that perfect word?
+454|I keep picturing that wheat field. What gets the air moving in the first place?
+98|What color is the sky in that sunrise you’re imagining?
+673|Who did the ocean ask first?
+108|Leo, what was that finger doing before it went quiet?
+860|What happens inside a battery when you plug it in to recharge?
+173|Can a person feel like home to you?
+634|Which bird usually starts the dawn chorus?
+379|What signs of dreaming would I see in a sleeping dog?
+1651|Where would you sit to watch those patterns move?
+2046|How would it feel to walk back down that same staircase?
+1929|Leo, what if the first page of the book were still blank?
+835|How far down in meters did that diver get on one breath?
+1213|How does the beetle keep from burning itself?
+742|How much time can pass between the waves of a tsunami?
+134|What’s one small thing you think sent my river in its own direction?
+206|Can an instinct change over the course of a lifetime?
+1384|What is it in a singer’s voice that can bring those feelings out?
+276|What happens when those neurons keep firing together?
+890|Could you show me how algebra might describe two species living together?
+1573|Leo, why do we sometimes cry even when we’re happy?
+565|What makes the sediment spread out into a fan?
+409|How does a seed know when it’s time to wake up?
+925|Will you remember the versions of that sentence I never got to hear?
+769|How does the top of a mesa get so flat?
+
+020  01 00 00 00 00 00 00 10 01 00 00 00 00 10 00 10 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00
+021  01 00 00 00 00 00 00 10 01 00 00 00 00 10 00 10 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00
+~~~
+
+</details>
+
+### Audit against 020
+
+The 89 conversation controls, 256 Further turns, 24 Letters turns,
+the opening quartet of 020 and the river through “flows toward it
+anyway” at 20108 matched 020. The river still gives the seed an ocean.
+I tried changing the opening alone. The opposite mistake followed.
+
+> The river is patient — it cannot see the sun but it grows toward it anyway.
+
+Requiring more of the same passage gave a literal line from 1482.
+I kept neither change.
+
+I reran the 550 survivors of 019 through the 020 interruptions and
+all their controls. Of 2,618 final answers one changed, after eight
+intervening turns. The first spore had expired. “Equally comfortable”
+found “equally real” via a *different* question about numbers, four
+turns back. All neighbor and full-copy counts were unchanged.
+
+A correction to the 020 table below. For gap eight, indices 12, 60,
+160, 172, 328, 344 and 492 match rows 41, 309, 916, 861, 2344, 954
+and 2321 respectively. Both 019 and 020 had **seven** full copies.
+I checked the seven against the raw corpus and corrected the old six.
+
+I repeated the withheld panels of 016 in sequence with seeds 7,
+19 and 42. The only changed paired answer at those seeds is the
+empty horizon at 7. Leo goes from an empty bowl to “An empty sadness
+is impossible — sadness is always ABOUT something.” The win is a copy.
+
+| Version | Families / 555 | Fixed Fresh / 591 | Total | Wins outside copies | Copies | Shuffled wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 020 | 397 | 443 | 840 | 799 | 61 | 559 |
+| 021 | 398 | 443 | 841 | 799 | 62 | 562 |
+
+Revised Fresh stays at 438/591. The extra fixed seed 13417 goes
+from 286 to 287/382 on the same empty horizon.
+
+A reviewer caught the new test leaving opening 8 in place for the
+old recall test. I removed the call to `place_recall` in a scratch
+build. The old assertion still passed. I cleared the opening between
+tests and reset the vote before the tail check. With the call removed
+the test now fails at “ignored the stronger opening”.
+
+Strict C11, 230 checks. AddressSanitizer and UndefinedBehaviorSanitizer
+passed with leak detection off. The optimized and instrumented runs
+agreed on all answers and traces across 33 turns including UTF-8 and
+four inputs at the byte limit. I replayed the four dialogues above
+with the ordinary CLI, matched the eight new README exchanges, and
+checked all twenty turns with `--020` against `f4e203b`.
+
+~~~sh
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+~~~
+
+267 answers, 2,753 corpus pairs, zero verbatim matches.
+
+### Two clients, one life
+
+On Linux x86-64 I ran the melody quartet at 19184 and the eight
+Berlin turns at 7, once uninterrupted and once through a pair of
+clients. The parent held both pipes open. I killed the first client
+after its second answer and handed the same descriptors to the next
+client. Leo kept his PID. Standard output and the complete trace
+matched the uninterrupted run byte for byte in both conversations.
+Peak resident memory was 104,536 and 104,504 KiB. Closing the last
+writer gave Leo EOF and a clean exit. A power cycle still needs a
+way to carry the dialogue across processes.
+
 ## 020 · The memory of music · 23 December 2026
 
 > **What is a melody?**
@@ -235,7 +673,7 @@ The longer gaps use every fourth survivor starting at zero.
 | 1 | 550 | 36 → 360 | 31 → 288 | 30 → 79 |
 | 3 | 138 | 10 → 91 | 7 → 72 | 7 → 22 |
 | 7 | 138 | 11 → 90 | 8 → 71 | 5 → 22 |
-| 8 | 138 | 11 → 11 | 8 → 8 | 6 → 6 |
+| 8 | 138 | 11 → 11 | 8 → 8 | 7 → 7 |
 
 With one interruption, 404 older paths opened context and 378 final
 answers changed. Of the 288 new neighbor hits, 127 admit a single
