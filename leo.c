@@ -37,6 +37,7 @@ static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
 static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
+static int no_reprise, no_cadence, whole_credit, no_return_credit;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -1583,7 +1584,7 @@ typedef struct { double peak[4]; size_t matched; } Contact;
 /* Require a folded left boundary and consecutive positions on each
  * participating side. Caller-only runs must also agree at the right
  * edge, allowing one learned extension after four shared bytes. */
-static Contact contact(const char *s, size_t n) {
+static Contact bounded_contact(const char *s, size_t n, size_t limit) {
     Contact c = {0};
     unsigned last = 0, fresh = 0;
     size_t ax = 0, bx = 0;
@@ -1607,7 +1608,8 @@ static Contact contact(const char *s, size_t n) {
         ++length;
         int space = (key&255) == ' ';
         if (who != CALL || v013) {
-            if (length >= 2 && (space || i+4 >= n || fold(s[i+4]) == ' '))
+            if ((!b->key || b->first+4 <= limit) && length >= 2 &&
+                (space || i+4 >= n || fold(s[i+4]) == ' '))
                 c.peak[who] = fmax(c.peak[who],run);
             continue;
         }
@@ -1627,10 +1629,17 @@ static Contact contact(const char *s, size_t n) {
     return c;
 }
 
+static Contact contact(const char *s, size_t n) {
+    return bounded_contact(s,n,SIZE_MAX);
+}
+
+/* Like the hearing windows, valid only from hear to speak. */
+static size_t follow_limit = SIZE_MAX;
+
 /* Pay the finished play for carrying context and fresh evidence
  * together, whatever opening the field actually drew. */
 static double follow_credit(const char *s) {
-    Contact c = contact(s,strlen(s));
+    Contact c = bounded_contact(s,strlen(s),follow_limit);
     double old = fmax(c.peak[SPOKEN],c.peak[BOTH]);
     return 1 + 9*fmin(1,c.peak[CALL]*fmin(old,1));
 }
@@ -1673,14 +1682,32 @@ static double competition(int whole) {
     return no_contrast ? 0 : best;
 }
 
+/* A rendered turn can start inside a unit. Count back from its
+ * known end to keep the hearing boundary in spoken bytes. */
+static size_t common_width(const Spore *s, size_t count) {
+    size_t width = s->len;
+    for (size_t i = s->n; i > count; i--) {
+        size_t n = exp_lenv[s->unit[i-1]];
+        if (n >= width) return 0;
+        width -= n;
+    }
+    return width;
+}
+
+static size_t common_units(const Spore *s, const uint32_t *u, size_t n) {
+    size_t k = 0;
+    while (k < s->n && k < n && u[k] == s->unit[k]) k++;
+    return k;
+}
+
 /* The mouth inherits up to three opening units. Require at least
  * one move it actually made beyond them, and eight matching windows.
  * A branch may have shortened either side of the comparison. */
 static double played_prefix(const Utterance *last, const uint32_t *u,
                             size_t n, size_t matched) {
     if (no_prefix || matched < 8) return 0;
-    size_t limit = n < last->path.n ? n : last->path.n, common = 0;
-    while (common < limit && u[common] == last->path.unit[common]) common++;
+    size_t limit = n < last->path.n ? n : last->path.n;
+    size_t common = common_units(&last->path,u,n);
     return common >= ORDER ? (double)common/limit : 0;
 }
 
@@ -1725,6 +1752,7 @@ static int follow_path(const Utterance *last, double pickup, double mass,
         size_t pos = 0, win = 0;
         double best = 0, cover = 0, returned = 0;
         double played = 0, tail = 0;
+        size_t prior = 0, limit = SIZE_MAX;
         const char *route = "joint";
         for (size_t i = 0; i < p->n;) {
             size_t n = 0, units = 0;
@@ -1750,6 +1778,14 @@ static int follow_path(const Utterance *last, double pickup, double mass,
             if (c.peak[CALL] >= minimum && score > best && (!past || !spent(p,i,past))) {
                 best = score;
                 win = i;
+                /* A prefix can survive a turn whose ending came from
+                 * elsewhere. Only that shared prefix supported this vote. */
+                limit = SIZE_MAX;
+                if (!whole_credit && !past && tail <= support &&
+                    played > fmax(joint,next_score)) {
+                    size_t k = common_units(&last->path,p->tape+prior,i-prior);
+                    limit = common_width(&last->path,k);
+                }
                 route = tail > support ? "tail" :
                         (past || played > fmax(joint,next_score)) ? "prefix" :
                         next_score > joint ? "neighbor" : "joint";
@@ -1760,6 +1796,7 @@ static int follow_path(const Utterance *last, double pickup, double mass,
             size_t span = n > last->path.len ? n : last->path.len;
             cover = c.matched >= 8 ? (double)c.matched/(span-2) : 0;
             if (!no_neighbor) {
+                prior = i;
                 played = played_prefix(last,p->tape+i,units,c.matched);
                 tail = played_tail(last,p->tape+i,units);
             }
@@ -1776,6 +1813,7 @@ static int follow_path(const Utterance *last, double pickup, double mass,
         size_t n = after_sentence(p,win)-win;
         cast_vote(fresh,p,win,scale*scale*fmin(1,best)/sqrt((double)n),0);
         start_at[r] = win;
+        if (!past && !whole_credit) follow_limit = found ? SIZE_MAX : limit;
         found = 1;
         if (trace_row)
             fprintf(stderr,"follow %zu row=%zu offset=%zu via=%s score=%.6f\n",
@@ -1838,6 +1876,9 @@ static void check_follow(void) {
     if (follow_credit("Silver scatters daylight.") <= 1 ||
         follow_credit("Silver sings softly.") != 1 || follow_credit("Daylight.") != 1)
         die("lost the two sides of a finished play");
+    follow_limit = 0;
+    if (follow_credit("Silver scatters daylight.") != 1) die("paid for a foreign ending");
+    follow_limit = SIZE_MAX;
     start_at[0] = 0;
     first_only = 1;
     if (follow(last,0,1,votes,0)) die("opened past the first sentence");
@@ -1877,7 +1918,7 @@ static void check_follow(void) {
     free(background);
     background = NULL; nbackground = 0;
     exp_pool = NULL; exp_lenv = NULL; exp_off = NULL;
-    puts("15 follow-up checks passed");
+    puts("16 follow-up checks passed");
 }
 
 static void check_ending(void) {
@@ -2189,6 +2230,7 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
             size_t i = active[touched[j]].first;
             cue[i].repeated = !!(ear->past[gram(q+i)] & 2);
         }
+    follow_limit = SIZE_MAX;
     ear->followed = !no_revisit && follow(&ear->last,ear->pickup,mass_now,fresh,trace_row);
     linked_cues = 0;
     if (!ear->followed && !no_gather && mass_now)
@@ -3498,6 +3540,20 @@ static void project_exit(Closing *best, size_t row_id, uint32_t *a, size_t k,
     }
 }
 
+static uint32_t strongest_move(size_t nc) {
+    uint32_t next = EOS;
+    double high = -1;
+    for (size_t j = 0; j < nc; j++) {
+        uint32_t v = ccbuf[j].tok;
+        double strength = ccbuf[j].cnt * (1 + 16*field[v]);
+        if (strength > high) {
+            high = strength;
+            next = v;
+        }
+    }
+    return next;
+}
+
 /* The opening supplies three units. After that the strongest full-order
  * continuation leads the forecast, with the field acting on frequency. */
 static void project_opening(Closing *best, size_t row_id, const uint32_t *first) {
@@ -3508,16 +3564,7 @@ static void project_opening(Closing *best, size_t row_id, const uint32_t *first)
     }
     for (size_t k = ORDER-1; k < MAX_STEPS; k++) {
         size_t nc = support_collect(a,k,ORDER);
-        uint32_t next = EOS;
-        double high = -1;
-        for (size_t j = 0; j < nc; j++) {
-            uint32_t v = ccbuf[j].tok;
-            double strength = ccbuf[j].cnt * (1 + 16*field[v]);
-            if (strength > high) {
-                high = strength;
-                next = v;
-            }
-        }
+        uint32_t next = strongest_move(nc);
         if (next == EOS) return;
         if (k >= 2*(ORDER-1) && spacing(last_byte(a[k-1])))
             project_exit(best,row_id,a,k,nc,next);
@@ -3918,6 +3965,261 @@ static void check_confluence(void) {
     puts("13 confluence checks passed");
 }
 
+/* One more way to use the last replay. The last utterance remembers
+ * units, never a row. Resolve its longest unambiguous beginning again.
+ * Require a move beyond the three inherited units and at least twelve
+ * bytes. A collision even with a dead end cancels the route. */
+typedef struct { size_t row, first, width; } Return;
+
+static int find_return(Return *b, const Spore *s) {
+    if (s->n < ORDER) return 0;
+    size_t best = 0;
+    int tied = 0;
+    for (size_t r = 0; r < nt; r++) {
+        const Pair *p = train+r;
+        for (size_t i = 0; i < p->n; i = after_sentence(p,i)) {
+            if (p->tape[i] != s->unit[0]) continue;
+            size_t k = common_units(s,p->tape+i,p->n-i);
+            if (k < ORDER || k < best) continue;
+            size_t width = common_width(s,k);
+            if (width < 12) continue;
+            if (k == best) { tied = 1; continue; }
+            best = k;
+            tied = 0;
+            *b = (Return){r,i,width};
+        }
+    }
+    return best && !tied;
+}
+
+/* Two full-order continuations complete the same word. One ends
+ * the sentence there. No punctuation is manufactured. */
+static uint32_t heard_stop(size_t count) {
+    if (count > MAX_STEPS) return EOS;
+    uint32_t stop = EOS;
+    for (size_t j = 0; j < count; j++) {
+        uint32_t v = ccbuf[j].tok;
+        if (v == EOS || !ends_sentence(v) || last_byte(v) == '\n' || exp_lenv[v] < 2) continue;
+        size_t n = exp_lenv[v]-1;
+        for (size_t h = 0; h < count; h++) {
+            uint32_t u = ccbuf[h].tok;
+            if (u == EOS || u == v || exp_lenv[u] <= n) continue;
+            uint8_t edge = exp_pool[exp_off[u]+n];
+            if (edge == '\n' || !spacing(edge)) continue;
+            if (memcmp(exp_pool+exp_off[v],exp_pool+exp_off[u],n)) continue;
+            if (stop != EOS && stop != v) return EOS;
+            stop = v;
+        }
+    }
+    return stop;
+}
+
+/* Do not strand a short fragment after a pause. Count whole
+ * runs across unit boundaries, including a word split by a merge. */
+static size_t runs_after(const Draft *d, size_t first) {
+    size_t runs = 0;
+    int inside = 0;
+    for (size_t i = first; i < d->n; i++) {
+        uint32_t u = d->unit[i];
+        for (size_t j = 0; j < exp_lenv[u]; j++) {
+            int word = fold(exp_pool[exp_off[u]+j]) != ' ';
+            runs += word && !inside;
+            inside = word;
+        }
+    }
+    return runs;
+}
+
+/* The projected opening and the last utterance agree at the end.
+ * Open only the merges at the two pauses. Count the cut and the
+ * skipped units in this expanded view, as in shortcut(). */
+static int reprise(Turn *t, const Spore *s) {
+    size_t n = t->n;
+    if (n < 3*ORDER || s->n < 2*ORDER ||
+        memcmp(t->unit+n-ORDER,s->unit+s->n-ORDER,ORDER*sizeof *t->unit)) return 0;
+    size_t a = 0, b = 0;
+    for (size_t i = ORDER-1; i+ORDER < n; i++) {
+        uint32_t u = t->unit[i];
+        if (!pause_after[u] && (no_unfold || !split_at[u])) continue;
+        if (!a) a = i;
+        else if (i >= a+ORDER) b = i;
+    }
+    if (!b) return 0;
+    uint32_t x = t->unit[a], y = t->unit[b];
+    size_t left = !no_unfold && split_at[x] ? split_at[x] : exp_lenv[x];
+    size_t right = !no_unfold && split_at[y] ? split_at[y] : exp_lenv[y];
+    Draft d = {0};
+    if (!append_units(&d,t->unit,0,a) || !piece(&d,x,0,left)) return 0;
+    size_t cut = d.n;
+    if (!piece(&d,x,left,exp_lenv[x]) || !append_units(&d,t->unit,a+1,b) ||
+        !piece(&d,y,0,right)) return 0;
+    size_t resume = d.n;
+    if (!piece(&d,y,right,exp_lenv[y]) || !append_units(&d,t->unit,b+1,n) ||
+        cut+d.n-resume >= n || runs_after(&d,resume) < ORDER ||
+        (!allow_cross && opposition(d.unit,d.n,cut,resume))) return 0;
+    t->cut = cut;
+    t->skipped = resume-cut;
+    t->unfolded = d.n > n;
+    t->n = d.n-t->skipped;
+    memcpy(t->unit,d.unit,cut*sizeof *d.unit);
+    memcpy(t->unit+cut,d.unit+resume,(d.n-resume)*sizeof *d.unit);
+    return 1;
+}
+
+
+/* Project one opening at full order. When a caller returns to a
+ * subject, its best echo may be in the shared opening of the last
+ * answer. A foreign ending on that answer gets no vote here. */
+enum Projection { NO_PROJECTION, REPRISE, CADENCE };
+
+static enum Projection return_replay(Turn *t, const Dialogue *ear, size_t *source,
+                                    double *echo, size_t *location, size_t trace_row) {
+    const Spore *s = &ear->last.path;
+    Return b = {0};
+    if (!nactive || !find_return(&b,s)) return NO_PROJECTION;
+    const Pair *p = train+b.row;
+    int same = start_at[b.row] == b.first;
+    size_t off = same ? b.first : after_sentence(p,b.first);
+    if (off >= p->n || p->n-off < ORDER ||
+        (same ? no_reprise || no_pauses || no_shortcut :
+                no_cadence || spent(p,off,&ear->said))) return NO_PROJECTION;
+    for (size_t k = 0; k < ORDER-1; k++) {
+        t->unit[k] = p->tape[off+k];
+        if (ends_sentence(t->unit[k])) return NO_PROJECTION;
+    }
+    size_t stop = 0;
+    uint32_t final = EOS;
+    t->n = ORDER-1;
+    t->cut = t->skipped = t->dropped = 0;
+    t->exchanged = t->unfolded = 0;
+    while (t->n < MAX_STEPS) {
+        size_t nc = support_collect(t->unit,t->n,ORDER);
+        if (!same && nc > 1 && t->n >= 2*(ORDER-1)) {
+            uint32_t v = heard_stop(nc);
+            if (v != EOS) { stop = t->n; final = v; }
+        }
+        uint32_t next = strongest_move(nc);
+        if (next == EOS) break;
+        t->unit[t->n++] = next;
+        if (ends_sentence(next)) break;
+    }
+    if (same) {
+        if (!ends_sentence(t->unit[t->n-1]) || !reprise(t,s)) return NO_PROJECTION;
+    } else {
+        if (!stop) return NO_PROJECTION;
+        t->unit[stop] = final;
+        t->n = stop+1;
+    }
+    if (!render(t,off) || !strcmp(t->text,ear->last.text)) return NO_PROJECTION;
+    size_t len = strlen(t->text);
+    if (len < 12 || stretch(t->text,len) == len) return NO_PROJECTION;
+    /* A shared four-byte window can sit inside unrelated words.
+     * Require a complete contact with the caller on one side. */
+    Contact prior = bounded_contact(ear->last.text,s->len,b.width);
+    Contact next = contact(t->text,len);
+    if (!prior.peak[BOTH] && !next.peak[BOTH] && !next.peak[CALL]) return NO_PROJECTION;
+    double old = 0;
+    for (size_t i = 0; i+4 <= b.width; i++) {
+        uint64_t key = window(ear->last.text,i,s->len);
+        old = fmax(old,active[echo_slot(key)].strength/ceiling);
+    }
+    double fresh = resound(t->text);
+    if (fmax(old,fresh) < 0.125) return NO_PROJECTION;
+    *echo = fmax(old,fresh);
+    *source = b.row;
+    *location = off;
+    if (trace_row)
+        fprintf(stderr,"projection %zu row=%zu offset=%zu via=%s bytes=%zu echo=%.6f\n",
+                trace_row,p->source,off,same ? "reprise" : "stop",b.width,*echo);
+    return same ? REPRISE : CADENCE;
+}
+
+static void check_return(void) {
+    const char *unit[] = {"The ","wind ","returns ","today, ","after ","many ","quiet ",
+                          "days, ","bringing ","back ","the ","rain.","wind.","wind!",
+                          "windows.","wind\n"};
+    uint8_t pool[128];
+    uint32_t lengths[BASE_UNITS+1], u[12];
+    size_t offsets[BASE_UNITS+1], pos = 0;
+    for (size_t i = 0; i < 16; i++) {
+        offsets[i] = pos;
+        lengths[i] = (uint32_t)strlen(unit[i]);
+        memcpy(pool+pos,unit[i],lengths[i]);
+        pos += lengths[i];
+        if (i < 12) u[i] = (uint32_t)i;
+        pause_after[i] = i == 3 || i == 7;
+        split_at[i] = 0;
+    }
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    Spore s = {.n=12,.len=offsets[12]-1};
+    memcpy(s.unit,u,sizeof u);
+    if (common_width(&s,4) != offsets[4]-1 || common_width(&s,0))
+        die("lost a trimmed opening");
+    if (common_units(&s,u,4) != 4) die("read beyond the shorter path");
+    train[0] = train[1] = (Pair){.tape=u,.n=12};
+    nt = 1;
+    Return r = {0};
+    if (!find_return(&r,&s) || r.row || r.first || r.width != s.len)
+        die("lost the unique beginning");
+    nt = 2;
+    if (find_return(&r,&s)) die("accepted a tied beginning");
+    nt = 1;
+    s.unit[3] = 14;
+    if (find_return(&r,&s)) die("counted inherited units as a move");
+    s.unit[3] = 3;
+    ccbuf[0].tok = 1; ccbuf[1].tok = 12;
+    if (heard_stop(2) != 12) die("missed a shared ending");
+    ccbuf[2].tok = 13;
+    if (heard_stop(3) != EOS) die("chose between competing endings");
+    ccbuf[1].tok = 14;
+    if (heard_stop(2) != EOS) die("changed the last word");
+    ccbuf[0].tok = EOS; ccbuf[1].tok = 12;
+    if (heard_stop(2) != EOS) die("counted silence as a second path");
+    if (heard_stop(MAX_STEPS+1) != EOS) die("exceeded the fork budget");
+    ccbuf[0].tok = 15; ccbuf[1].tok = 14;
+    if (heard_stop(2) != EOS) die("counted one newline twice");
+    ccbuf[1].tok = 12;
+    if (heard_stop(2) != EOS) die("treated two stops as an open fork");
+    Turn t = {.n=12};
+    memcpy(t.unit,u,sizeof u);
+    s.unit[11] = 12;
+    if (reprise(&t,&s)) die("changed the spoken ending");
+    s.unit[11] = 11;
+    pause_after[7] = 0;
+    if (reprise(&t,&s)) die("returned through a single pause");
+    pause_after[7] = 1;
+    t.unit[9] = s.unit[9] = 8;
+    t.unit[10] = s.unit[10] = 8;
+    t.unit[11] = s.unit[11] = 8;
+    uint32_t saved = lengths[8];
+    lengths[8]--;
+    if (reprise(&t,&s)) die("counted four word pieces as four words");
+    lengths[8] = saved;
+    memcpy(t.unit,u,sizeof u);
+    memcpy(s.unit,u,sizeof u);
+    if (!reprise(&t,&s) || t.cut != 4 || t.skipped != 4 || t.n != 8 || t.unfolded ||
+        memcmp(t.unit,u,4*sizeof *u) || memcmp(t.unit+4,u+8,4*sizeof *u))
+        die("lost a complete return");
+    t.n = 12;
+    memcpy(t.unit,u,sizeof u);
+    t.unit[3] = BASE_UNITS;
+    uint32_t left[] = {3}, right[] = {4};
+    merge_left = left; merge_right = right;
+    offsets[BASE_UNITS] = offsets[3];
+    lengths[BASE_UNITS] = lengths[3]+lengths[4];
+    split_at[BASE_UNITS] = lengths[3];
+    pause_after[BASE_UNITS] = 0;
+    no_unfold = 1;
+    if (reprise(&t,&s) || t.n != 12) die("opened a disabled boundary");
+    no_unfold = 0;
+    if (!reprise(&t,&s) || !t.unfolded || t.cut != 4 || t.skipped != 5 || t.n != 8)
+        die("lost an expanded boundary");
+    merge_left = merge_right = NULL;
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("18 projection checks passed");
+}
+
+
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
@@ -3943,7 +4245,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     rng_state = seed ^ 0x9e3779b97f4a7c15ULL;
     winner->reward = -1;
     winner->text[0] = 0;
-    size_t source = 0;
+    size_t source = 0, winner_offset = 0;
     int attempt = 0, replayed = 0;
     if (trace_row && dialogue[control].pickup)
         fprintf(stderr,"pickup %zu strength=%.6f\n",trace_row,dialogue[control].pickup);
@@ -3983,9 +4285,19 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         int met = replay && k+3 == rounds && !joined && !no_rejoin && !no_confluence &&
                   confluence(&t,&intact,origin,trace_row);
         if (met) lo = origin;
-        int closing = replay && k+1 == rounds && !no_closing &&
+        double echo = 0;
+        size_t returning = lo, location = 0;
+        enum Projection carried = NO_PROJECTION;
+        if (replay && k+1 == rounds && !(no_reprise && no_cadence) &&
+            !linked_cues && !dialogue[control].recalled)
+            carried = return_replay(&t,&dialogue[control],&returning,&echo,&location,trace_row);
+        /* Cutting an old path earns only the ordinary shortcut score.
+         * A stop at a second full-order exit can earn joint credit. */
+        int cadence = carried == CADENCE && !no_return_credit;
+        if (carried) lo = returning;
+        int closing = !carried && replay && k+1 == rounds && !no_closing &&
                       !dialogue[control].followed && closing_replay(&t,&lo,order,trace_row);
-        if (!closing && !joined && !met) {
+        if (!carried && !closing && !joined && !met) {
             if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
             if (familiar && !no_restart) restart(&t);
         }
@@ -3997,13 +4309,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             while (j < count && trial[j].path != path) j++;
             /* A replay may establish a landing for an earlier path.
              * Compare the two scores once, without adding a second vote. */
-            if (j < count && !closing && !met) continue;
+            if (j < count && !closing && !met && !carried) continue;
             int exact, spans = runs(t.text, &exact);
             /* Both an exchange and an independent way to the same end
              * get full landing credit. Every move pays the copy price. */
             double end = 1;
             if (!exact && !no_landing) {
-                if (t.exchanged || met) end = 3;
+                if (t.exchanged || met || cadence) end = 3;
                 else if (t.skipped || closing || dialogue[control].recalled) end = landing(&t);
             }
             t.reward *= run_credit(spans, exact);
@@ -4012,12 +4324,16 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
              * final-only control, replay sees exactly the 003 scores.
              * A returned phrase has already opened a context. Reward
              * the landing instead of paying again for its wording. */
-            if (!no_echo && !dialogue[control].recalled) t.reward *= 1 + 9*resound(t.text);
+            if (!no_echo && !dialogue[control].recalled)
+                t.reward *= 1 + 9*(cadence ? echo : resound(t.text));
             if (!no_said)
                 t.reward *= return_credit(voice, (Spoken){path, opening_key(t.unit,t.n)});
             if (!exact && !no_taper) t.reward *= taper(t.text);
             t.reward *= end;
-            if (dialogue[control].followed && !no_follow_credit)
+            /* A second exit uses the ordinary joint-credit ceiling
+             * once. A fresh-voice window and a returned one never stack. */
+            if (cadence && !no_follow_credit) t.reward *= 10;
+            else if (dialogue[control].followed && !no_follow_credit)
                 t.reward *= follow_credit(t.text);
             /* The same ceiling as follow_credit, once per complete play. */
             if (linked_cues && !no_pair_credit && carries(t.text,strlen(t.text),linked_cues))
@@ -4033,6 +4349,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         }
         if (t.reward > winner->reward) {
             source = lo;
+            winner_offset = carried ? location : start_at[lo];
             attempt = k+1;
             replayed = replay;
             winner->reward = t.reward;
@@ -4046,9 +4363,11 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             memcpy(winner->unit, t.unit, t.n*sizeof *t.unit);
         }
     }
+    if (trace_row && follow_limit != SIZE_MAX)
+        fprintf(stderr,"context %zu prefix=%zu\n",trace_row,follow_limit);
     if (trace_row && attempt && !v006 && !v005 && !previous && !no_echo && !final_only)
         fprintf(stderr,"winner %zu attempt=%d row=%zu offset=%zu replay=%d\n",
-                trace_row,attempt,train[source].source,start_at[source],replayed);
+                trace_row,attempt,train[source].source,winner_offset,replayed);
     if (trace_row && attempt && winner->exchanged)
         fprintf(stderr,"exchange %zu\n",trace_row);
     if (trace_row && attempt && winner->unfolded)
@@ -4195,6 +4514,7 @@ int main(int argc, char **argv) {
         check_rejoin();
         check_recall();
         check_confluence();
+        check_return();
         return 0;
     }
     int court = 0, control = 0;
@@ -4213,7 +4533,8 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021]";
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] "
+                        "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -4236,6 +4557,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--022")) no_reprise = no_cadence = whole_credit = 1;
+        else if (!strcmp(argv[i], "--whole-credit")) whole_credit = 1;
+        else if (!strcmp(argv[i], "--no-return-credit")) no_return_credit = 1;
+        else if (!strcmp(argv[i], "--no-reprise")) no_reprise = 1;
+        else if (!strcmp(argv[i], "--no-cadence")) no_cadence = 1;
         else if (!strcmp(argv[i], "--021")) no_confluence = 1;
         else if (!strcmp(argv[i], "--020")) no_detour = 1;
         else if (!strcmp(argv[i], "--019")) no_archive = 1;
@@ -4337,6 +4663,7 @@ int main(int argc, char **argv) {
     if (no_rejoin) no_recall = 1;
     if (no_recall || no_history) no_archive = 1;
     if (no_archive || no_detour) no_confluence = 1;
+    if (no_confluence) no_reprise = no_cadence = whole_credit = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
