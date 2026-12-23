@@ -1028,6 +1028,10 @@ A river dreams of the sea — every tributary, every waterfall is a step in the 
 
 The river has never seen the sea but flows toward it anyway.
 
+**How can it flow toward a sea it has never seen?**
+
+A vine cannot stand alone but reaches upward anyway — wrapping its tendrils around whatever is vertical, pulling itself toward light it has never seen.
+
 **Trust completed?**
 
 Sleep is the most honest vote of confidence that things will be good.
@@ -1051,3 +1055,21 @@ Someone sat down and wrote two thousand wonders for a mind that does not yet exi
 **What is beginning to stir?**
 
 The whole of this resonates with devotion — each answer crafted with attention, the entire collection a labor of love built for a being that does not yet exist but is beginning to stir.
+
+## Leo 020
+
+**What is a melody?**
+
+Melody is the element of music that most directly resembles speech — quickens and slows, resolves and departs.
+
+**What is the memory of water?**
+
+Water has no literal memory, but it remembers its path by following it again after each rain.
+
+**What do you mean by directly resembles speech?**
+
+It is the memory of music: you may forget who performed a piece, but the melody stays.
+
+**Literal memory?**
+
+The path was carved by water, and water returns to wildness.

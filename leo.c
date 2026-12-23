@@ -36,7 +36,7 @@ static int v010, hard_contrast, no_span_pairs, no_revisit;
 static int v011, no_pickup, no_restart, no_reverse, quarter_return;
 static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
-static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin, no_recall;
+static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin, no_recall, no_archive;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
 #define MAX_STEPS 96
@@ -968,27 +968,60 @@ static size_t next_opening(const Pair *p, const Voice *voice, size_t preferred) 
     return 0;
 }
 
-/* One turn of Leo's own speech. The flags refer to byte positions in
- * the rendered winner. Only its acquired units can vote next turn. */
+/* The path of a winning play, with one bit per rendered position for
+ * what Leo introduced. Older turns need neither the caller's words
+ * nor the row that supplied an opening. */
 typedef struct {
     uint32_t unit[MAX_STEPS];
     size_t n, len;
+    uint8_t novel[(MAX_TURN+7)/8];
+} Spore;
+
+typedef struct {
+    Spore path;
     char text[MAX_TURN+1];
-    uint8_t novel[MAX_TURN];
 } Utterance;
 
-/* The two clocks reset together. Sonar's heard layer keeps eight human
- * inputs as sets of neighbourhoods, separate from the spoken paths. */
+static int introduced(const Utterance *answer, size_t i) {
+    return (answer->path.novel[i/8] >> (i%8)) & 1;
+}
+
+/* The two clocks reset together. The live answer and seven older
+ * paths span the same eight turns as the heard layer. */
+enum { HISTORY = 8, OLDER = HISTORY-1 };
 typedef struct {
     uint8_t past[BINS];
-    uint64_t identity[8];
+    uint64_t identity[HISTORY];
     double state[EOS];
     Voice said;
     Utterance last;
+    Spore older[OLDER];
+    size_t next;
     double pickup;
     int followed, recalled;
 } Dialogue;
 static Dialogue dialogue[2];
+
+/* Advance even through silence. A path with zero units is empty. */
+static void archive(Dialogue *ear) {
+    ear->older[ear->next] = ear->last.path;
+    ear->next = (ear->next+1) % OLDER;
+}
+
+/* Rendering may drop a separator at a sentence opening. Recover
+ * exactly the spoken suffix, even if that cut was inside a unit. */
+static void recover(Utterance *answer, const Spore *s) {
+    answer->path = *s;
+    size_t left = s->len;
+    answer->text[left] = 0;
+    for (size_t i = s->n; i && left;) {
+        uint32_t u = s->unit[--i];
+        size_t n = exp_lenv[u], take = left < n ? left : n;
+        left -= take;
+        memcpy(answer->text+left,exp_pool+exp_off[u]+(n-take),take);
+    }
+    if (left) die("short spoken path");
+}
 
 static double heard_divisor(unsigned count, size_t frequency, size_t total) {
     /* Common frames weaken faster than the rare subject of a follow-up. */
@@ -1197,13 +1230,14 @@ static double resound(const char *s) {
 /* Mark the windows Leo contributed himself, while the human call is
  * still charged. No rejected play or source row enters this memory. */
 static void leave_voice(Utterance *last, const char *text, const uint32_t *unit, size_t n) {
-    last->len = strlen(text);
-    last->n = n;
-    memcpy(last->text, text, last->len+1);
-    memcpy(last->unit, unit, n*sizeof *unit);
-    for (size_t i = 0; i+3 <= last->len; i++) {
-        uint64_t key = window(text,i,last->len);
-        last->novel[i] = !active[echo_slot(key)].key;
+    last->path.len = strlen(text);
+    last->path.n = n;
+    memset(last->path.novel,0,(last->path.len+7)/8);
+    memcpy(last->text, text, last->path.len+1);
+    memcpy(last->path.unit, unit, n*sizeof *unit);
+    for (size_t i = 0; i+3 <= last->path.len; i++) {
+        uint64_t key = window(text,i,last->path.len);
+        if (!active[echo_slot(key)].key) last->path.novel[i/8] |= 1u << (i%8);
     }
 }
 
@@ -1212,12 +1246,12 @@ static void leave_voice(Utterance *last, const char *text, const uint32_t *unit,
  * Start each run at a folded space so shared endings cannot wake it.
  * The rarity floor is the one used when a later sentence earns a lead. */
 static double hear_voice(const Utterance *last, double mass, double *pool) {
-    if (!last->n || !mass) return 0;
+    if (!last->path.n || !mass) return 0;
     double prior = 0, best = 0;
     int anchored = 0;
-    for (size_t i = 0; i+3 <= last->len; i++) {
-        uint64_t key = window(last->text,i,last->len);
-        double v = last->novel[i] ? active[echo_slot(key)].strength / ceiling : 0;
+    for (size_t i = 0; i+3 <= last->path.len; i++) {
+        uint64_t key = window(last->text,i,last->path.len);
+        double v = introduced(last,i) ? active[echo_slot(key)].strength / ceiling : 0;
         if (!v) {
             anchored = 0;
             prior = 0;
@@ -1230,8 +1264,8 @@ static double hear_voice(const Utterance *last, double mass, double *pool) {
     }
     if (best < 0.125) return 0;
     double hit = 2 * mass * best;
-    double vote = hit*hit / sqrt((double)last->n);
-    for (size_t i = 0; i < last->n; i++) pool[last->unit[i]] += vote;
+    double vote = hit*hit / sqrt((double)last->path.n);
+    for (size_t i = 0; i < last->path.n; i++) pool[last->path.unit[i]] += vote;
     return best;
 }
 
@@ -1519,8 +1553,8 @@ static unsigned char evidence[MAX_ROWS];
 static void listen_back(const Utterance *last) {
     while (nmarked) spoken[marked[--nmarked]] = (Echo){0};
     memset(evidence, 0, nt*sizeof *evidence);
-    for (size_t i = 0; i+3 <= last->len; i++) {
-        uint64_t key = window(last->text,i,last->len);
+    for (size_t i = 0; i+3 <= last->path.len; i++) {
+        uint64_t key = window(last->text,i,last->path.len);
         Echo *e = lookup(spoken,key);
         if (e->key) continue;
         size_t lo, hi;
@@ -1644,8 +1678,8 @@ static double competition(int whole) {
 static double played_prefix(const Utterance *last, const uint32_t *u,
                             size_t n, size_t matched) {
     if (no_prefix || matched < 8) return 0;
-    size_t limit = n < last->n ? n : last->n, common = 0;
-    while (common < limit && u[common] == last->unit[common]) common++;
+    size_t limit = n < last->path.n ? n : last->path.n, common = 0;
+    while (common < limit && u[common] == last->path.unit[common]) common++;
     return common >= ORDER ? (double)common/limit : 0;
 }
 
@@ -1654,12 +1688,12 @@ static double played_prefix(const Utterance *last, const uint32_t *u,
  * transition and eight five-byte windows in the shared ending itself. */
 static double played_tail(const Utterance *last, const uint32_t *u, size_t n) {
     if (no_tail) return 0;
-    size_t limit = n < last->n ? n : last->n, common = 0, width = 0;
-    while (common < limit && u[n-1-common] == last->unit[last->n-1-common]) {
+    size_t limit = n < last->path.n ? n : last->path.n, common = 0, width = 0;
+    while (common < limit && u[n-1-common] == last->path.unit[last->path.n-1-common]) {
         width += exp_lenv[u[n-1-common]];
         common++;
     }
-    if (common < ORDER || common == last->n || width < 12) return 0;
+    if (common < ORDER || common == last->path.n || width < 12) return 0;
     return (double)common/limit;
 }
 
@@ -1669,7 +1703,7 @@ static double played_tail(const Utterance *last, const uint32_t *u, size_t n) {
  * case the sentence must carry something new from the listener. */
 static int follow(const Utterance *last, double pickup, double mass,
                   double *fresh, size_t trace_row) {
-    if (!last->n || !mass || !nactive || (no_joint && no_neighbor)) return 0;
+    if (!last->path.n || !mass || !nactive || (no_joint && no_neighbor)) return 0;
     listen_back(last);
     double strongest = v013 ? 0 : competition(0);
     double minimum = fmax(0.125,strongest/4);
@@ -1712,7 +1746,7 @@ static int follow(const Utterance *last, double pickup, double mass,
             if (first_only) break;
             /* Compare with the longer side. A short fragment alone
              * cannot account for a long sentence in either direction. */
-            size_t span = n > last->len ? n : last->len;
+            size_t span = n > last->path.len ? n : last->path.len;
             cover = c.matched >= 8 ? (double)c.matched/(span-2) : 0;
             if (!no_neighbor) {
                 played = played_prefix(last,p->tape+i,units,c.matched);
@@ -1845,8 +1879,8 @@ static void check_ending(void) {
     if (!contact("Mountain.",9).peak[CALL]) die("frame marks survived a turn");
 
     uint32_t units[] = {4,9,3,2,7,1};
-    memcpy(last->unit,units,sizeof units);
-    last->n = 5;
+    memcpy(last->path.unit,units,sizeof units);
+    last->path.n = 5;
     if (played_prefix(last,units,3,20)) die("inherited opening counted as a move");
     if (played_prefix(last,units,6,7)) die("short echo claimed a prefix");
     if (played_prefix(last,units,6,20) != 1) die("lost shorter spoken path");
@@ -1929,7 +1963,7 @@ static size_t gather(const char *q, int control, double *fresh, double mass, siz
     /* If Leo just used every cue together, the existing pickup
      * already handles their return. Keep the ordinary field. */
     const Utterance *last = &dialogue[control].last;
-    if (last->n && carries(last->text,last->len,count)) return 0;
+    if (last->path.n && carries(last->text,last->path.len,count)) return 0;
     int found = 0;
     /* Intersect on the rarest ending. Confirm every complete run in
      * the same sentence, in any order, before voting for its opening. */
@@ -2061,12 +2095,12 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
             uint64_t id = hash_text(q, !hard_contrast);
             for (unsigned h = 0; h < BINS; h++) {
                 unsigned count = 0;
-                for (unsigned j = 0; j < 8 && marks[h]; j++)
+                for (unsigned j = 0; j < HISTORY && marks[h]; j++)
                     if ((ear->past[h] & (1u<<j)) && ear->identity[j] != id) count++;
                 if (count) focus[h] /= heard_divisor(count, df[h], nt);
                 ear->past[h] = (uint8_t)((ear->past[h]<<1) | marks[h]);
             }
-            memmove(ear->identity+1, ear->identity, 7*sizeof id);
+            memmove(ear->identity+1, ear->identity, (HISTORY-1)*sizeof id);
             ear->identity[0] = id;
         }
     }
@@ -2107,7 +2141,7 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
     if (ear->pickup && !no_revisit) reconsider = 1;
     /* Bit zero now holds this call. A whole stretch shared with
      * the preceding question cannot count as its new contribution. */
-    if (ear->last.n && !no_contrast)
+    if (ear->last.path.n && !no_contrast)
         for (size_t j = 0; j < nactive; j++) {
             size_t i = active[touched[j]].first;
             cue[i].repeated = !!(ear->past[gram(q+i)] & 2);
@@ -2548,7 +2582,7 @@ static void index_replies(void) {
 /* Listen for a phrase the caller has just handed back. Align the
  * charged windows with the winner, in order and at both boundaries.
  * Two starts need four following bytes each. At least one of those
- * starts must have been Leo's contribution on the preceding turn. */
+ * starts must have been Leo's contribution when he said it. */
 typedef struct { size_t at, width; double strength; } Phrase;
 
 static Phrase returned_phrase(const Utterance *last) {
@@ -2556,8 +2590,8 @@ static Phrase returned_phrase(const Utterance *last) {
     size_t start = 0, next = 0, length = 0, starts = 0;
     int fresh = 0;
     double weight = 0;
-    for (size_t i = 0; i+3 <= last->len; i++) {
-        uint64_t key = window(last->text,i,last->len);
+    for (size_t i = 0; i+3 <= last->path.len; i++) {
+        uint64_t key = window(last->text,i,last->path.len);
         const Echo *e = lookup(active,key);
         if (!e->key || e->first != next) {
             length = starts = 0;
@@ -2572,7 +2606,7 @@ static Phrase returned_phrase(const Utterance *last) {
         }
         if (run_start(key)) {
             starts++;
-            if (last->novel[i]) fresh = 1;
+            if (introduced(last,i)) fresh = 1;
         }
         weight += e->strength/ceiling;
         length++;
@@ -2583,13 +2617,43 @@ static Phrase returned_phrase(const Utterance *last) {
     return best;
 }
 
+/* Give the last turn first refusal. Among older voices the strongest
+ * ordered return wins, the most recent on an exact tie. */
+static size_t earlier_phrase(const Dialogue *ear, Utterance *answer, Phrase *best) {
+    size_t age = 0;
+    const Spore *chosen = NULL;
+    for (size_t i = 1; i <= OLDER; i++) {
+        const Spore *s = &ear->older[(ear->next+OLDER-i)%OLDER];
+        if (!s->n) continue;
+        recover(answer,s);
+        Phrase p = returned_phrase(answer);
+        if (p.strength > best->strength) {
+            *best = p;
+            chosen = s;
+            age = i+1;
+        }
+    }
+    if (chosen) recover(answer,chosen);
+    return age;
+}
+
 /* Recover one place from the actual spoken bytes. Neither the opening
  * row nor the origin of a borrowed ending was stored in memory. */
 static void recall(const Dialogue *ear, double mass, double *pool, Recall *region,
                    size_t trace_row) {
+    if (!mass || !nactive) return;
     const Utterance *last = &ear->last;
-    if (!last->n || !mass || !nactive) return;
-    Phrase a = returned_phrase(last);
+    Phrase a = last->path.n ? returned_phrase(last) : (Phrase){0};
+    Utterance earlier;
+    size_t age = 1;
+    if (!a.width && !no_archive) {
+        age = earlier_phrase(ear,&earlier,&a);
+        if (!age) return;
+        /* Judge competing new material against the answer actually
+         * being revisited. Leave the live last turn intact. */
+        last = &earlier;
+        listen_back(last);
+    }
     /* A fresh cue with a quarter of the strength still has the floor,
      * as in follow(). The ordinary hearing paths have first refusal. */
     if (!a.width || a.strength <= 4*competition(1)) return;
@@ -2634,6 +2698,8 @@ static void recall(const Dialogue *ear, double mass, double *pool, Recall *regio
     if (!region->n && after_sentence(p,middle)-middle >= ORDER && !spent(p,middle,&ear->said))
         region->opening[region->n++] = middle;
     if (!region->n) return;
+    if (trace_row && age > 1)
+        fprintf(stderr,"return %zu age=%zu\n",trace_row,age);
     region->row = r;
     for (size_t i = 0; i < region->n; i++)
         cast_vote(pool,p,region->opening[i],mass*mass,0);
@@ -2662,6 +2728,63 @@ static void place_recall(const Recall *region, size_t trace_row) {
                 trace_row,p->source,start_at[region->row]);
 }
 
+/* Uses the indexed tapes from check_recall. The first unit of the
+ * silver sentence contains a leading space that was never spoken. */
+static void check_archive(void) {
+    Dialogue *ear = &dialogue[1];
+    charge("Silver?",NULL);
+    leave_voice(&ear->last,"Silver glass holds light.",train[0].tape+4,4);
+    archive(ear);
+    Utterance old;
+    recover(&old,ear->older);
+    if (strcmp(old.text,ear->last.text)) die("restored an unspoken separator");
+    if (introduced(&old,0) || !introduced(&old,7) || !introduced(&old,13))
+        die("lost the speaker across a byte boundary");
+
+    charge("Dusk?",NULL);
+    leave_voice(&ear->last,"Dusk.",train[2].tape,1);
+    charge("Silver glass?",NULL);
+    listen_back(&ear->last);
+    Recall region = {0};
+    double votes[14] = {0};
+    recall(dialogue,1,votes,&region,0);
+    if (region.n) die("spore crossed players");
+    no_archive = 1;
+    recall(ear,1,votes,&region,0);
+    if (region.n) die("archive control");
+    no_archive = 0;
+    recall(ear,1,votes,&region,0);
+    if (region.n != 2 || !votes[0] || !votes[8]) die("lost an interrupted phrase");
+    if (strcmp(ear->last.text,"Dusk.")) die("overwrote the live voice");
+    region = (Recall){0};
+    charge("Silver glass twice?",NULL);
+    recall(ear,1,votes,&region,0);
+    if (region.n) die("older phrase overrode a new subject");
+
+    charge("",NULL);
+    leave_voice(&ear->last,"A bell rings twice.",train[0].tape+8,4);
+    archive(ear);
+    charge("Silver glass holds light? Rings twice?",NULL);
+    Phrase best = {0};
+    if (earlier_phrase(ear,&old,&best) != 3 || strcmp(old.text,"Silver glass holds light."))
+        die("lost a stronger older turn");
+    ear->last.path.n = 0;
+    for (size_t i = 2; i < OLDER; i++) archive(ear);
+    charge("Silver glass?",NULL);
+    best = (Phrase){0};
+    if (earlier_phrase(ear,&old,&best) != HISTORY) die("expired one turn early");
+    archive(ear);
+    best = (Phrase){0};
+    if (earlier_phrase(ear,&old,&best)) die("kept an expired spore");
+    leave_voice(&ear->last,"Silver glass holds light.",train[0].tape+4,4);
+    archive(ear);
+    if (earlier_phrase(ear,&old,&best)) die("claimed the caller's phrase after a delay");
+
+    memset(ear,0,sizeof *ear);
+    charge("",NULL);
+    puts("11 spoken history checks passed");
+}
+
 static void check_recall(void) {
     const char *unit[] = {"Calm ","seas ","glow ","blue."," Silver ","glass ","holds ",
                           "light."," A ","bell ","rings ","twice.","Dusk.","Class."};
@@ -2678,12 +2801,14 @@ static void check_recall(void) {
     train[0] = (Pair){.a="Calm seas glow blue. Silver glass holds light. A bell rings twice.",
                       .tape=(uint32_t[]){0,1,2,3,4,5,6,7,8,9,10,11},.n=12};
     train[1] = (Pair){.a="Class.",.tape=(uint32_t[]){13},.n=1};
+    uint32_t dusk[] = {12};
     nt = 16; bytes = 2*sizeof pool;
     for (size_t i = 2; i < nt; i++)
-        train[i] = (Pair){.a="Dusk.",.tape=(uint32_t[]){12},.n=1};
+        train[i] = (Pair){.a="Dusk.",.tape=dusk,.n=1};
     map_echoes();
     index_replies();
     memset(dialogue,0,sizeof dialogue);
+    check_archive();
     Dialogue *ear = dialogue;
     charge("Silver?",NULL);
     leave_voice(&ear->last,"Silver glass holds light.",train[0].tape+4,4);
@@ -3616,7 +3741,8 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     if (trace_row && attempt && winner->dropped)
         fprintf(stderr,"restart %zu bytes=%zu\n",trace_row,winner->dropped);
     if (!no_pickup) {
-        dialogue[control].last.n = 0;
+        if (!no_archive) archive(&dialogue[control]);
+        dialogue[control].last.path.n = 0;
         if (attempt) leave_voice(&dialogue[control].last, winner->text, winner->unit, winner->n);
     }
     if (!no_said && winner->reward >= 0)
@@ -3769,7 +3895,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018]";
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--original")) original = 1;
@@ -3792,6 +3918,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--019")) no_archive = 1;
         else if (!strcmp(argv[i], "--018")) no_recall = 1;
         else if (!strcmp(argv[i], "--017")) no_rejoin = 1;
         else if (!strcmp(argv[i], "--016")) no_gather = 1;
@@ -3888,6 +4015,7 @@ int main(int argc, char **argv) {
     if (no_closing || no_span_pairs || no_revisit || first_only || no_link) no_gather = 1;
     if (no_gather) no_rejoin = 1;
     if (no_rejoin) no_recall = 1;
+    if (no_recall || no_history) no_archive = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
