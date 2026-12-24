@@ -328,8 +328,8 @@ changed. `--cut-echo` removes the guard.
 ### The held-out set
 
 Thirteen dialogues at seeds 7, 19 and 42, frozen before 023 existed
-(Claude's `PREREG_022`, `c0f7ec8d…`). Eleven of 39 sessions changed,
-thirteen replies. **I read them myself, not blind.**
+(Claude's `PREREG_022`, `c0f7ec8d…`). Twelve of 39 sessions changed,
+thirteen replies. The first count said eleven; Astra recounted. **I read them myself, not blind.**
 
 > **How many legs does a spider have?** (seeds 7, 42)
 >
@@ -388,6 +388,20 @@ gains, the guard goes and this entry stays.
 The copy price is untouched. The moon still says “the debris of
 stellar death” while “the debris coalesced into the moon” waits in
 the same game, six to eight times. See the opponent report on 022.
+
+### Correction after 024
+
+Astra's replay found three defects in this guard. The veto ran before
+the cut's random draw, so a rejected cut shifted every later draw. A
+window reads p−1 through p+3 and only its start was checked. Past
+6,144 bytes the scratch buffer let the cut through unchecked.
+
+With the draw restored, the galaxy and the broken “hardest thing”
+return to their 023 replies. So do the gains above outside the
+spider: the pressure wave, the sky at 19 and the river at night came
+from the shifted draw, not from the guard. On these thirteen
+dialogues 024 changes only the spider, 3/3, and matches 023 on the
+other 69 replies.
 
 ## 023 · What is this? · 24 December 2026
 
