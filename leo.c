@@ -38,7 +38,7 @@ static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
 static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
 static int no_reprise, no_cadence, whole_credit, no_return_credit;
-static int cut_echo, restore_price;
+static int cut_echo, restore_price, no_bridge;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -4215,16 +4215,116 @@ static int reprise(Turn *t, const Spore *s) {
 }
 
 
+/* A spaced pause can carry an unfinished subject into a fresh clause.
+ * Stop at the first such pause. The entire lead must belong to both the
+ * spoken path and its unique acquired beginning. Only the pause itself
+ * can straddle the point where the two merge histories separated. */
+static int spoken_lead(Draft *d, const Spore *s, size_t width) {
+    size_t total = 0;
+    for (size_t i = 0; i < s->n; i++) total += exp_lenv[s->unit[i]];
+    if (total < s->len || width > s->len) return 0;
+    size_t limit = total-s->len+width, pos = 0;
+    for (size_t i = 0; i < s->n; i++) {
+        uint32_t u = s->unit[i];
+        size_t mark = stop_at[u];
+        if ((pause_after[u] || split_at[u]) && mark < exp_lenv[u] &&
+            (mark ? spacing(exp_pool[exp_off[u]+mark-1]) :
+                    i && spacing(last_byte(s->unit[i-1])))) {
+            if (i < ORDER-1 || pos+mark > limit || (split_at[u] && no_unfold)) return 0;
+            size_t end = split_at[u] ? split_at[u] : exp_lenv[u];
+            return append_units(d,s->unit,0,i) && piece(d,u,0,end) && runs_after(d,0) >= ORDER;
+        }
+        pos += exp_lenv[u];
+        if (pos > limit || ends_sentence(u)) break;
+    }
+    return 0;
+}
+
+/* Open only the merge carrying the separator. The spoken pause
+ * already supplies its own space. Keep the acquired case and stop. */
+static int attach_clause(Draft *d, const uint32_t *a, size_t n) {
+    size_t cut = d->n;
+    for (size_t j = 0; j < n; j++) {
+        uint32_t u = a[j];
+        size_t pad = 0;
+        while (pad < exp_lenv[u] && spacing(exp_pool[exp_off[u]+pad])) pad++;
+        if (pad == exp_lenv[u]) continue;
+        return (!pad || !no_unfold) && piece(d,u,pad,exp_lenv[u]) &&
+               append_units(d,a,j+1,n) && runs_after(d,cut) >= ORDER;
+    }
+    return 0;
+}
+
+/* The new part has to answer the call on its own. Never borrow the
+ * leading fragment's echo to qualify an unrelated continuation. */
+static int clause_echo(const char *s, size_t n) {
+    size_t next = 0;
+    double mass = 0;
+    for (size_t i = 0; i+3 <= n; i++) {
+        const Echo *e = lookup(active,window(s,i,n));
+        if (run_start(e->key)) mass = 0;
+        mass += e->strength / ceiling;
+        if (complete_run(e,&next) && mass >= 0.125) return 1;
+    }
+    return 0;
+}
+
+static int bridge(Turn *t, const Dialogue *ear, const Return *b, double *echo,
+                  size_t trace_row) {
+    const Pair *p = train+b->row;
+    size_t off = after_sentence(p,b->first);
+    if (p->n-off < ORDER || spent(p,off,&ear->said)) return 0;
+    Draft d = {0};
+    if (!spoken_lead(&d,&ear->last.path,b->width)) return 0;
+    size_t cut = d.n;
+    for (size_t i = 0; i < ORDER-1; i++) {
+        t->unit[i] = p->tape[off+i];
+        if (ends_sentence(t->unit[i])) return 0;
+    }
+    t->n = ORDER-1;
+    while (t->n < MAX_STEPS) {
+        uint32_t u = strongest_move(support_collect(t->unit,t->n,ORDER));
+        if (u == EOS) return 0;
+        t->unit[t->n++] = u;
+        if (ends_sentence(u)) break;
+    }
+    if (!ends_sentence(t->unit[t->n-1]) || !attach_clause(&d,t->unit,t->n)) return 0;
+    t->n = d.n;
+    memcpy(t->unit,d.unit,d.n*sizeof *d.unit);
+    t->cut = t->skipped = t->dropped = 0;
+    t->exchanged = t->unfolded = 0;
+    if (!render(t,b->first)) return 0;
+    size_t len = strlen(t->text), tail = 0;
+    for (size_t i = cut; i < d.n; i++) tail += exp_lenv[d.unit[i]];
+    if (len < 24 || tail >= len || len-tail > ear->last.path.len ||
+        memcmp(t->text,ear->last.text,len-tail) || !strcmp(t->text,ear->last.text) ||
+        !clause_echo(t->text+len-tail,tail) || stretch(t->text,len) == len) return 0;
+    *echo = resound(t->text);
+    if (*echo < 0.125) return 0;
+    if (trace_row)
+        fprintf(stderr,"bridge %zu row=%zu offset=%zu next=%zu cut=%zu tail=%zu echo=%.6f\n",
+                trace_row,p->source,b->first,off,cut,tail,*echo);
+    return 1;
+}
+
 /* Project one opening at full order. When a caller returns to a
  * subject, its best echo may be in the shared opening of the last
  * answer. A foreign ending on that answer gets no vote here. */
-enum Projection { NO_PROJECTION, REPRISE, CADENCE };
+enum Projection { NO_PROJECTION, REPRISE, CADENCE, BRIDGE };
 
 static enum Projection return_replay(Turn *t, const Dialogue *ear, size_t *source,
-                                    double *echo, size_t *location, size_t trace_row) {
+                                    double *echo, size_t *location, size_t trace_row,
+                                    int restarted) {
     const Spore *s = &ear->last.path;
     Return b = {0};
     if (!nactive || !find_return(&b,s)) return NO_PROJECTION;
+    /* A winning restart has already shed its lead. Leave it off. */
+    if (!no_bridge && !no_cadence && !no_reprise && !no_pauses && !no_shortcut &&
+        !restarted && bridge(t,ear,&b,echo,trace_row)) {
+        *source = b.row;
+        *location = b.first;
+        return BRIDGE;
+    }
     const Pair *p = train+b.row;
     int same = start_at[b.row] == b.first;
     size_t off = same ? b.first : after_sentence(p,b.first);
@@ -4434,6 +4534,79 @@ static void check_price(void) {
     puts("12 copy price checks passed");
 }
 
+static void check_bridge(void) {
+    static const char *part[] = {"Clouds ", "remember ", "rain ", "— ", "before.",
+                                 "Water ", "becomes ", "rain ", "again.", " ", "just "};
+    uint8_t pool[128];
+    uint32_t lengths[BASE_UNITS+2], left[] = {3,9}, right[] = {4,5};
+    size_t offsets[BASE_UNITS+2], size = 0;
+    for (size_t i = 0; i < sizeof part/sizeof *part; i++) {
+        lengths[i] = (uint32_t)strlen(part[i]);
+        offsets[i] = size;
+        memcpy(pool+size,part[i],lengths[i]);
+        size += lengths[i];
+        stop_at[i] = lengths[i];
+        pause_after[i] = split_at[i] = 0;
+    }
+    exp_pool = pool;
+    exp_off = offsets;
+    exp_lenv = lengths;
+    merge_left = left;
+    merge_right = right;
+    pause_after[3] = 1;
+    stop_at[3] = 0;
+    for (size_t i = 0; i < 2; i++) {
+        uint32_t id = BASE_UNITS+i;
+        offsets[id] = size;
+        lengths[id] = lengths[left[i]]+lengths[right[i]];
+        memcpy(pool+size,pool+offsets[left[i]],lengths[left[i]]);
+        memcpy(pool+size+lengths[left[i]],pool+offsets[right[i]],lengths[right[i]]);
+        size += lengths[id];
+    }
+    split_at[BASE_UNITS] = lengths[3];
+    stop_at[BASE_UNITS] = 0;
+    Spore s = {.n=5, .len=strlen("Clouds remember rain — before."), .unit={0,1,2,3,4}};
+    size_t width = strlen("Clouds remember rain ");
+    Draft d = {0};
+    if (!spoken_lead(&d,&s,width) || d.n != 4 || d.unit[3] != 3)
+        die("lost a spaced pause");
+    if (spoken_lead(&(Draft){0},&s,width-1)) die("borrowed an unshared lead");
+    s.n = 4;
+    s.unit[3] = BASE_UNITS;
+    d.n = 0;
+    if (!spoken_lead(&d,&s,width) || d.n != 4 || d.unit[3] != 3)
+        die("lost a pause inside the last merge");
+    no_unfold = 1;
+    if (spoken_lead(&(Draft){0},&s,width)) die("split a disabled lead");
+    uint32_t tail[] = {BASE_UNITS+1,6,7,8};
+    if (attach_clause(&d,tail,4)) die("split a disabled clause");
+    no_unfold = 0;
+    if (!attach_clause(&d,tail,4) || d.n != 8 || d.unit[4] != 5 || d.unit[7] != 8)
+        die("lost the first letter of a clause");
+    uint32_t padded[] = {9,9,5,6,7,8};
+    if (!attach_clause(&(Draft){0},padded,6)) die("kept a separator");
+    if (attach_clause(&(Draft){0},padded,2)) die("empty clause");
+    if (attach_clause(&(Draft){0},tail+1,3)) die("short clause");
+    if (attach_clause(&(Draft){.n=MAX_STEPS-3},tail,4)) die("overfilled a bridge");
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    merge_left = merge_right = NULL;
+    nt = 2;
+    train[0].a = "Water becomes rain again.";
+    train[1].a = "Other.";
+    bytes = strlen(train[0].a)+strlen(train[1].a)+2;
+    map_echoes();
+    charge("Rain?",NULL);
+    if (!clause_echo("RAIN",4)) die("lost a complete clause echo");
+    if (clause_echo("train raincoat",14)) die("credited a partial clause echo");
+    for (size_t i = 0; i < nactive; i++) active[touched[i]].strength = ceiling/64;
+    if (clause_echo("Rain rain rain rain rain.",25)) die("added weak runs together");
+    charge("",NULL);
+    if (clause_echo("Rain.",5)) die("retained a stale clause echo");
+    free(background); background = NULL; nbackground = 0;
+    puts("14 bridge checks passed");
+}
+
+
 static void keep_play(Turn *dst, const Turn *t) {
     dst->reward = t->reward;
     dst->n = t->n;
@@ -4520,10 +4693,11 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         enum Projection carried = NO_PROJECTION;
         if (replay && k+1 == rounds && !(no_reprise && no_cadence) &&
             !linked_cues && !dialogue[control].recalled)
-            carried = return_replay(&t,&dialogue[control],&returning,&echo,&location,trace_row);
-        /* Cutting an old path earns only the ordinary shortcut score.
-         * A stop at a second full-order exit can earn joint credit. */
-        int cadence = carried == CADENCE && !no_return_credit;
+            carried = return_replay(&t,&dialogue[control],&returning,&echo,&location,
+                                    trace_row,attempt && winner->dropped);
+        /* A cut earns ordinary shortcut credit. A second exit or
+         * a new clause that answers the call can earn joint credit. */
+        int cadence = (carried == CADENCE || carried == BRIDGE) && !no_return_credit;
         if (carried) lo = returning;
         int closing = !carried && replay && k+1 == rounds && !no_closing &&
                       !dialogue[control].followed && closing_replay(&t,&lo,order,trace_row);
@@ -4759,6 +4933,7 @@ int main(int argc, char **argv) {
         check_recall();
         check_confluence();
         check_return();
+        check_bridge();
         return 0;
     }
     int court = 0, control = 0, fixed_price = 0;
@@ -4777,7 +4952,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] [--024] [--restore-run] "
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] [--024] [--025] [--no-bridge] [--restore-run] "
                         "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
@@ -4805,6 +4980,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
         else if (!strcmp(argv[i], "--restore-run")) restore_price = 1;
+        else if (!strcmp(argv[i], "--025") || !strcmp(argv[i], "--no-bridge")) no_bridge = 1;
         else if (!strcmp(argv[i], "--024")) fixed_price = 1;
         else if (!strcmp(argv[i], "--022")) no_reprise = no_cadence = whole_credit = 1;
         else if (!strcmp(argv[i], "--whole-credit")) whole_credit = 1;
@@ -4917,6 +5093,8 @@ int main(int argc, char **argv) {
     /* Keep the old numbered controls and fixed price experiments. */
     if (fixed_price || cut_echo || no_echo || half_credit || third_credit || quarter_credit)
         restore_price = 0;
+    /* Keep the older numbered modes and the independent price trial. */
+    if (fixed_price || cut_echo || restore_price) no_bridge = 1;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
