@@ -38,7 +38,7 @@ static int no_joint, no_neighbor, no_follow_credit;
 static int v013, no_endings, no_prefix, no_contrast;
 static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
 static int no_reprise, no_cadence, whole_credit, no_return_credit;
-static int cut_echo;
+static int cut_echo, restore_price;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -2558,6 +2558,21 @@ static int unfold(const Turn *t, Draft *d) {
     return d->n > t->n;
 }
 
+/* Identify a complete run by the final charged window's position in
+ * the call. A repeated occurrence gets the same ID. No partial edges. */
+static size_t complete_run(const Echo *e, size_t *next) {
+    if (e->strength <= 0 || (!run_start(e->key) && (!*next || e->first != *next))) {
+        *next = 0;
+        return 0;
+    }
+    if ((e->key&255) == ' ') {
+        *next = 0;
+        return e->first+1;
+    }
+    *next = e->first+1;
+    return 0;
+}
+
 /* resound() pays for the strongest echo. When two distinct complete
  * runs answer the question, that maximum can hide the loss of the other.
  * Require consecutive charged windows between two folded spaces, as
@@ -2592,16 +2607,8 @@ static void cut_echoes(CutEcho *c, const uint32_t *a, size_t n) {
     size_t len = c->at[n], begin = 0, next = 0;
     for (size_t p = 0; p+3 <= len; p++) {
         const Echo *e = lookup(active,window(c->text,p,len));
-        if (e->strength <= 0) { next = 0; continue; }
-        if (run_start(e->key)) {
-            begin = p;
-        } else if (!next || e->first != next) {
-            next = 0;
-            continue;
-        }
-        next = e->first+1;
-        if ((e->key&255) != ' ') continue;
-        next = 0;
+        if (run_start(e->key)) begin = p;
+        if (!complete_run(e,&next)) continue;
         /* A run has at least four bytes and a separator. The last
          * separator may be the virtual space at the end. */
         if (!slot[e->first]) {
@@ -4361,11 +4368,89 @@ static void check_return(void) {
 }
 
 
+/* Compare two paths already played from the same opening. A change
+ * of ending can keep the strongest echo and discard another. Waive
+ * the copy price only for a strict superset of complete echoes. */
+static int restores_run(const Turn *incumbent, const Turn *intact) {
+    if (!nactive || incumbent->n < 3 || intact->n < 3 ||
+        memcmp(incumbent->unit,intact->unit,3*sizeof *incumbent->unit)) return 0;
+    unsigned char seen[MAX_TURN] = {0};
+    int extra = 0;
+    for (unsigned flag = 1; flag <= 2; flag++) {
+        const char *s = flag == 1 ? incumbent->text : intact->text;
+        size_t next = 0, n = strlen(s);
+        for (size_t i = 0; i+3 <= n; i++) {
+            size_t id = complete_run(lookup(active,window(s,i,n)),&next);
+            if (id) seen[id-1] |= flag;
+        }
+    }
+    for (size_t i = 0; i < nactive; i++) {
+        unsigned flags = seen[active[touched[i]].first];
+        if (flags == 1) return 0;
+        if (flags == 2) extra = 1;
+    }
+    return extra;
+}
+
+static int wins_refund(const Turn *incumbent, const Turn *intact, double refund) {
+    return intact->reward*refund > incumbent->reward && restores_run(incumbent,intact);
+}
+
+static void check_price(void) {
+    nt = 2;
+    train[0].a = "blue gold blue stone.";
+    train[1].a = "other.";
+    bytes = strlen(train[0].a)+strlen(train[1].a)+2;
+    map_echoes();
+    Turn a = {.n=3, .unit={1,2,3}, .text="Blue."};
+    Turn b = {.n=4, .unit={1,2,3,4}, .text="Blue gold."};
+    charge("BLUE GOLD STONE?",NULL);
+    if (!restores_run(&a,&b)) die("missing final echo");
+    a.reward = 5;
+    b.reward = 1;
+    if (wins_refund(&a,&b,5)) die("refund won on a tie");
+    a.reward = 4;
+    if (!wins_refund(&a,&b,5)) die("stronger ending lost after refund");
+    if (restores_run(&b,&a)) die("waived the price for a lost echo");
+    strcpy(a.text,"Blue stone.");
+    if (restores_run(&a,&b)) die("exchanged one echo for another");
+    strcpy(a.text,"Blue gold blue.");
+    if (restores_run(&b,&a)) die("counted a repeated echo");
+    strcpy(a.text,"Blue golden.");
+    if (!restores_run(&a,&b)) die("credited an unfinished run");
+    b.unit[2] = 5;
+    if (restores_run(&a,&b)) die("changed the opening");
+    b.unit[2] = 3;
+    a.n = 2;
+    if (restores_run(&a,&b)) die("matched two opening units");
+    a.n = 3;
+    charge("Blue",NULL);
+    if (restores_run(&a,&b)) die("carried a run across questions");
+    charge("gold",NULL);
+    if (!restores_run(&a,&b)) die("failed to recover a lone run");
+    charge("",NULL);
+    if (restores_run(&a,&b)) die("waived the price without a call");
+    free(background); background = NULL; nbackground = 0;
+    puts("12 copy price checks passed");
+}
+
+static void keep_play(Turn *dst, const Turn *t) {
+    dst->reward = t->reward;
+    dst->n = t->n;
+    dst->cut = t->cut;
+    dst->skipped = t->skipped;
+    dst->exchanged = t->exchanged;
+    dst->dropped = t->dropped;
+    dst->unfolded = t->unfolded;
+    strcpy(dst->text,t->text);
+    memcpy(dst->unit,t->unit,t->n*sizeof *t->unit);
+}
+
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
 static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
-    /* Keep the best intact challenger even if a later exit beats it.
+    /* Confluence keeps its own earlier intact path for the penultimate replay.
      * This draft belongs to one turn and never enters the learned tapes. */
     Draft intact = {0};
     size_t origin = 0;
@@ -4388,6 +4473,10 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
     winner->text[0] = 0;
     size_t source = 0, winner_offset = 0;
     int attempt = 0, replayed = 0;
+    /* Optional final comparison. Its intact path can arrive on any play. */
+    Turn challenger;
+    int rival_attempt = 0, rival_replay = 0;
+    size_t rival_source = 0, rival_offset = 0;
     if (trace_row && dialogue[control].pickup)
         fprintf(stderr,"pickup %zu strength=%.6f\n",trace_row,dialogue[control].pickup);
     static Trial trial[4096];
@@ -4486,6 +4575,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
                 intact.n = t.n;
                 memcpy(intact.unit,t.unit,t.n*sizeof *t.unit);
             }
+            if (exact && restore_price && (!rival_attempt || t.reward > challenger.reward)) {
+                keep_play(&challenger,&t);
+                rival_attempt = k+1;
+                rival_replay = replay;
+                rival_source = lo;
+                rival_offset = carried ? location : start_at[lo];
+            }
             if (j == count) trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
         if (t.reward > winner->reward) {
@@ -4493,16 +4589,21 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             winner_offset = carried ? location : start_at[lo];
             attempt = k+1;
             replayed = replay;
-            winner->reward = t.reward;
-            winner->n = t.n;
-            winner->cut = t.cut;
-            winner->skipped = t.skipped;
-            winner->exchanged = t.exchanged;
-            winner->dropped = t.dropped;
-            winner->unfolded = t.unfolded;
-            strcpy(winner->text, t.text);
-            memcpy(winner->unit, t.unit, t.n*sizeof *t.unit);
+            keep_play(winner,&t);
         }
+    }
+    /* Wait until all draws, trials and rejoins are over. Only the best
+     * intact play can challenge, and the usual winner keeps ties. */
+    double refund = 1.0 / run_credit(1,1);
+    if (rival_attempt && rival_attempt != attempt && wins_refund(winner,&challenger,refund)) {
+        if (trace_row)
+            fprintf(stderr,"restore %zu from=%d to=%d\n",trace_row,attempt,rival_attempt);
+        keep_play(winner,&challenger);
+        winner->reward *= refund;
+        source = rival_source;
+        winner_offset = rival_offset;
+        replayed = rival_replay;
+        attempt = rival_attempt;
     }
     if (trace_row && follow_limit != SIZE_MAX)
         fprintf(stderr,"context %zu prefix=%zu\n",trace_row,follow_limit);
@@ -4649,6 +4750,7 @@ int main(int argc, char **argv) {
         check_openings();
         check_replay();
         check_cut_echoes();
+        check_price();
         check_joins();
         check_drafts();
         check_closing();
@@ -4659,7 +4761,7 @@ int main(int argc, char **argv) {
         check_return();
         return 0;
     }
-    int court = 0, control = 0;
+    int court = 0, control = 0, fixed_price = 0;
     const char *usage = "usage: leo --check | leo file.jsonl --quotes README.md | "
                         "leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
@@ -4675,7 +4777,7 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] "
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] [--024] [--restore-run] "
                         "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
@@ -4702,6 +4804,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--013")) v013 = 1;
         else if (!strcmp(argv[i], "--014")) no_tail = no_entrance = no_closing = 1;
         else if (!strcmp(argv[i], "--015")) no_closing = 1;
+        else if (!strcmp(argv[i], "--restore-run")) restore_price = 1;
+        else if (!strcmp(argv[i], "--024")) fixed_price = 1;
         else if (!strcmp(argv[i], "--022")) no_reprise = no_cadence = whole_credit = 1;
         else if (!strcmp(argv[i], "--whole-credit")) whole_credit = 1;
         else if (!strcmp(argv[i], "--no-return-credit")) no_return_credit = 1;
@@ -4810,6 +4914,9 @@ int main(int argc, char **argv) {
     if (no_recall || no_history) no_archive = 1;
     if (no_archive || no_detour) no_confluence = 1;
     if (no_confluence) no_reprise = no_cadence = whole_credit = 1;
+    /* Keep the old numbered controls and fixed price experiments. */
+    if (fixed_price || cut_echo || no_echo || half_credit || third_credit || quarter_credit)
+        restore_price = 0;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
