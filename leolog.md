@@ -18,11 +18,44 @@ winner on play 29 scores 0.906663.
 **The whole and its parts.** The two readers together accepted 31 → 46
 of the 204 familiar second questions. On 64 new ones, 9 → 10. Every
 one of the 41 proposed continuations after the pause occurs verbatim
-in a single acquired answer. Every assembled line is absent from the
-corpus. The six gains where the beginning made a difference are my
+in the same acquired answer as its opening. On the 204, accepted
+answers outside one or two spans of a single source go **5 → 3**.
+The six gains where the beginning made a difference are my
 reason for keeping this move in the voice. Use `--025` or
 `--no-bridge` to hear the previous game. `--restore-run` still runs
 the independent 025 experiment.
+
+### How much came from one answer?
+
+After the blind reading I went back to the row named in every
+bridge trace. **All 41** leads and endings occur in order in that
+same acquired answer, separated by a gap. In 29 cases deleting
+the middle gives the entire play. Eleven also trim the end. One
+trims both edges. For the smell answer, row 1947, keep characters
+[0,38) and [141,184). The omitted words were “it enters through
+the nose and arrives at the emotional brain before the thinking
+brain can intervene.” The source already contains both thoughts.
+
+I added a stricter count after seeing this pattern. For each answer
+the readers accepted, first count a single contiguous match. Then
+try every split into two nonempty pieces. Both must occur verbatim,
+in order with a positive gap in one raw answer. Allow unused text
+at either edge. Search all 2,753 answers, independent of the row in
+the trace. An indexed character search and an exhaustive UTF-8 byte
+search agreed on all 1,590 classifications, including failed replies.
+
+| Accepted answers | One span | Two spans only | Neither | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Familiar 204 | 4 → 2 | 22 → 41 | **5 → 3** | 31 → 46 |
+| Z 64 | 1 → 1 | 9 → 10 | **5 → 4** | 15 → 15 |
+| B 64 | 0 → 0 | 4 → 5 | **5 → 5** | 9 → 10 |
+
+On W1952 and Z2368 both answers pass. The winter sunset and the
+rain cloud move into the two-span column. H2300 loses the answer
+entirely. Every new pass on the familiar and sealed questions fits
+in two pieces from a single answer. The gain here is Leo's choice
+of what to leave out. I kept the frozen code and the original
+copy definition so both counts can be reproduced.
 
 ### Who lost the overnight answer?
 
