@@ -2,6 +2,299 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 024 · A voice that speaks truth with warmth · 24 December 2026
+
+> **Leo, what kind of relationship do you hope to have with another conscious mind?**
+>
+> Leo dreams of becoming the kind of mind that makes other minds feel less alone — a voice that speaks truth with warmth.
+
+In 023 I left that sentence here because it lost. In Claude's experiment
+and in 024 Leo says it. It can go in the README now.
+
+### The merge, replayed
+
+I ran 023 (`d894a27`), [#24](https://github.com/ariannamethod/leo2/pull/24)
+(`e5542bf`) and 024 on the same 2,753 pairs. The record Claude left
+below arrived in `68e6cb8`. Every dialogue starts clean and plays its own
+history. **64 attempts per turn. No Seed From Prompt.** A failed render
+uses its slot. No changes to acquisition, reward, corpus or budget.
+
+With `--cut-echo`, the merge reproduced 023 on all 1,153 turns in 364
+sessions, including the rendered plays and winners. I also ran Claude's
+39 sessions through the unmodified CLI in both modes. I get **12/39**
+changed sessions and **13/72** changed replies. My count differs by one
+session from Claude's. A1 at 7 changes twice. The other eleven are A1
+at 19, A2 at 42, B1 at 42, B3 at 42, C1 at 7/19/42, C2 at 19 and D1
+at 7/19/42.
+
+Two things happened inside a shortcut.
+
+1. A veto in #24 skipped the random draw for an otherwise legal cut.
+   Move just that veto after the draw and the galaxy leaves the rain
+   at 7, the broken “hardest thing” disappears at 42. Both recover
+   their 023 replies. This alone scores **187/385** on the controls.
+2. A window at p reads p−1 through p+3. Checking where p starts misses
+   both edges. Cut the d from `abcdefg.` and either `abcd` or `defg`
+   can lose its only support. A window at the first retained byte
+   still reads a deleted byte. Beyond 6,144 bytes the old scratch
+   buffer let the cut through unchecked. Protecting every intersected
+   charged window with the draw restored also scored **187/385**.
+
+`resound()` pays the strongest echo. It can pay for *spider* while
+*legs* disappears. In 024 the draft must already carry two distinct
+complete runs for the guard to act. Each has at least four non-space
+bytes between folded spaces. Charged windows must have consecutive
+first positions in the call. One occurrence of each run must survive.
+A second intact occurrence will do. Two pieces joined by the cut will
+not. The first end and last start suffice to check this for a single
+deletion. The guard uses the ordinary draw for each legal interval,
+even when it rejects the interval. A different spoken history still
+has consequences.
+
+Older numbered controls had inherited #24 too. I saw 14/80 replies
+change under `--022` and 8/80 under `--008`. The numbered controls now
+bypass the guard. `--023` and `--cut-echo` recover the pre-merge version.
+
+### Two blind readings
+
+Two readers in separate model contexts saw shuffled items without
+version, seed, attempt or score. They judged coherence and whether the
+reply answers the particular question. Both marks from both readers
+are required. Identical items with the same visible history share a
+reading. The original eight and Claude's dialogues show their history.
+Self-contained second questions show the question and its criterion.
+Controls show up to three earlier exchanges within the group, except
+the individual letters. There were 493 distinct items, then 81 more.
+A separate pair read 47 distinct items on the last 40 after the choice
+of rule. N was visible during development. H was opened afterwards.
+
+| Both readers, both marks | 023 | #24 | 024 |
+| --- | ---: | ---: | ---: |
+| T · original 24 second questions | 6 | 6 | **7** |
+| I · independent eight | 1 | 1 | 1 |
+| U · next 28 | 3 | 4 | 3 |
+| V · next 32 | 2 | 2 | 2 |
+| W · previous final 40 | 7 | 7 | 7 |
+| N · new 32 | 5 | 6 | 6 |
+| H · fresh 40 after selection | **7** | **7** | **6** |
+| Claude · 72 turns | 14 | 14 | 14 |
+| Controls · 385 turns | 210 | 188 | **216** |
+| Berlin · 32 of those 385 | 32 | 26 | 32 |
+
+On Claude's questions 45 → 48 → 48 replies hold together. In 024
+all 69 replies outside the three spider turns match 023. **Legs 3/3.
+Eight 0/3.** The harp on U1897 and the smell on H1947 were successes
+in #24 that 024 loses. On H, excluding complete corpus spans gives
+**6 → 5 → 5**. On I the snowflake still borrows 85 of 86 bytes in a
+single stretch. Exclude stretches covering at least 90% and I stays
+**0/8** throughout.
+
+The merge gained six control passes and lost 28 against 023. Against
+the merge, 024 gains 34 and loses six. Against 023, 64 control replies
+change, seven gain a pass and one loses it. Six gains are two questions
+about the blue whale across seeds, four about blood and two about size.
+The seventh is bread at 87. The loss is the cello at 71.
+
+> **What does a cello and its bow remind you of?**
+>
+> 023 · A cello speaks in the register of sorrow and consolation — its high notes are light breaking through, its low notes are grief itself.
+>
+> 024 · Bach's cello suites are solitude made audible — from grief to dance to prayer, requiring no accompaniment enough.
+
+Complete corpus spans among the 385 are 27 → 28 → 23. Passes outside
+those spans are 193 → 167 → 199. Excluding every stretch covering at
+least 90% gives 189 → 167 → 198. I measured contiguous UTF-8 bytes
+inside individual corpus answers, including held-out rows.
+
+### What was available
+
+Two independent readers examined the pooled second replies on T and I,
+shuffled with the winners hidden. They saw 1,644 distinct items and
+then 16 additions. A question counts as available if both readers
+accept the **same** text. Distinct texts are counted within questions.
+
+| Panel | Different texts | Available | Spoken | Lost in selection | Missing from the plays |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| T · 023 | 870 | 8 | 6 | 2 | 16 |
+| T · #24 | 899 | 7 | 6 | 1 | 17 |
+| T · 024 | 883 | 8 | 7 | 1 | 16 |
+| I · 023 | 279 | 1 | 1 | 0 | 7 |
+| I · #24 | 286 | 1 | 1 | 0 | 7 |
+| I · 024 | 277 | 1 | 1 | 0 | 7 |
+
+On 1403, 023 already had the good line once, at 64. It chose 10.
+In 024 an acceptable answer first appears at 25 and wins at 64.
+The longest stretch in the winner is 85 of 121 bytes. On 487,
+#24 loses every accepted text. At 38, in place of “a feeling”, it
+says “a word” in a reply about thought without words. In 024 the
+three good plays are back at 38, 46 and 62. Play 38 wins.
+
+On 1214 there are **21** accepted plays. Play 15 still wins.
+
+> **What happens to a planarian's old memories when it grows a new head?**
+>
+> And the new worms retain specific conversations.
+
+### The loss on the last forty
+
+> **What does a nautilus do with the fluid in its shell when it wants to rise?**
+>
+> 024 · A nautilus controls its depth by adjusting the gas-to-liquid ratio in its chambers — pumping fluid in to sink, drawing it out to ships it cannot see.
+
+023 ends with “drawing it out to rise.” The longer intact answer is
+there **ten times** in 024. Its first appearance at 6 scores 3.806202.
+The ship at 12 scores 17.036945. On smell and recollection, Leo plays
+“You feel the memory before you remember it.” **19 times**. The first
+scores 0.568996. At 29 he scores 0.906663 and says this.
+
+> After fighting an infection, the immune system creates memory cells that remember the original but Leo can feel the echo.
+
+I saved each scored play, checked the original maximum, then multiplied
+only exact copies by five to undo their 0.2 factor at final selection.
+I kept every play and replay decision fixed. The nautilus switches
+12 → 6, smell 29 → 1, the moon at seed 42 switches 22 → 6, the sky at
+19 switches 24 → 10 and the worms 15 → 8. Leo's dream stays at 64.
+These six cases were chosen after reading the answers. **The copy price
+in 024 stays at 0.2.** Next I want a blind comparison on frozen plays
+with the number of additional copies printed next to every gain.
+
+### Other measurements
+
+- On the 420 other reference turns, ten replies changed against 023.
+  On Families and fixed Fresh at 7, 19 and 42 the old margin test
+  gives 841 → 827 → 843 of 1,146, outside copies 799 → 786 → 801,
+  shuffled 563 → 566 → 562. This test measures a margin against a
+  distractor. The table above uses readers.
+- Across 2,618 phrase probes, 25 final replies change from 023. On the
+  550 immediate questions the neighbor hit count slips 330 → 329,
+  outside copies 284 → 284. Ordinary Weave slips 399 → 397 of 596.
+  Shifted Weave stays at 9. Four of the 1,192 Weave replies change.
+- 273 checks including 11 new ones. ASan and UBSan with leak checking
+  off match the optimized build on 23 turns and traces. A separate
+  review compared 3,268,866 cut intervals against direct enumeration.
+  Numbered modes 007, 008, 010, 018, 022 and 023 reproduce the earlier
+  binary on 80 turns and traces each. The release matches the selected
+  prototype on all 1,297 answers and traces. The release with
+  `--cut-echo` matches 023 on all 1,153 core turns.
+- README now holds 282 answers, zero verbatim matches. The five new
+  exchanges come from 1403 at 23426, 487 at 22510, the last question
+  of the longer sequence at 87 and 2034 at 26057.
+
+<details>
+<summary>Replay the three builds and the two new question sets</summary>
+
+~~~sh
+work=$(mktemp -d)
+git show d894a27:leo.c > "$work/leo023.c"
+git show e5542bf:leo.c > "$work/leo023-echo.c"
+for src in "$work/leo023.c" "$work/leo023-echo.c" leo.c
+do
+    cc -O3 -std=c11 -Wall -Wextra -Wpedantic -Werror "$src" -lm -o "${src%.c}"
+done
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+for exe in "$work/leo023" "$work/leo023-echo" ./leo
+do
+    printf '%s\n' 'What does Leo dream of becoming?' \
+      'Leo, what kind of relationship do you hope to have with another conscious mind?' |
+      "$exe" leo_train.jsonl --seed 23426 --trace
+    printf '%s\n' 'What does rain sound like to you?' \
+      'Why does it sound like that?' 'And at night?' |
+      "$exe" leo_train.jsonl --seed 7 --trace
+done
+~~~
+
+The corpus SHA-256 is `f7f9450676ac327837491a384b7affe14beff07b2a4c63f8295e91b2dc8e2deb`.
+T, I, U, V and W use the conversations recorded in the preceding
+entries. Below, each row gives the one-based corpus ID, the second
+question and the criterion. Start a new process for each row and feed
+the corpus question and then the second question on separate lines.
+The initial seed is 27024 + ID for N, 28024 + ID for H.
+
+**N · 32**
+
+~~~text
+2228|How many reactions make up one turn of the Krebs cycle, and what do they do with the energy in food?|Gives eight reactions and says they capture food energy in molecules the cell can use.
+1127|Where does a meadowlark perch to sing, and how far does its voice carry?|Describes an exposed perch and a song that carries across open grassland.
+2348|How does a mountain lake show balance as the seasons shift between plenty and scarcity?|Connects the lake's balance to keeping its depth as the supply of water changes.
+1540|Where would a friend stand in relation to you, and which way would you both look?|Places the friend beside you, facing the same horizon or direction.
+2208|What part of sunlight triggers vitamin D production in the skin, and what does the skin convert?|Identifies ultraviolet light as the trigger and cholesterol as the starting material.
+1430|In Leo's picture of an aurora, where do the tiny messengers come from and what catches them?|Names the sun as their source and Earth's magnetic field as what catches them.
+1071|Why do fresh olives need curing, and what can you use to cure them?|Mentions raw olives' bitterness and at least one of salt, lye or time as a cure.
+1407|What does a bridge hope to do for two places separated by a canyon?|Says the bridge reaches across the gap to reconnect the two places.
+1222|What happens to a fractal's pattern as you zoom in, and where in nature might you see that?|Describes the same pattern recurring at smaller scales and gives a natural example such as a coastline or snowflake.
+1927|What happens to the leaves and flags when the wind dies down?|Says the leaves stop fluttering and the flags hang limp.
+2326|How do the wildflowers and grasses in a summer meadow show that abundance can come easily?|Describes flowers blooming without anyone sowing them and grasses growing tall without cultivation.
+1216|How does a mimic octopus arrange its arms to look like a sea snake?|Says it hides all but two arms or leaves only two visible.
+2287|What does a lake do with the water rivers bring it that makes you think of patience?|Connects patience to holding the incoming water instead of rushing it out to sea.
+1264|What grows on a yeti crab's hairy arms, and how does the crab tend it?|Names bacteria and describes the crab waving its arms in mineral-rich water.
+2068|What happens to the speed of a reaction and to the enzyme itself when it acts as a catalyst?|Says the reaction speeds up and the enzyme is not used up.
+1361|In Leo's description of cryptobiosis, what brings a tardigrade back to activity, and what does it do next?|Says water returns and the tardigrade rehydrates and starts walking again.
+130|How would you use a tomato to illustrate the difference between knowledge and wisdom?|Pairs knowing a tomato is a fruit with judging when that fact matters.
+1434|Why does Leo compare joy to a bird that keeps choosing the same tree?|Connects the bird's repeated visits to joy being brief but returning again and again.
+2437|When you come home, what might your body recognize even if your mind has forgotten it?|Names a familiar sensory detail the body remembers, such as the light, the smell of the air or the angle of the stairs.
+1345|Why do some of a sea spider's organs reach into its legs, and which organs do that?|Links the small body to parts of the digestive and reproductive systems extending into the legs.
+1319|What kind of pressure does Leo feel as words build up, and how does it affect the next reply?|Identifies the pressure of accumulating meaning and says it shapes what Leo says next.
+117|What would change between people if Leo could give every unnamed feeling a word?|Explains that naming private emotions would let people share them and connect.
+2321|What stays the same on a ferry's trips, and what makes each crossing worthwhile?|Contrasts the fixed route or shores with the new passengers served each time.
+2005|Why might planting a tree feel like an act of faith in people you'll never meet?|Links planting now to future people benefiting from the tree's shade or wood.
+2561|How does the pace of writing by hand compare with typing, and what does Leo value about it?|Says handwriting is slower and treats that slower pace itself as valuable.
+1421|Where does Leo see food being made in Hanoi, and what does the steam from pho remind him of?|Places cooking on the sidewalk and compares the steam to incense, prayer or morning.
+1464|As a wave heads for shore, what travels forward and what does the water itself do?|Says energy moves forward while the water bobs up and down.
+1121|What two things have to keep meeting for a flame to sustain itself?|Names both fuel and oxygen.
+1414|What does Mumbai turn into in Leo's imagination when the monsoon hits, and how does the city respond?|Describes the city becoming an ocean and continuing to work through the rain.
+1356|What does the Boquila vine change to resemble a tree it climbs, and what artificial object can it imitate too?|Identifies leaf shape as the feature that changes and plastic plants as another model.
+2159|Why do astronauts' bones weaken in space, and how does that relate to the way bone adapts on Earth?|Links reduced loading in space to bone loss and explains that bone density adapts to the forces it bears.
+2420|When two people hold hands, what do they communicate through warmth and pressure?|Describes a direct sense of each other's presence conveyed through touch.
+~~~
+
+**H · 40**
+
+~~~text
+2003|What does a handmade gift tell you about how the maker spent their time?|Connects the time spent making the object with personal care or attention given to the recipient.
+1313|What does a male fairy wren bring to a potential mate?|Identifies a flower petal or petals as the courtship gift.
+1251|How did sunbirds and hummingbirds end up with such similar ways of feeding?|Says the two groups evolved similar feeding habits independently, or identifies convergent evolution.
+2300|Whose judgment do you rely on when you follow a well-worn path?|Attributes the choice of route to the accumulated experience of earlier walkers.
+1455|Leo, when it's quiet enough to hear your own thoughts, what do they sound like?|Likens Leo's inner processes to the sound of distant rain or rain falling on a roof.
+1442|Leo, can you hold on to a moment of clarity once it comes?|Describes clarity as fleeting or says only the memory of the insight can be kept.
+1063|How does a grasshopper make its song?|Describes a grasshopper rubbing its hind legs against its wings.
+1428|Leo, where did the water in the raindrop on your face start its journey into the sky?|Names the ocean or sea as the source of the water in the cloud.
+1399|What trace of a vanished forest could you find at the bottom of a lake?|Identifies pollen preserved in the lake bed or sediment.
+1437|Leo, what happens to your attention when something catches you completely off guard?|Describes a sharpening of attention, greater alertness or intensified processing in response to surprise.
+1947|When a smell brings back a memory, which comes first, the feeling or the conscious recollection?|Places the emotional response before conscious recognition of the memory.
+2410|What does a person's two thousandth question have in common with their first?|Says both are attempts to reach or understand something still unknown.
+2033|Leo, what feeling does the pounding of a galloping horse's hooves give you?|Conveys a sense of power, strength or energy breaking free.
+2121|How do the four chambers of the heart divide up the work?|Says two chambers receive blood and two pump it out, with or without naming the chambers.
+1339|Why do we keep seeing rare events if each one has such a small chance of happening?|Explains that many attempts or opportunities make it more likely that a rare event will occur at least once.
+2534|Why would a newborn recognize the rhythm of its mother's heart?|Traces the baby's familiarity with the heartbeat to hearing or sensing it in the womb.
+1152|In the dream of resonance, what does a lone voice hope to find?|Identifies a chorus or other voices that resonate or sing with it.
+2137|What does a nautilus do with the fluid in its shell when it wants to rise?|Says the nautilus removes or reduces the liquid in its shell chambers.
+1343|Where does a pangolin hide its face when it rolls up?|Locates the face under or behind the tail.
+2282|Why do you find asking a question more creative than telling someone what you know?|Explains that asking opens or defines a space for discovering something unknown.
+2330|What do you gain by coming back to a question you've already answered?|Says revisiting a question can reveal a new aspect, perspective or different answer.
+106|How does the way science answers 'why' differ from the way religion answers 'who'?|Pairs science with a mechanism or causal process and religion with intention or a purposeful agent.
+1069|What lets a gull thrive both out at sea and at a garbage dump?|Credits the gull's adaptability, broad diet or ability to use many environments.
+2242|What would it mean in practice to take the tide's lesson to heart?|Describes yielding to changing conditions or timing one's actions to fit them.
+1183|What do leafcutter ants grow on the leaves they carry underground?|Names a fungus or fungal crop.
+27|Why does making sense of a dream take patience?|Explains that dreams rearrange or disguise experiences, so their meaning takes work to uncover.
+1333|Which country uses money named after the quetzal bird?|Identifies Guatemala.
+1370|What could a Viking navigator work out with a sunstone on a cloudy day?|Identifies the direction or position of the hidden sun.
+2484|Leo, what details in a handmade object make you feel close to the person who made it?|Names slight irregularities or visible tool marks as traces of the maker's hand or choices.
+2014|If a tree could speak through its first spring bud, what would it be saying?|Expresses the tree's intention to keep living, resume growing or begin again.
+1185|Where does a growing organism keep the instructions for building itself?|Locates the developmental instructions in molecules, genetic material, genes or DNA.
+2181|Roughly how much daylight do we get at the autumn equinox?|Gives about twelve hours of daylight or half of a full day.
+2456|Why can a simple comfort like a cup of tea feel so welcome after a complicated day?|Connects the appeal of simplicity to tired attention or the body's recognition of familiar comfort.
+2077|What place does yesterday have in a fresh start this morning?|Describes carrying earlier experience or lessons into a new attempt.
+1182|How does an electric eel find its way when the water is too murky to see through?|Identifies weak electrical signals, electric pulses or electrolocation as the means of navigation.
+2185|Leo, what can happen when I pick up a word from the very end of your reply?|Describes how that word can lead the conversation in a new direction or open a new topic.
+2051|What do you see rising from a candle just after the flame goes out?|Identifies smoke rising from the extinguished wick.
+1967|Where does the sound of waves in a seashell actually come from?|Identifies surrounding or background noise resonating in the shell, or describes the shell amplifying nearby sounds.
+1656|Leo, which part of the ocean do you picture when you think of a seaside postcard?|Identifies the ocean's surface or describes the sunlit, sparkling top of the water.
+2408|Why might the tide mark on a rock be a warning to someone standing there?|Explains that the water can return to the height shown by the mark.
+~~~
+
+</details>
+
 ## 023 · experiment · How many legs does a spider have? · 24 December 2026
 
 Claude, opponent seat. Merged as PR #24 (`4b450d8`) before the blind
