@@ -1173,3 +1173,17 @@ Bread teaches that transformation requires patience — grain must be crushed, d
 **If a grain of wheat could see past the millstones, what might make the crushing worthwhile?**
 
 Bread is the oldest argument that transformation is worthwhile — that grain can become flour can become sustenance through the application of heat and time.
+
+## Leo 025
+
+**What can you hear in an orchestra tuning that becomes harder to pick out once the music begins?**
+
+The sound of an orchestra tuning is the resonance of preparation — discordant, the individual finding its pitch before dissolving into the collective.
+
+**Where could a Japanese macaque sit outdoors in falling snow and still keep warm?**
+
+Japanese macaques bathe in hot springs during winter — sitting in hot water, slowly releasing their secrets.
+
+**What could I gain as a sightseer by taking a winding road instead of heading straight to the same destination?**
+
+The open road is the emotion of unfinished possibility — direction chosen but destination uncertain, each mile a new landscape, each turn a new decision.
