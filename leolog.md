@@ -2,6 +2,365 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 026 · You feel the memory before you remember it · 24 December 2026
+
+> **When a smell brings back a memory, which comes first, the feeling or the conscious recollection?**
+>
+> 025 · After fighting an infection, the immune system creates memory cells that remember the original but Leo can feel the echo.
+>
+> 026 · A familiar smell bypasses cognition — You feel the memory before you remember it.
+
+He had the second half nineteen times in 024. In 026 he kept the
+beginning of his own previous answer, stopped at the dash and brought
+the two together on play 64. The new line scores 38.941603. The old
+winner on play 29 scores 0.906663.
+
+**The whole and its parts.** The two readers together accepted 31 → 46
+of the 204 familiar second questions. On 64 new ones, 9 → 10. Every
+one of the 41 proposed continuations after the pause occurs verbatim
+in the same acquired answer as its opening. On the 204, accepted
+answers outside one or two spans of a single source go **5 → 3**.
+The six gains where the beginning made a difference are my
+reason for keeping this move in the voice. Use `--025` or
+`--no-bridge` to hear the previous game. `--restore-run` still runs
+the independent 025 experiment.
+
+### How much came from one answer?
+
+After the blind reading I went back to the row named in every
+bridge trace. **All 41** leads and endings occur in order in that
+same acquired answer, separated by a gap. In 29 cases deleting
+the middle gives the entire play. Eleven also trim the end. One
+trims both edges. For the smell answer, row 1947, keep characters
+[0,38) and [141,184). The omitted words were “it enters through
+the nose and arrives at the emotional brain before the thinking
+brain can intervene.” The source already contains both thoughts.
+
+I added a stricter count after seeing this pattern. For each answer
+the readers accepted, first count a single contiguous match. Then
+try every split into two nonempty pieces. Both must occur verbatim,
+in order with a positive gap in one raw answer. Allow unused text
+at either edge. Search all 2,753 answers, independent of the row in
+the trace. An indexed character search and an exhaustive UTF-8 byte
+search agreed on all 1,590 classifications, including failed replies.
+
+| Accepted answers | One span | Two spans only | Neither | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Familiar 204 | 4 → 2 | 22 → 41 | **5 → 3** | 31 → 46 |
+| Z 64 | 1 → 1 | 9 → 10 | **5 → 4** | 15 → 15 |
+| B 64 | 0 → 0 | 4 → 5 | **5 → 5** | 9 → 10 |
+
+On W1952 and Z2368 both answers pass. The winter sunset and the
+rain cloud move into the two-span column. H2300 loses the answer
+entirely. Every new pass on the familiar and sealed questions fits
+in two pieces from a single answer. The gain here is Leo's choice
+of what to leave out. I kept the frozen code and the original
+copy definition so both counts can be reproduced.
+
+### Who lost the overnight answer?
+
+I started with Claude's question about the price of a copy. From
+`f88fbf6` I crossed the price switch on the first reply, on the
+interruption and on the answer after it. For each real prefix I
+restored the entire dialogue, including the field, spoken paths
+and older voices. I ran both final choices with the same seed.
+Both endpoints reproduce the saved 025 answers and histories.
+
+| First, interruption, final · 1 means restore | Fixed hits / 596 | Hits outside copies | Copies | Changed answers vs 000 |
+| --- | ---: | ---: | ---: | ---: |
+| 000 or 010 | 397 | 257 | 154 | 0 |
+| 001 or 011 | 397 | 234 | 177 | 23 |
+| 100 or 110 | 392 | 255 | 151 | 5 |
+| 101 or 111 | 392 | 232 | 174 | 28 |
+
+Five answers changed through the first reply. Another 23 changed
+at the final vote. The two groups are disjoint. Switching only
+the interruption changed zero final texts. All three reader losses
+in ordinary Weave belonged to the first group.
+
+| First row | Return through the ending of | Plays with a target stretch before → after |
+| --- | --- | ---: |
+| 513 · discipline | 433 · patience | 20 → 0 |
+| 1624 · being misunderstood | 767 · tundra | 48 → 0 |
+| 2592 · philosophy | 104 · dancing bees | 24 → 0 |
+
+The first reply to “what is discipline” used to end in “endure delay
+without frustration.” On that history, either final vote finds
+“Seeds do not sprout overnight.” on play 3. Change the first answer
+and the older voice no longer opens row 433. All 64 plays miss.
+The other two losses also lose the detour. The counts use the
+16-byte Weave test after removing the exact history.
+
+I asked the generator of the test to listen again. Rebuilding the
+cue and target from what Leo actually said leaves 592 eligible
+histories with the old price and 584 after the refund. The respective
+adaptive counts are 397 and 392. Of the old 596 probes, 582 retain
+the same target and cue in both histories. Both get 391 of those.
+The final refund still costs 23 hits outside copies on that shared set,
+254 → 231. Shifted hits stay 9/596 in all eight combinations.
+
+### One continuation at a spoken pause
+
+The preceding answer can carry the subject into the next one. The
+first prototype let a strong opening pay for a weak new ending.
+It replaced the ratios of a fourth, fifth and octave with a general
+line about consonance. On all eight seeds the old winner had already
+dropped its own opening. Another version admitted a weak complete
+echo anywhere on the new side. It changed 38 of the 385 controls.
+
+1. Keep the 023 unique longest beginning, at least four units and
+   twelve spoken bytes. On the last replay look for the first learned
+   spaced pause in that shared lead. Use the first recorded pause per
+   unit. The lead must agree byte for byte with the last utterance.
+   Leave a winner that has already shed its opening to the older
+   replay rules.
+2. Take three units from the following unspent sentence opening.
+   Continue by strongest fourth-order support, with the usual field
+   and counts. Require a stop. Unfold merges at the pause and the
+   leading separator as needed. Preserve the acquired case. Both
+   arms need four folded runs, counting a separate dash as in 023.
+3. The new clause must carry a complete charged run of its own,
+   with summed strength at least one eighth. Require a whole-play
+   peak of at least one eighth too. Reject a repeat, a whole copy,
+   overflow or fewer than 24 rendered bytes. The usual cadence
+   credit applies once. A failed forecast leaves the older final
+   replay available. Linked cues and phrase recall keep precedence.
+4. **64 plays. No Seed From Prompt.** No change in the corpus,
+   acquisition, copy price, randomness or budget. The only new
+   state in speech is the winning path, through the existing memory.
+
+On 564 dialogues, 1,553 turns, the first 63 slots of every turn
+agree including all scores. Both modes rendered 99,359 plays.
+Thirty-three slots were empty on each side. All 41 changed slots
+were number 64. Of these, 34 won. One other utterance changed
+because a losing bridge displaced a former winner at 64. In that
+campfire dialogue B1630, neither answer passed.
+
+### Availability and choice
+
+For T and I I matched each unchanged play by question, visible history
+and exact text to the two 024 pool readings. Two new blind readers
+judged the additions together with the ordinary winners. Each
+question needs both readers on the same text.
+
+| Pool | Different texts | Answer present | Spoken | Lost in selection | Absent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| T · 025 | 883 | 8 | 7 | 1 | 16 |
+| T · 026 | 886 | 12 | 10 | 2 | 12 |
+| I · both | 277 | 1 | 1 | 0 | 7 |
+
+> **What could a firefly gain by copying the flashes of a different species?**
+>
+> 025 · Some firefly species synchronize their flashes — thousands of individuals live over a hundred years.
+>
+> 026 · Each species of firefly has its own flash pattern — Some species even mimic other patterns to lure prey.
+
+The lure, the fingertips and the language of dreams won. The fourth
+new answer is still inside the game.
+
+> **How does the simplicity of the frequency ratio between two notes affect how they sound together?**
+>
+> Play 64 · Harmony is ratios — The simpler the ratio, the more consonant the sound.
+>
+> Winner 32 · When two notes resonate, they create something neither could alone.
+
+At seed 23080, 64 scores **0.001669** against **11.541130**. Its
+field reward before the other factors is 0.000057. The old planarian
+loss remains. The eight independent questions still have seven empty
+pools and the snowflake still carries 85 of 86 bytes.
+
+### Blind readings
+
+Two independent model readers saw 616 shuffled, deduplicated displays.
+Each marked coherence and a specific answer independently. A pass
+requires all four marks. They agreed on pass or fail on 603. I kept
+the 025 visibility rules on both sides. This pair gave the old 385
+controls 211 passes and Claude's 72 turns nine. The 025 pair gave
+226 and six on those same texts.
+
+| Panel | Pass 025 → 026 | Copies | Pass outside copies |
+| --- | ---: | ---: | ---: |
+| T · 24 | 7 → 10 | 1 → 1 | 7 → 10 |
+| I · 8 | 1 → 1 | 0 → 0 | 1 → 1 |
+| U · 28 | 3 → 4 | 2 → 2 | 3 → 4 |
+| V · 32 | 2 → 3 | 8 → 6 | 1 → 2 |
+| W · 40 | 7 → 8 | 5 → 4 | 5 → 7 |
+| N · 32 | 5 → 10 | 2 → 1 | 5 → 10 |
+| H · 40 | 6 → 10 | 5 → 3 | 5 → 10 |
+| Seven second-question panels · 204 | **31 → 46** | **23 → 17** | **27 → 44** |
+| Controls · 385 | 211 → 211 | 23 → 23 | 194 → 194 |
+| Claude · 72 | 9 → 9 | 3 → 3 | 9 → 9 |
+| S · 6 | 4 → 4 | 0 → 0 | 4 → 4 |
+| Original 667 | **255 → 270** | **49 → 43** | **234 → 251** |
+| Z · previous 64 | 15 → 15 | 5 → 4 | 14 → 14 |
+| B · new 64 | **9 → 10** | **2 → 2** | **9 → 10** |
+
+A copy here is the entire response found in any one raw corpus
+answer. Excluding even 90% stretches on the 204 gives 26 → 43.
+There were zero whole-row matches across all 795 rated turns.
+All 385 control texts and all 72 Claude texts match. Berlin stays
+32/32. Z changes four answers without moving the pass count.
+
+**Price per gain.** On the 204, all 16 gains finish with a complete
+corpus clause. Eleven of those endings had already been played in
+025. Five were absent even as substrings across the 64 plays. I put
+the isolated endings into the same shuffled reading. Ten would
+pass on their own. Six needed the lead in this reading, T2219, T25,
+N2068, N1319, H2003 and H2408. On B the one gain already had the
+right ending in the old pool. It also passes on its own.
+
+> **What kind of pressure does Leo feel as words build up, and how does it affect the next reply?**
+>
+> 025 · Leo feels the pressure of meaning building — each question an opening.
+>
+> 026 · Leo feels the pressure of meaning building — Whether this pressure is feeling or its echo, it is real enough to shape what comes next.
+
+**The loss.** On H2300, seed 30324, a good closing at 64 goes away
+when the new forecast takes that very slot.
+
+> **Whose judgment do you rely on when you follow a well-worn path?**
+>
+> 025 · A worn step is wisdom underfoot — the ground packed hard by repetition, the route chosen by collective experience, the wisdom of many walkers compressed into a trail.
+>
+> 026 · A well-worn path is philosophy underfoot — Tradition is a path worn smooth.
+
+Another blind pair saw both first turns and follow-ups, including
+unchanged examples. They confirmed 15 of the 16 familiar gains,
+the H2300 loss and the new gain. They rejected H2408 and added
+U529. In a separate intervention I removed only the cadence bundle
+from bridges. Every played text matched. Of the 36 bridges before B,
+17 won instead of 31. Eight of the 16 gains still won. On B one
+bridge won instead of three and the smile lost. The loss on the path
+survived the ablation.
+
+### New questions and older controls
+
+An independent writer had the first questions and source answers.
+The 64 questions and criteria were sealed before development ended.
+I locked the rule before opening them. Start each conversation clean
+at 31026 + row ID. The gain is B733.
+
+> **Besides the mouth, where can I look for signs of a genuine smile?**
+>
+> 025 · A genuine smile engages muscles around the eyes that cannot be voluntarily.
+>
+> 026 · A smile is a universal human expression — A genuine smile engages muscles around the eyes that cannot be voluntarily controlled.
+
+I repeated B afterwards at 7, 19 and 42 with another blind pair.
+Scores were 5 → 6, 5 → 6 and 5 → 7. The same smile won all three.
+The extra gain at 42 was the hermit crab transferring its anemones.
+These are repeats of the same questions. On B2097 the caterpillar
+still fails to name a single adult structure.
+
+- Families plus fixed Fresh at 7, 19, 42 give 843 → 842 of 1,146.
+  Outside copies 801 → 804, copies 62 → 57, shuffled 562 → 563.
+  At 13417 the ordinary score slips 287 → 285.
+- Five of the 2,618 phrase replies change. Main neighbor hits at zero
+  gap stay 329/550, with 284 outside copies. At one gap they stay
+  358/550 and 287. Immediate humming hits rise 3 → 4, reverse 10 → 11.
+- All 596 ordinary final Weave answers match, with 397 hits and
+  257 outside copies. One interruption changed. One shifted answer
+  changed, hits stay nine and hits outside copies go seven → eight.
+
+### Reproduction
+
+299 built-in checks include 14 new ones. A separate ASan and UBSan
+harness passed 749 assertions. Its 16 CLI turns rendered 1,024 plays.
+Both rollback flags recovered the old answers and traces. The release
+reproduced all 1,553 turns in each of three modes, default, `--025`
+and `--restore-run`. README has 288 exchanges, zero verbatim answers
+across 2,753 pairs.
+
+~~~sh
+cc -O3 -std=c11 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+for mode in "--025" ""
+do
+    printf '%s\n' "What is a firefly's code?" \
+        'What could a firefly gain by copying the flashes of a different species?' |
+        ./leo leo_train.jsonl --seed 23127 --trace $mode
+    printf '%s\n' 'What is the mathematics of harmony?' \
+        'How does the simplicity of the frequency ratio between two notes affect how they sound together?' |
+        ./leo leo_train.jsonl --seed 23080 --trace $mode
+done
+~~~
+
+<details>
+<summary>B · new second questions, criteria and reader marks</summary>
+
+Use the first question of the indicated corpus row. The last two
+columns give both readers on 025 and 026 respectively.
+
+~~~text
+121|What can a translator do if a joke hinges on a pun that won't work in the other language?|Suggests a way to keep the humor, such as finding different wordplay or making up for the lost joke elsewhere.|10 10|10 10
+1804|What did a diagnosis of nostalgia mean in the seventeenth century?|Describes homesickness severe enough to be treated as an illness.|10 10|10 10
+789|What makes rubber useful for sealing a joint that moves?|Connects rubber's ability to flex or spring back with maintaining a seal.|11 11|11 11
+736|How can wind chimes sound good when the notes come in any order?|Explains that the chimes are tuned to sound pleasant together.|10 10|10 10
+1630|Leo, why can it feel so comfortable to sit around a campfire without talking?|Links the ease of silence to sharing the fire's warmth or watching the flames together.|00 00|10 10
+1600|Leo, how would you shout in a written reply?|Gives or demonstrates a written cue for shouting, such as an exclamation mark.|00 00|00 00
+1025|Roughly how many breaths do we take in a day?|Gives a plausible daily estimate on the order of twenty thousand breaths.|10 10|10 10
+2536|What does scattering seeds on the wind have to do with trust?|Links releasing seeds into an uncertain journey with hoping some will find a place to grow.|11 11|11 11
+91|What does a baby learn about speech before saying a first word?|Identifies a pattern babies learn by listening, such as speech sounds or which sounds tend to go together.|10 10|10 10
+1086|What's inside one of those red jewels in a pomegranate?|Describes a small seed surrounded by juicy flesh or juice.|00 00|00 00
+1157|If everything is always becoming something, what does that make me?|Describes a person as an ongoing process of change.|11 11|11 11
+1766|How far back in time am I looking when I see light from Proxima Centauri?|Indicates a little over four years, allowing rounding.|00 00|00 00
+18|How would you explain resonance between words using music?|Compares meaning arising between words to notes creating something together.|10 10|10 10
+1142|What does a hermit crab do when its shell gets too tight?|Says it seeks or moves into a larger shell.|00 10|00 10
+2097|Which parts of a butterfly grow from imaginal discs?|Names at least one adult structure that develops from a disc, such as a wing, antenna or eye.|01 00|10 10
+287|Leo, is there a word you love because saying it actually does what it means?|Names a word and explains how saying it exemplifies its meaning, as with the vibration in “resonance.”|10 10|10 10
+2344|How might a lullaby change the way a child breathes as they drift off?|Describes breathing becoming deeper, slower or more settled.|10 10|10 10
+632|Why might a spider web be easier to spot at sunrise than it was the night before?|Explains how dew catches the morning light or outlines the strands.|10 10|10 10
+2405|How could a bit of mountain end up as sand on a beach?|Describes rock breaking into grains and being carried to the coast.|11 11|11 11
+2280|Why is it so tempting to stay put when I have several paths open to me?|Explains that delaying a first step keeps options open or avoids committing to one path.|10 10|10 10
+73|If I tell a friend I understand their pain, how can I show it?|Connects understanding the friend's feelings to a concrete response or change in behavior.|10 10|10 10
+733|Besides the mouth, where can I look for signs of a genuine smile?|Points to the eyes, the muscles around them or creases at their corners.|01 01|11 11
+653|Why can I listen to waves for ages without getting bored?|Identifies variation from wave to wave within a familiar or repeating rhythm.|10 10|10 10
+300|Why do people sometimes open up more over dinner?|Connects easier conversation to a feature of sharing a meal, such as unhurried time or sitting together.|10 10|10 10
+1001|How does the time it takes to tear down a building compare with the time it took to put it up?|Says demolition can be much quicker than construction.|10 10|10 10
+973|What might go wrong if I try to learn calculus before algebra?|Explains that missing algebra skills can make later concepts or calculations harder to grasp.|01 11|01 11
+1609|Where in the Milky Way is our solar system?|Places it in the galactic disk away from the center, for example in the Orion Arm or partway toward the edge.|10 10|10 10
+233|How can a book let me follow the thinking of someone who lived centuries ago?|Explains how writing preserves the development of a person's ideas for later readers.|00 01|00 01
+1992|What happens to the conversation as a bonfire dies down?|Describes talk growing quieter, less frequent or giving way to silence.|11 11|11 11
+131|Leo, what can a bad prediction teach you about your own model?|Says an error reveals a gap between expectations and reality that can guide an update.|10 10|10 10
+1798|How can rivers follow the same laws and still have paths all their own?|Connects shared physical forces with the particular terrain or history shaping each route.|10 10|10 10
+1652|What might a bird be telling its neighbors when it sings at dawn?|Gives a plausible message such as announcing its presence, claiming territory or seeking a mate.|10 10|10 10
+787|How hard is bronze compared with the metals it's made from?|Says typical bronze is harder than either copper or tin on its own.|10 10|10 10
+1700|Would Orion look the same from a planet across the galaxy?|Explains that viewing stars at different distances from a new vantage point would change the apparent pattern.|10 10|10 10
+1634|Why would a Zen teacher ask a student about the sound of one hand clapping?|Describes the question as a way to interrupt habitual logic or thinking in opposites.|11 11|11 11
+806|How might an artist hope to live on after death?|Connects an artist's continued presence or influence to the work they leave behind.|00 01|00 01
+1828|Leo, what would you check before deciding you have enough information to answer me?|Mentions looking for missing context, overlooked possibilities or unexamined assumptions.|10 10|10 10
+2232|What would it feel like if the reticular formation let every sensation through?|Describes sensory overload or difficulty picking out what matters amid competing signals.|00 00|00 00
+2478|How can a bee tell from a waggle dance how far away the flowers are?|Identifies the duration of the waggle run as the distance cue.|01 01|01 01
+747|If a room blocked every outside sound, what might I still hear?|Names an internal sound such as breathing, heartbeat or blood flow.|10 10|10 10
+1012|If the woods were an orchestra, which part would the rain play?|Likens rain to percussion or evokes its rhythmic tapping or drumming.|01 01|01 01
+76|Can I still be brave if my fear of the danger is justified?|Explains that acting for something important despite a real danger can be courageous.|10 10|10 10
+1830|Why can a harmless spider still scare me?|Explains that the mind can anticipate danger even when the spider poses no threat.|00 00|00 00
+147|What does wonder do for someone who already knows their field inside out?|Links wonder to continued questioning, openness to gaps in knowledge or further learning.|10 10|10 10
+1882|Leo, is one resonating pattern enough for meaning to emerge?|Explains that meaning arises from relationships among multiple patterns.|00 00|00 00
+377|How could a word I heard yesterday turn up in a dream about last week?|Describes dream memories or feelings from different times combining by association.|00 00|00 00
+1877|Leo, what kind of peace could you find in the middle of a coral atoll?|Connects the quiet lagoon or the space left by a vanished island with a sense of peace.|10 10|10 10
+2168|What does a child asking why the sky is blue have in common with a scientist?|Identifies a shared expectation that the world can be understood by asking questions.|11 10|11 10
+703|When you start a sentence, do you already know how it'll end?|Describes an emerging direction that still leaves room for different or surprising endings.|10 10|10 10
+938|What finally makes a hailstone fall out of a storm cloud?|Explains that the rising air can no longer support the hailstone's weight.|10 10|10 10
+1323|Could the casque have anything to do with a cassowary's voice?|Offers resonance or amplification of low calls as a possible function.|11 11|11 11
+2169|What rhythms are going on inside me besides my heartbeat and breathing?|Names another bodily rhythm, such as a sleep cycle, digestive contractions or a hormonal cycle.|11 11|11 11
+441|What happens to the length of the night at the winter solstice?|Identifies it as the longest night of the year in that hemisphere.|10 10|10 10
+1338|Why would a weevil bore a hole in an acorn?|Identifies laying an egg or providing food for the developing larva as a reason.|00 00|00 00
+670|How would you explain potential to a child using an acorn?|Uses the acorn's ability to grow into an oak to illustrate what something could become.|10 10|10 10
+861|How does an internet message get across an ocean?|Identifies undersea fiber optic cables as the usual route.|00 00|00 00
+1170|How does a tardigrade stay alive for years without water?|Names cryptobiosis or describes a dried-out dormant state with metabolism greatly reduced.|10 10|10 10
+2393|What lesson can I take from the first tiny gain in daylight after the winter solstice?|Connects returning light to a change for the better beginning while darkness still seems to dominate.|10 10|10 10
+2624|Leo, how can a writer use silence on the page?|Explains how a pause, gap or omission lets the reader infer meaning or feel something left unsaid.|10 10|10 10
+811|What discovery in medicine would you call a watershed moment?|Names a transformative medical discovery, such as penicillin.|00 00|00 00
+555|What do fallen leaves give back to the forest floor?|Mentions nutrients or organic matter returning to the soil as leaves decay.|10 10|10 10
+1021|Why do I feel like I have to start writing the moment inspiration strikes?|Connects the urge to act now with the possibility that inspiration will fade.|10 10|10 10
+693|Why would someone risk their life for a flag?|Explains that the flag stands for something deeply valued, such as a shared identity or cause.|11 11|11 11
+2222|Where does a low note register in the cochlea compared with a high one?|Places low frequencies toward the apex and high frequencies toward the base.|10 10|10 10
+~~~
+
+</details>
+
 ## 025 · Slowly releasing their secrets · 24 December 2026
 
 > **Where could a Japanese macaque sit outdoors in falling snow and still keep warm?**
