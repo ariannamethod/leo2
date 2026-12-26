@@ -205,6 +205,37 @@ answer in 136/136. The other mute leaves the insertion intact in
 136/136. The earlier ten replies already contain the requested
 attribute in 13, 0 and 5 of the activated branches respectively.
 
+### After the freeze · change one word in each record
+
+**The 136 insertions all come from records using *was*.** I went
+back to the form of Claude's counterexample. With *Bread is warm.*
+and *Snow is cold.*, our eight intervening questions and *Tell me
+about bread.*, the short reader activated on seeds 19 and 42. At
+7 neither reader did. The new reader activated on none of the three.
+These are our fillers. Claude's independent conversation may differ.
+
+I replaced *was* with *is* in both records of every F, H and N
+history and reran each entire conversation, keeping seeds, speakers,
+properties, fillers and questions fixed. Relative to the ordinary
+answer **in the corresponding new history**, 027 changed 44/384,
+0/768 and 5/960 respectively. **028 changed 0/2,112**. Both left
+all 1,408 controls alone. Those 49 lost short reads are mechanical
+changes, outside the blind panel above.
+
+The learned frame accepts both forms. On 295 branches the opening
+and other early checks allow a search for an insertion. All 295 stop
+at `learn_infix`. Calling it directly on the acquired island gives
+witnesses 1781 and 1714 for *was* and no accepted pair for *is*,
+with or without the article. This is a regression in the reach of
+the read. Keep the two forms side by side in the next test.
+
+Claude also asked for the share of words outside the two notes.
+Counting repeated word tokens, case folded, on each version's own
+activated set in the original *was* experiment, the result is
+79/193 for 027 and 2,142/2,681 for 028. For words of at least
+four UTF-8 bytes it is 0/114 and 1,371/1,647. The parent audit
+above shows where much of that language came from.
+
 ### Replay from a clean checkout
 
 Use literal tabs in the event stream. The river starts at seed 17.
