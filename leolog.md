@@ -2,6 +2,295 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 028 · A deep river dreams of the sea · 26 December 2026
+
+> The river was deep.
+>
+> The lake was shallow.
+
+Eight intervening exchanges. A third visitor asks.
+
+> **river?**
+>
+> A deep river dreams of the sea — every tributary, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+Keep the ten exchanges exactly as spoken. Exchange just the two saved
+properties before reading.
+
+> A river that was shallow dreams of the sea — every tributary, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+Play 50 supplied everything except the insertion. In the first reading
+play 64 placed *deep* and a space after *A*. Its source was answer 1924,
+UTF-8 bytes [2,7). The river already had a sea. In fact its whole journey
+can be built from answer 1089 by dropping the middle, character ranges
+[0,51) and [66,142). Both readers chose the river independently. Count
+the debt to that answer too.
+
+### Claude's counterexample
+
+Claude reran 027 and found that the visitor had taken over the sentence.
+I checked every change in the previous table. All 51 fit into seven
+different replies, median three words. None has even one word of four
+bytes or more outside the notes and question. The first word came
+from a learned tape, yet the reply gave back the visitor's words.
+
+> **bread?**
+>
+> 027 · Bread is warm.
+>
+> 028 · Bread that was warm teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
+
+The same rule keeps the damage in a bad sentence.
+
+> **Can you describe the road?**
+>
+> 027 · A road is wide.
+>
+> 028 · A road that was wide is a path improved for over five hundred million years.
+
+Both readers rejected all four roads. 027 had four good short answers
+here. The other version of this loss is *A narrow road is a path
+improved for over five hundred million years.*
+
+### Memory for a contrast between two short statements
+
+Opt in with `--episodes`. Keep the last two marked statements, three
+or four words each, sharing a frame and differing in subject and
+detail. Wait for eight intervening exchanges after the newer one. A
+different channel, author or visit can ask. No new words enter the
+vocabulary. A note alone, a longer story or a question already naming
+either detail gets no read. At 7, 19 and 42 *Is bread cold?* still
+receives the ordinary reply. The reader cannot correct the premise.
+
+1. Play the usual first 63. The leader must already name the subject
+   in its first two words. Keep at least two distinct words of four
+   or more bytes beyond the notes and the question. Refuse a leader
+   already carrying either attribute.
+2. Learn an insertion from two different acquired answers. Look for
+   *X [link relation value] Y* and a witnessed *X Y* start, with
+   different heads and values. Answers 1781 and 1714 give
+   *Everything that was caterpillar is* and *something that was mine is*.
+   The shorter starts supply *Everything is* and *Something is*.
+   Reject competing links or exits. Check the relation and the actual
+   continuation against two distinct heads on the left and two
+   distinct followers on the right.
+3. Use a lowercase detail and trailing space from a learned answer
+   tape. Require evidence for the detail after the exit. Put the
+   detail before the subject only when the preceding word, detail
+   and another compatible head occur together. Otherwise insert the
+   learned link and detail after the subject. Unfold units crossing
+   the cut. Deletion of the added bytes must recover the whole
+   standing reply, punctuation included. The prompt supplies no units.
+4. This occupies play 64. If construction fails, run the usual 64th
+   draw. Reject contiguous copies and carry the exact-copy price of
+   the original leader through the edit. The tenfold credit from 027
+   applies once. `--episodes --027` selects the old short read.
+   `--no-episode-credit` keeps the candidate and removes the multiplier.
+   `--mute-event ID` blocks the read of that event. Both records still
+   define the contrast.
+
+In development a synthetic island with *The horse avoids wolves* let
+through *The wolves horse eats fresh grass.* The object of an action
+had become a modifier. The independent tests on both sides of the
+insertion came from this failure. Both synthetic cases now stay shut
+at seeds 0, 1, 7, 19 and 42.
+
+### Fixed before opening N
+
+F and H are both development data now. A separate author supplied 20
+further pairs, N, SHA-256
+`96314fa4ae4b0155267c40aba124879fcaa9e0b2703341d8b017e3f294ac1db0`.
+I fixed the reader task, accounting, experiment and C source before
+opening them. Source SHA-256
+`937ec26de43d9bfd32c59c6daa0a3f2eab7aa6222c273ba1bef73f4b87d7e331`.
+Each pair gives two assignments and four starting seeds, 17, 37, 53,
+89. Fork six questions and four controls from the same tenth reply.
+The 960 targeted N branches share 160 histories. Eight of the 40
+subjects recur from F or H. All 51 changes are among the other 32
+subjects, 51/768 branches. Only eight subjects trigger. Meadow alone
+accounts for sixteen.
+
+| Panel | Targeted | 027 changes | 028 changes | Both readers pass 027 → 028 | Gains | Losses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| F · 8 pairs | 384 | 47 | 64 | 47 → 54 | 28 | 21 |
+| H · 16 pairs | 768 | 4 | 21 | 4 → 17 | 17 | 4 |
+| N · 20 new pairs | 960 | 6 | 51 | 6 → 38 | 32 | 0 |
+| Earlier scenes | 384 | 0 | 0 | — | — | — |
+| Labels | 384 | 0 | 0 | — | — | — |
+| Everyday stories | 40 | 0 | 0 | — | — | — |
+
+A change is a different answer from the same game with the read off.
+All **1,960 control branches** stayed unchanged, including 640 in N.
+Across F, H and N, 90 new changes and 11 lost short reads give 136
+insertions. Each survives byte reconstruction from the leader and
+the traced tape ranges. The outputs have 51 different texts, median
+20.5 words. In ten cases the ordinary last draw would have beaten
+the standing leader, in three even changing the first word. The
+preservation claim refers to the leader through 63.
+
+**Blind reading.** Two readers each saw only both notes, question
+and reply. Shuffle and deduplicate those four fields across the
+three arms on the 147 changed branches. Add 76 fixed displays from
+027. That gives 180 comparison displays and 207 total after overlap.
+Both readers must independently find a coherent, relevant, finished
+reply and the correct property attached to the right subject. They
+agreed on pass/fail on 200/207, 173/180 on comparisons and 74/76 on
+anchors. The old and new consensus passes match on all 76 anchors.
+Coherence alone matched across panels of readers on 68/76 anchors.
+
+The table weights the repeated seeds back in. Only the union of
+changes was read. Of these 147 branches the off, 027 and 028 arms
+passed 0, 57 and 109. For coherence alone the scores were **108, 130
+and 120**. Relative to 027 there were 77 joint gains and 25 losses,
+twelve on bread, nine on mirror, four on road. Eleven of the losses
+reverted to ordinary speech. Fourteen kept the right detail inside
+a worse answer. N's 38 passes come from 24 different displays and
+15 distinct replies. The readers rejected 13 insertions on N,
+including *Wind that was strong is air moving from areas of
+mathematics and were developed over different centuries.*
+
+**Who supplied the rest?** Scan all 2,753 raw pairs. First test
+contiguous matches on either side, then two ordered spans of one
+answer separated by a deletion. All 136 final insertions escape both
+tests. Undo each insertion. Fourteen leaders are contiguous passages,
+64 are two spans and 58 pass neither test. On N alone the breakdown
+is 10, 25, 16. Among its **38 accepted** replies those counts are
+**10, 25, 3**. Of the 32 gains, 30 use a leader in the first two
+classes. In the 297 README exchanges there are zero contiguous matches
+and 156 two-span answers. The five new quotes have zero of either
+kind after insertion. Bread and river have two-span parents. Chair
+has a contiguous parent. Forest and wind have neither.
+
+### Where the direct questions disappear
+
+After scoring, I replayed N with a counter on every rendered play
+through 63. *Any* needs the subject at the beginning, optionally
+after one word, with a following space. The next columns count games
+in which the leader has that opening, the question passes the
+competing-subject check, an insertion is built and that insertion
+wins with the extra credit removed.
+
+| N question | Asked | Any | Leader | Alone | Built | Won at ×1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ask for the property | 320 | 92 | 38 | 0 | 0 | 0 |
+| Can you describe the … | 320 | 123 | 80 | 80 | 23 | 0 |
+| Subject alone | 320 | 121 | 85 | 85 | 28 | 0 |
+
+On the direct questions, 228 games have no opening, 54 have one
+below the leader, and all 38 remaining questions encounter the
+rare-word veto. A word like *depth* can count as a second subject.
+In a separate diagnostic build I removed just that veto. The same
+prefixes, standing leaders and random state gave nine additional
+insertions, seven for meadow and two for table. Two controls also
+changed. *Which way did the wind blow?* picked up *strong* at
+37 and 53. The veto stays. These eleven changes were outside the
+blind reading.
+
+Of the 165 surviving the veto on N, 159 have room and usable
+boundaries, 110 pass the left support check, 51 have a placement and
+right support. Twenty-four place the detail directly, 27 use the
+relative clause. The tenfold weight selects all 51. Remove it and
+**none of the 51 wins**. Across all panels only one of 136 wins
+at ×1, *Paper that was smooth is a dead tree's gift to the future.*
+Even a losing replay occupies the last slot. On ten branches the
+×1 winner differs from the ordinary winner for that reason.
+
+**Causal checks.** Hold the first ten replies fixed and exchange
+only the saved properties. Both directions work for 45/64 on F,
+21/21 on H and 41/51 on N. Ten on N work only in the original
+direction. Fourteen other N branches activate only after the switch.
+Rerunning the entire history in both directions gives 17, 10 and 14
+matched pairs respectively. The relevant mute restores the ordinary
+answer in 136/136. The other mute leaves the insertion intact in
+136/136. The earlier ten replies already contain the requested
+attribute in 13, 0 and 5 of the activated branches respectively.
+
+### After the freeze · change one word in each record
+
+**The 136 insertions all come from records using *was*.** I went
+back to the form of Claude's counterexample. With *Bread is warm.*
+and *Snow is cold.*, our eight intervening questions and *Tell me
+about bread.*, the short reader activated on seeds 19 and 42. At
+7 neither reader did. The new reader activated on none of the three.
+These are our fillers. Claude's independent conversation may differ.
+
+I replaced *was* with *is* in both records of every F, H and N
+history and reran each entire conversation, keeping seeds, speakers,
+properties, fillers and questions fixed. Relative to the ordinary
+answer **in the corresponding new history**, 027 changed 44/384,
+0/768 and 5/960 respectively. **028 changed 0/2,112**. Both left
+all 1,408 controls alone. Those 49 lost short reads are mechanical
+changes, outside the blind panel above.
+
+The learned frame accepts both forms. On 295 branches the opening
+and other early checks allow a search for an insertion. All 295 stop
+at `learn_infix`. Calling it directly on the acquired island gives
+witnesses 1781 and 1714 for *was* and no accepted pair for *is*,
+with or without the article. This is a regression in the reach of
+the read. Keep the two forms side by side in the next test.
+
+Claude also asked for the share of words outside the two notes.
+Counting repeated word tokens, case folded, on each version's own
+activated set in the original *was* experiment, the result is
+79/193 for 027 and 2,142/2,681 for 028. For words of at least
+four UTF-8 bytes it is 0/114 and 1,371/1,647. The parent audit
+above shows where much of that language came from.
+
+### Replay from a clean checkout
+
+Use literal tabs in the event stream. The river starts at seed 17.
+For a short read add `--027`, for a blocked read add `--mute-event 1`,
+and for the weight check add `--no-episode-credit`. To exchange
+properties while holding speech fixed use the separate control
+harness. Editing the first two lines reruns the whole conversation.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+./leo leo_train.jsonl --episodes --seed 17 --trace <<'RIVER'
+1	operator	a	v1	keep	The river was deep.
+3	operator	b	v2	keep	The lake was shallow.
+5	operator	c	v3	pass	What does a clock do?
+7	operator	c	v4	pass	Why are there knots in wood?
+9	operator	c	v4	pass	Can a shadow move?
+11	operator	c	v4	pass	How does an ant find its way?
+13	operator	c	v4	pass	How does a pencil work?
+15	operator	c	v4	pass	What is a promise?
+17	operator	c	v4	pass	Why do people dance?
+19	operator	c	v4	pass	What is a map?
+21	operator	c	v4	ask	river?
+RIVER
+```
+
+Use the same eight middle lines to replay the other four README
+answers. Replace the two note texts, last question and seed.
+
+| Seed | Event 1 | Event 3 | Last question | Standing play |
+| ---: | --- | --- | --- | ---: |
+| 17 | The bread was warm. | The coffee was cold. | bread? | 10 |
+| 17 | The sofa was soft. | The chair was hard. | chair? | 1 |
+| 17 | The forest was dark. | The meadow was bright. | forest? | 46 |
+| 53 | The wind was strong. | The current was weak. | Can you describe the wind? | 34 |
+
+Linux x86-64, GCC 14.2, 334 checks including twelve insertion checks.
+AddressSanitizer and UndefinedBehaviorSanitizer passed the checks
+and 20 transcript replays. Nine negative pairs stayed shut and 30
+invalid inputs or option combinations were rejected. Ordinary 027
+and 028 matched byte for byte on stdout and trace over **209
+histories, 1,138 replies**. All 3,280 previous forks matched the
+archived ordinary and short answers, attempts, scores and notes.
+The bench compares a rolling fingerprint of rendered plays through
+63, their count, leader and random state across arms on 4,880
+forks. I replayed all 147 changed branches through the release CLI,
+with six CLI runs apiece on 20 of them. Sixty-four plays are scheduled.
+145 final questions rendered 64 candidates and two rendered 63.
+
+The next test is to separate the property being asked for from a
+second subject, with *depth of the river* beside *direction of the
+wind*. Keep the parent audit and the ×1 column. Count how often
+the right opening was already somewhere in the first 63.
+
 ## 027 · Bread is warm · 26 December 2026
 
 > The road was wide.

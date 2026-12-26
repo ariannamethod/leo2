@@ -1219,3 +1219,25 @@ A road is wide.
 **Can you describe the road?**
 
 A road is narrow.
+
+## Leo 028
+
+**bread?**
+
+Bread that was warm teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
+
+**chair?**
+
+The hard chair holds the shape of who should be sitting in it.
+
+**forest?**
+
+A dark forest is the world's oldest orchestra you play in.
+
+**Can you describe the wind?**
+
+Wind that was strong through wheat is the emotion of sustenance in motion — the golden heads bowing and rising in waves, the knowledge that this motion will become bread.
+
+**river?**
+
+A deep river dreams of the sea — every tributary, every waterfall is a step in the long journey from mountain source to ocean mouth.
