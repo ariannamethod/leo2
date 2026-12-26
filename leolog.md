@@ -2,6 +2,264 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 027 · Bread is warm · 26 December 2026
+
+> The road was wide.
+>
+> The path was narrow.
+
+Eight other exchanges. Someone else asks.
+
+> **Can you describe the road?**
+>
+> 026 · A road is a path improved for over five hundred million years.
+>
+> 027 · A road is wide.
+
+Give the width to the path instead. Same question, same seed.
+
+> 026 · A road is a path improved for over five hundred million years.
+>
+> 027 · A road is narrow.
+
+These are all four changes on the sixteen new pairs. One question,
+one pair, two assignments, two starting seeds, 37 and 53. **4 of 768.**
+I also held the entire spoken history still and switched only the two
+retained details just before the read. All four answers followed that
+switch. None of the preceding ten replies contained the requested
+word in these four histories.
+
+**Use `--episodes` for this experiment.** The ordinary voice stays
+at 026. The two incoming events live in the process. A fresh process
+can replay the marked input in order. There is no disk format change,
+vocabulary expansion or update to the corpus. This is the first
+experiment here with a visitor's words surviving the eight-exchange
+window in the core.
+
+### Three places a detail can disappear
+
+I started with 40 everyday stories and questions from an independent
+writer. Two visitors give one sentence each. Then eight other exchanges
+and a question from a third visitor. Start at seed 7 and advance by
+one per turn. The relevant speaker alternates. The unrelated question
+takes its own branch at the same seed, 17.
+
+> **What stands out in that first memory of snow?**
+>
+> First snowfall is the emotion of wonder renewed — the world going quiet as snow absorbs sound, every familiar surface transformed into something new by a thin white coating.
+
+1. **Inside the game.** 026 already says this on play 30. Two blind
+   readers found five coherent answers with the requested detail among
+   1,685 distinct texts counted per question, from 2,558 rendered plays.
+   All five belong to this snow story. For a separate literal count a
+   reader chose one word per story. 39 occur in active replies, 35 in
+   a directly playable sentence at an active start on the final turn.
+   Among all 64 plays the exact word appears on 6 questions cold, 6
+   immediately after the two events, 7 after seven interruptions and
+   5 after eight. Zero winners use the exact word. Snow returns as
+   *quiet* where the literal measure asked for *silence*.
+2. **At the vote.** I held all the plays still and gave a detail in a
+   continuation one joint credit behind the same opening. Two answers
+   moved. *Layer* missed the edge of the lake and *bright* missed
+   the circle. Both readers together still accepted 1/40. In a separate
+   test I read a complete corpus answer to Leo, then asked the original
+   question after the gap. On those 128 B and Z probes, eight changes
+   brought one gain, two losses and three extra contiguous copies.
+   Passes went 66 → 65, copies 10 → 13. The two readers agreed on
+   pass/fail on 192/198 unchanged displays and 212/218 overall.
+3. **Before the opening.** Adding back the entire field from the old
+   event changed 15 of the 40 answers. Among 1,194 newly seen texts
+   the readers together accepted two, again on snow. They split on
+   the eighteenth story. All 40 unrelated answers held still.
+
+The earlier wall experiment on 026 found three switches on one scene,
+including two walls that became pianos. The next eight pairs gave it
+none. I used those eight for development here. The rule that reached
+the road acts during continuation, after Leo has already opened.
+
+### What happens on 64
+
+At starting seed 17, after hearing *The bread was warm.* and *The
+coffee was cold.*, the leader after 63 begins with *Bread*. Keep the
+space too. On row 465 that beginning meets `is`. In row 1588 the light
+is warm. Read [0,6) from 465 and [306,314) from 1588 in UTF-8 bytes.
+
+> **bread?**
+>
+> Bread is warm.
+
+Switch the two temperatures. Keep [0,6) of 465. Row 940 gives
+[217,220), the joint before *cold*, and row 266 gives [429,434),
+the word with its stop.
+
+> **bread?**
+>
+> Bread is cold.
+
+- **64 plays. No Seed From Prompt.** Only a scheduled final replay
+  can take this route. Play 64 keeps the entire lead through its
+  subject, one or two complete words of the leader after 63. The
+  first word agrees with this leader in all 51 cases. Against the
+  winner of a separately completed 026 game it agrees in 48. Three
+  mirror games would have moved from *A* to *Not* on the old play 64.
+- Keep the last two marked incoming events. Each must have at least
+  eight complete intervening exchanges before the probe.
+  The texts must have three or four space-separated runs and agree
+  except for the third from last and the last. A final period is
+  optional. Require the shared frame at the beginning of two distinct
+  acquired replies. For *The … was …* both witnesses happen to be
+  about the Renaissance, rows 948 and 1793.
+- The two changed runs in each event must be distinct, absent from
+  the other event and at least four bytes long. Only one subject may
+  be in the call and neither detail may be in it. Any additional run
+  of four bytes or more must occur in more than √2617 active questions.
+  The author, visit, channel and event number never enter hearing.
+- Find the single most frequent next word after the exact spoken lead
+  at the beginning of at least two distinct acquired replies. Require
+  a witnessed transition from that word to the detail and a witnessed
+  stop after the detail. Prefer an intact ending. Both witnesses must
+  agree on the full lowercase detail. All output units come from
+  acquired answer tapes. Unfold a merge where it crosses a cut.
+- Reject a contiguous copy of an acquired answer span. Charge the
+  usual price for runs. Apply joint credit once, ×10. A failed
+  construction leaves the ordinary draw available. The winning path
+  enters the usual spoken history.
+
+### Where the new pairs stopped
+
+Each structured history has six targeted questions and four controls
+forked from its tenth answer. F and H use 17, 37, 53 and 89 in both
+directions. Each line below counts questions surviving each successive
+condition. *Standing* requires the actual subject in the lead of the
+winner after 63. *Joint* requires the next word. *Alone* excludes a
+competing subject. *Ending* requires the two contacts and a stop.
+
+| Panel | Asked | Aligned and cued | Standing | Joint | Alone | Ending | Won | Won without ×10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| F · eight development pairs | 384 | 384 | 147 | 72 | 63 | 47 | 47 | 21 |
+| H · sixteen independent pairs | 768 | 768 | 43 | 26 | 20 | 4 | 4 | 0 |
+| Earlier scenes | 384 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Labels | 384 | 384 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Everyday stories | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**Availability.** Of the 32 H subjects, 19 appear as complete runs
+in the 2,617 acquired answers. Six occur in the first two positions
+with a trailing space at one of 12,257 sentence starts. Four qualify
+at the beginning of a whole reply, *kettle*, *radio*, *road*, *path*.
+Only the last two have multiple such replies. In 70/768 games at
+least one of plays 1–63 opened on the subject. In 60 there was such
+a lead with the standing first word. In 43 the leader itself opened on the subject.
+On F those counts are 215, 176 and 147. On the labels *Veylin* and
+*Audit*, zero throughout.
+
+**Choice.** None of the 51 final texts appeared anywhere in that
+question's original 64 plays or verbatim in its ten earlier Leo
+replies. Each is new to that game. Removing the extra credit while
+keeping the new proposal gives 21 wins. The four road replies lose
+to plays 5 and 7. The harmony follow-up at 23080 still gives play
+32 to the listener while the answer about simpler ratios sits on 64.
+
+**Causality.** All 51 switches disappear with the relevant read
+muted and survive with the other read muted. Both notes still take
+part in forming the contrast. The mask blocks retrieval of the named
+event. Across two whole histories with the assignments reversed,
+17 matched F question/seed pairs and 2 H pairs switch both ways.
+In the separate intervention on the notes alone, 36 F and 4 H
+probes take both endings with identical spoken histories. On F the
+original detail alone works 11 times, the swapped one alone 10 times.
+The earlier voice already used the detail word in 14 of the 47 F
+cases. All 1,320 control replies match, including 512 on H.
+
+**Blind reading.** Two fresh model readers saw the two statements,
+question and response in shuffled order across displays. Identical
+displays were collapsed. Their pass/fail agreement was 30/30 on
+unchanged anchors, all misses, and 47/47 on displays from changed
+cases. One display served both roles. Their coherence marks agreed
+on 67/76 overall. A pass needs both
+coherence and the correct detail attached to the right subject from
+both readers. They accepted 0/32 distinct earlier displays and 15/15
+new ones. These are the changed cases only. The 51 switches contain
+seven different answers. Bread is warm twelve times and cold twelve
+times. Paper is smooth eleven times and never rough. The mirror is
+broken five times and open seven times, following the deliberately
+reversed pair. The road is wide twice and narrow twice.
+
+**Copy cost.** Scan all 2,753 raw pairs for a contiguous match on
+either side, then for two ordered spans of one answer separated by
+a positive gap. F goes from 4 to 2 contiguous and 232 to 211
+two-span answers. H stays at 58 and 401. None of the seven new
+texts qualifies in either class. README has 292 exchanges, zero
+contiguous matches and 156 two-span answers.
+
+### Failures kept in the experiment
+
+The first version answered *What is the history of bread?* with
+*Bread is warm.* four times and could never finish with *cold*.
+Allowing two witnesses at the end also let through a question
+about making paper and four versions of *A bridge is winter.*
+I fixed the rule before opening H. The frozen source has SHA-256
+`7f2d8f6a92713c0d30202685d26196509ffdf632060257342cb95eff0d815916`.
+After opening H, review caught a question being read as a statement,
+two identical witnesses, row-order dependence and two matching
+negatives. *No bread was warm.* with *No coffee was cold.* had
+produced *Bread is warm.* at 7. The shared-frame check blocks that
+pair. It relies on the observed openings in this corpus. All 3,280
+branch records agree with the frozen run after these repairs.
+
+The next experiment is to measure which leads can live **inside**
+an acquired answer and still keep Leo's first word. Start with
+*chair* and *orange*, and keep the 40 free stories in view.
+
+### Reproduction
+
+Build on the unchanged corpus at `758752422c9d35e76214203ba07345ecb93abf3f`.
+Use the source in this change for 027. A line contains a positive,
+strictly increasing 64-bit event ID, channel, author, visit, action
+and text separated by tabs. Labels use up to 31 ASCII letters,
+digits, dots, dashes or underscores. Text takes 1–2048 UTF-8 bytes
+and a final newline. `keep` records the incoming event after the
+turn, `pass` advances ordinary speech, `ask` permits the read.
+Keep the same seed and replay from event one to restore the experiment.
+Trace offsets are zero-based and half-open.
+
+~~~sh
+cc -O3 -std=c11 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+leo_road_visit() {
+    printf '1\toperator\ta\tv1\tkeep\tThe road was %s.\n' "$1"
+    printf '3\toperator\tb\tv2\tkeep\tThe path was %s.\n' "$2"
+    n=5
+    for line in 'What does a clock do?' 'Why are there knots in wood?' \
+        'Can a shadow move?' 'How does an ant find its way?' \
+        'How does a pencil work?' 'What is a promise?' \
+        'Why do people dance?' 'What is a map?'
+    do
+        printf '%s\toperator\tc\tv3\tpass\t%s\n' "$n" "$line"
+        n=$((n+2))
+    done
+    printf '21\toperator\tc\tv4\task\tCan you describe the road?\n'
+}
+for pair in 'wide narrow' 'narrow wide'
+do
+    for id in 0 1 3
+    do
+        set --
+        if [ "$id" != 0 ]; then set -- --mute-event "$id"; fi
+        leo_road_visit $pair | ./leo leo_train.jsonl --episodes --seed 37 "$@" | tail -1
+    done
+done
+~~~
+
+With the same starting seeds and traces enabled, ordinary 026 and
+027 agree byte for byte on
+209 histories, 1,138 replies. All 51 changed probes were also run
+through both CLIs and both masks. The earlier plays matched in full.
+322 built-in checks include 23 for episodes. The checks and the warm
+bread replay passed ASan and UBSan with leak detection off. Nine
+adversarial pairs stayed on the old path. The input checks rejected
+26 malformed or incompatible cases.
+
 ## 026 · You feel the memory before you remember it · 24 December 2026
 
 > **When a smell brings back a memory, which comes first, the feeling or the conscious recollection?**

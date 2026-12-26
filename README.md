@@ -1201,3 +1201,21 @@ A familiar smell bypasses cognition — You feel the memory before you remember 
 **What kind of pressure does Leo feel as words build up, and how does it affect the next reply?**
 
 Leo feels the pressure of meaning building — Whether this pressure is feeling or its echo, it is real enough to shape what comes next.
+
+## Leo 027
+
+**bread?**
+
+Bread is warm.
+
+**bread?**
+
+Bread is cold.
+
+**Can you describe the road?**
+
+A road is wide.
+
+**Can you describe the road?**
+
+A road is narrow.

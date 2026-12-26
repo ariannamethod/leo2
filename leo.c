@@ -4619,10 +4619,296 @@ static void keep_play(Turn *dst, const Turn *t) {
     memcpy(dst->unit,t->unit,t->n*sizeof *t->unit);
 }
 
+/* A pair of visitors can use the same channel. Keep their metadata
+ * outside hearing, including across a replay with one read muted. */
+enum { NOTE_BYTES = 2048, LABEL_BYTES = 31, PROBE_PLAYS = 64 };
+typedef struct {
+    uint64_t id;
+    size_t turn;
+    char channel[LABEL_BYTES+1], author[LABEL_BYTES+1], visit[LABEL_BYTES+1];
+    char text[NOTE_BYTES+1];
+} Episode;
+
+typedef struct {
+    Episode note[2];
+    size_t next, turn;
+    uint64_t mute;
+    const char *call;
+} Probe;
+
+typedef struct { size_t start, end; } Fragment;
+
+static int next_fragment(const char *s, Fragment *f) {
+    size_t p = f->end;
+    while (s[p] && fold(s[p]) == ' ') p++;
+    f->start = p;
+    while (s[p] && fold(s[p]) != ' ') p++;
+    f->end = p;
+    return p > f->start;
+}
+
+static int same_fragment(const char *s, Fragment a, const char *t, Fragment b) {
+    if (a.end-a.start != b.end-b.start) return 0;
+    for (size_t i = 0; i < a.end-a.start; i++)
+        if (fold(s[a.start+i]) != fold(t[b.start+i])) return 0;
+    return 1;
+}
+
+static int contains_fragment(const char *s, const char *note, Fragment f) {
+    Fragment w = {0};
+    while (next_fragment(s,&w))
+        if (same_fragment(s,w,note,f)) return 1;
+    return 0;
+}
+
+/* The contrast is part of encoding, before either read is muted.
+ * Only two aligned short statements qualify. The two changed runs
+ * have to occupy the head and the end with one shared run between
+ * them. Reject punctuation cuts and questions, including quoted ones. */
+typedef struct { int slot; Fragment cue, detail; } Link;
+
+static size_t statement(const char *s, Fragment w[4]) {
+    size_t n = 0;
+    Fragment f = {0};
+    while (next_fragment(s,&f)) {
+        if (n == 4 || f.start != (n ? w[n-1].end+1 : 0) ||
+            (n && s[f.start-1] != ' ')) return 0;
+        w[n++] = f;
+    }
+    if (n < 3) return 0;
+    const char *tail = s+w[n-1].end;
+    return *tail && strcmp(tail,".") ? 0 : n;
+}
+
+static int ready_pair(const Probe *p) {
+    for (int j = 0; j < 2; j++)
+        if (!p->note[j].id || p->turn-p->note[j].turn <= HISTORY) return 0;
+    return 1;
+}
+
+/* Agreement between two visitors alone can discard a modifier they
+ * both used. Require the shared words in the same positions at the
+ * start of two distinct acquired replies, with room for a detail. */
+static int known_frame(const char *s, const Fragment *w, size_t n) {
+    const char *first = NULL;
+    for (size_t i = 0; i < nt; i++) {
+        const char *a = train[i].a;
+        Fragment f = {0};
+        size_t k = 0;
+        while (k < n) {
+            size_t start = f.end + (k != 0);
+            if (!next_fragment(a,&f) || f.start != start ||
+                (k && a[start-1] != ' ')) break;
+            if (k != n-3 && k != n-1 && !same_fragment(a,f,s,w[k])) break;
+            k++;
+        }
+        if (k != n) continue;
+        if (first && strcmp(first,a)) return 1;
+        first = a;
+    }
+    return 0;
+}
+
+static int episode_link(const Probe *p, Link *link) {
+    if (!ready_pair(p)) return 0;
+    const char *a = p->note[0].text, *b = p->note[1].text;
+    Fragment w[2][4];
+    size_t n = statement(a,w[0]);
+    if (!n || statement(b,w[1]) != n) return 0;
+    int found = 0;
+    for (size_t k = 0; k < n; k++) {
+        int different = k == n-3 || k == n-1;
+        if (same_fragment(a,w[0][k],b,w[1][k]) == different) return 0;
+    }
+    for (int j = 0; j < 2; j++) {
+        const char *s = p->note[j].text;
+        Fragment cue = w[j][n-3], detail = w[j][n-1];
+        if (cue.end-cue.start < ORDER || detail.end-detail.start < ORDER ||
+            same_fragment(s,cue,s,detail) || contains_fragment(p->note[1-j].text,s,cue) ||
+            contains_fragment(p->note[1-j].text,s,detail) ||
+            contains_fragment(p->call,s,detail)) return 0;
+        if (!contains_fragment(p->call,s,cue)) continue;
+        if (found) return 0;
+        *link = (Link){j,cue,detail};
+        found = 1;
+    }
+    return found && p->note[link->slot].id != p->mute && known_frame(a,w[0],n);
+}
+
+/* The standing voice must already have spoken its subject at the
+ * beginning. Allow one preceding word. Keep the entire lead intact. */
+static size_t episode_lead(const char *s, const char *note, Fragment cue) {
+    Fragment w = {0};
+    for (int j = 0; j < 2; j++) {
+        size_t at = w.end + (j != 0);
+        if (!next_fragment(s,&w) || w.start != at || s[w.end] != ' ') break;
+        if (same_fragment(s,w,note,cue)) return w.end+1;
+    }
+    return 0;
+}
+
+/* Find the most widely witnessed next word after that exact lead.
+ * Two different answers must support it. No word list or fallback
+ * on a tie. Sorting by the next word also bounds work on common leads. */
+typedef struct { size_t row, width; const char *start; size_t other; } NextWord;
+
+static int word_order(const void *a, const void *b) {
+    const NextWord *x=a, *y=b;
+    if (x->width != y->width) return x->width < y->width ? -1 : 1;
+    int order = memcmp(x->start,y->start,x->width);
+    return order ? order : strcmp(train[x->row].a,train[y->row].a);
+}
+
+static int joint_word(const char *s, size_t lead_len, NextWord *out) {
+    NextWord *words = alloc(nt,sizeof *words);
+    size_t n = 0, high = 1;
+    for (size_t i = 0; i < nt; i++) {
+        const char *a = train[i].a;
+        if (strncmp(a,s,lead_len)) continue;
+        Fragment w = {.end=lead_len};
+        if (next_fragment(a,&w) && w.start == lead_len && a[w.end] == ' ')
+            words[n++] = (NextWord){i,w.end-lead_len,a+lead_len,0};
+    }
+    qsort(words,n,sizeof *words,word_order);
+    int unique = 0;
+    for (size_t i = 0; i < n;) {
+        size_t j=i+1;
+        while (j<n && words[i].width==words[j].width &&
+               !memcmp(words[i].start,words[j].start,words[i].width)) j++;
+        size_t support = 1, other = i;
+        for (size_t k = i+1; k < j; k++) {
+            if (!strcmp(train[words[k-1].row].a,train[words[k].row].a)) continue;
+            other = k;
+            support++;
+        }
+        if (support > high) {
+            high = support;
+            *out = words[i];
+            out->other = words[other].row;
+            unique = 1;
+        } else if (support == high) unique = 0;
+        i=j;
+    }
+    free(words);
+    return unique;
+}
+
+/* Open a boundary merge only where the observed unit crosses the cut. */
+static int tape_fragment(Draft *d, const Pair *p, size_t begin, size_t end, int *split) {
+    size_t pos = 0;
+    for (size_t j = 0; j < p->n; j++) {
+        uint32_t u = p->tape[j];
+        size_t width = exp_lenv[u];
+        if (pos+width > begin) {
+            if (pos < begin || pos+width > end) *split = 1;
+            if (!piece(d,u,begin>pos ? begin-pos : 0,end-pos < width ? end-pos : width))
+                return 0;
+        }
+        pos += width;
+        if (pos >= end) return 1;
+    }
+    return 0;
+}
+
+/* A rare new run in the question can take the subject elsewhere.
+ * Use the same square-root scale as the earlier bench, here over
+ * complete runs in acquired questions. */
+static int sole_subject(const char *q, const Episode *e, Fragment cue) {
+    Fragment w = {0};
+    while (next_fragment(q,&w)) {
+        if (w.end-w.start < ORDER || same_fragment(q,w,e->text,cue)) continue;
+        size_t count = 0;
+        for (size_t i = 0; i < nt && count*count <= nt; i++)
+            count += contains_fragment(train[i].q,q,w);
+        if (count*count <= nt) return 0;
+    }
+    return 1;
+}
+
+/* Find a path through the next word and a witnessed stop. If the
+ * two contacts come from separate tapes they must overlap on the
+ * entire detail, including case. Prefer one intact ending. */
+typedef struct { size_t row, begin, end; } Piece;
+
+static int joint_tail(const Episode *e, Fragment detail, NextWord joint,
+                      Piece *middle, Piece *end) {
+    int intact = 0;
+    for (size_t i = 0; i < nt; i++) {
+        const char *a = train[i].a;
+        Fragment prev = {0}, f = {0};
+        while (next_fragment(a,&f)) {
+            Fragment before = prev;
+            prev = f;
+            if (!same_fragment(a,f,e->text,detail)) continue;
+            size_t k = 0;
+            while (k < f.end-f.start &&
+                   (unsigned char)a[f.start+k] == lower_byte(e->text[detail.start+k])) k++;
+            if (k != f.end-f.start) continue;
+            int stop = a[f.end] == '.' && (!a[f.end+1] || spacing(a[f.end+1]));
+            int shared = before.end-before.start == joint.width &&
+                before.end+1 == f.start && a[before.end] == ' ' &&
+                !memcmp(a+before.start,joint.start,joint.width);
+            if (shared && stop) {
+                if (!intact || strcmp(a,train[end->row].a) < 0) {
+                    *middle = (Piece){i,before.start,f.start};
+                    *end = (Piece){i,f.start,f.end+1};
+                }
+                intact = 1;
+            } else if (!intact) {
+                if (shared && (!middle->end || strcmp(a,train[middle->row].a) < 0))
+                    *middle = (Piece){i,before.start,f.start};
+                if (stop && (!end->end || strcmp(a,train[end->row].a) < 0))
+                    *end = (Piece){i,f.start,f.end+1};
+            }
+        }
+    }
+    return middle->end && end->end;
+}
+
+/* One final replay. The standing play fixes the lead. Netta supplies
+ * the joint and an independently lived stop. The heard detail tests
+ * the path, never contributes bytes or units. */
+static int episode_replay(Turn *t, const Turn *base, const Probe *p,
+                          size_t *source, size_t report) {
+    Link link = {0};
+    if (!episode_link(p,&link)) return 0;
+    const Episode *e = p->note+link.slot;
+    size_t len = episode_lead(base->text,e->text,link.cue);
+    NextWord joint = {0};
+    if (!len || !joint_word(base->text,len,&joint) ||
+        !sole_subject(p->call,e,link.cue)) return 0;
+    Piece mid = {0}, end = {0};
+    if (!joint_tail(e,link.detail,joint,&mid,&end)) return 0;
+    if (!strcmp(train[joint.row].a,train[mid.row].a)) joint.row = joint.other;
+    Draft d = {0};
+    int split = 0;
+    if (!tape_fragment(&d,train+joint.row,0,len,&split) ||
+        !tape_fragment(&d,train+mid.row,mid.begin,mid.end,&split) ||
+        !tape_fragment(&d,train+end.row,end.begin,end.end,&split)) return 0;
+    t->n = d.n;
+    t->cut = t->skipped = t->dropped = 0;
+    t->exchanged = 0;
+    t->unfolded = split;
+    memcpy(t->unit,d.unit,d.n*sizeof *d.unit);
+    int exact;
+    if (!render(t,0) || strncmp(t->text,base->text,len)) return 0;
+    runs(t->text,&exact);
+    if (exact) return 0;
+    *source = joint.row;
+    if (report)
+        fprintf(stderr,"episode replay turn=%zu event=%llu gap=%zu cue=%zu..%zu "
+                "detail=%zu..%zu lead=%zu:0..%zu joint=%zu:%zu..%zu tail=%zu:%zu..%zu\n",
+                report,(unsigned long long)e->id,p->turn-e->turn-1,
+                link.cue.start,link.cue.end,link.detail.start,link.detail.end,
+                train[joint.row].source,len,train[mid.row].source,mid.begin,mid.end,
+                train[end.row].source,end.begin,end.end);
+    return 1;
+}
+
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
-static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
+static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Probe *probe) {
     /* Confluence keeps its own earlier intact path for the penultimate replay.
      * This draft belongs to one turn and never enters the learned tapes. */
     Draft intact = {0};
@@ -4691,7 +4977,9 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         double echo = 0;
         size_t returning = lo, location = 0;
         enum Projection carried = NO_PROJECTION;
-        if (replay && k+1 == rounds && !(no_reprise && no_cadence) &&
+        int episode = probe && replay && k+1 == rounds && attempt &&
+                      episode_replay(&t,winner,probe,&lo,trace_row);
+        if (!episode && replay && k+1 == rounds && !(no_reprise && no_cadence) &&
             !linked_cues && !dialogue[control].recalled)
             carried = return_replay(&t,&dialogue[control],&returning,&echo,&location,
                                     trace_row,attempt && winner->dropped);
@@ -4699,9 +4987,9 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
          * a new clause that answers the call can earn joint credit. */
         int cadence = (carried == CADENCE || carried == BRIDGE) && !no_return_credit;
         if (carried) lo = returning;
-        int closing = !carried && replay && k+1 == rounds && !no_closing &&
+        int closing = !episode && !carried && replay && k+1 == rounds && !no_closing &&
                       !dialogue[control].followed && closing_replay(&t,&lo,order,trace_row);
-        if (!carried && !closing && !joined && !met) {
+        if (!episode && !carried && !closing && !joined && !met) {
             if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
             if (familiar && !no_restart) restart(&t);
         }
@@ -4713,7 +5001,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             while (j < count && trial[j].path != path) j++;
             /* A replay may establish a landing for an earlier path.
              * Compare the two scores once, without adding a second vote. */
-            if (j < count && !closing && !met && !carried) continue;
+            if (j < count && !closing && !met && !carried && !episode) continue;
             int exact, spans = runs(t.text, &exact);
             /* Both an exchange and an independent way to the same end
              * get full landing credit. Every move pays the copy price. */
@@ -4736,11 +5024,11 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
             t.reward *= end;
             /* A second exit uses the ordinary joint-credit ceiling
              * once. A fresh-voice window and a returned one never stack. */
-            if (cadence && !no_follow_credit) t.reward *= 10;
+            if (episode || (cadence && !no_follow_credit)) t.reward *= 10;
             else if (dialogue[control].followed && !no_follow_credit)
                 t.reward *= follow_credit(t.text);
             /* The same ceiling as follow_credit, once per complete play. */
-            if (linked_cues && !no_pair_credit && carries(t.text,strlen(t.text),linked_cues))
+            if (!episode && linked_cues && !no_pair_credit && carries(t.text,strlen(t.text),linked_cues))
                 t.reward *= 10;
             if (exact && t.reward > best_intact && k+3 < rounds && !no_confluence &&
                 !no_rejoin && strstr(train[lo].a,t.text)) {
@@ -4760,7 +5048,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control) {
         }
         if (t.reward > winner->reward) {
             source = lo;
-            winner_offset = carried ? location : start_at[lo];
+            winner_offset = episode ? 0 : (carried ? location : start_at[lo]);
             attempt = k+1;
             replayed = replay;
             keep_play(winner,&t);
@@ -4862,7 +5150,7 @@ static void evaluate(void) {
             size_t report = trace && !j ? test[i].source : 0;
             hear(test[i].q, j, sequence, report);
             Turn t;
-            int ok = speak(&t, first_seed+i, report, j);
+            int ok = speak(&t, first_seed+i, report, j, NULL);
             empty[j] += !ok;
             uint64_t id = identity(t.text);
             replies[j][i] = id;
@@ -4904,6 +5192,173 @@ static void evaluate(void) {
            novel, novel_better, novel_equal, novel-novel_better-novel_equal);
 }
 
+static uint64_t event_id(const char *s) {
+    char *end;
+    if (!*s || strspn(s,"0123456789") != strlen(s)) die("invalid event ID");
+    errno = 0;
+    unsigned long long id = strtoull(s,&end,10);
+    if (errno || *end || !id || id > UINT64_MAX) die("invalid event ID");
+    return (uint64_t)id;
+}
+
+static void label(char *dst, const char *s) {
+    size_t n = strlen(s);
+    if (!n || n > LABEL_BYTES ||
+        strspn(s,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != n)
+        die("invalid episode label");
+    strcpy(dst,s);
+}
+
+/* Each complete line is one event. Require a final newline so a torn
+ * replay cannot contribute a silently shortened detail. */
+static void read_episodes(uint64_t mute) {
+    Probe p = {.mute=mute};
+    uint64_t last = 0;
+    int applied = 0;
+    char line[NOTE_BYTES+160];
+    for (;;) {
+        size_t n = 0;
+        int c;
+        while ((c = fgetc(stdin)) != EOF && c != '\n') {
+            if (c == 0 || n == sizeof line-1) die("invalid event line");
+            line[n++] = (char)c;
+        }
+        if (c == EOF) {
+            if (ferror(stdin) || n) die("incomplete event line");
+            break;
+        }
+        if (n && line[n-1] == '\r') n--;
+        line[n] = 0;
+        char *column[6] = {line};
+        for (size_t j = 1; j < 6; j++) {
+            char *tab = strchr(column[j-1],'\t');
+            if (!tab) die("expected ID, channel, author, visit, action, text");
+            *tab = 0;
+            column[j] = tab+1;
+        }
+        Episode e = {.id=event_id(column[0]),.turn=++p.turn};
+        if (e.id <= last) die("event ID must increase");
+        last = e.id;
+        label(e.channel,column[1]);
+        label(e.author,column[2]);
+        label(e.visit,column[3]);
+        int keep = !strcmp(column[4],"keep"), ask = !strcmp(column[4],"ask");
+        if (!keep && !ask && strcmp(column[4],"pass")) die("unknown event action");
+        if (!*column[5] || strlen(column[5]) > NOTE_BYTES || strpbrk(column[5],"\t\r") ||
+            !utf8((unsigned char *)column[5])) die("invalid event text");
+        strcpy(e.text,column[5]);
+        if (ask) {
+            if (mute && ready_pair(&p) && (p.note[0].id == mute || p.note[1].id == mute))
+                applied = 1;
+            p.call = e.text;
+        }
+        Turn t;
+        size_t report = trace ? p.turn : 0;
+        if (report)
+            fprintf(stderr,"episode input turn=%zu event=%llu channel=%s author=%s "
+                    "visit=%s direction=in action=%s bytes=0..%zu\n",p.turn,
+                    (unsigned long long)e.id,e.channel,e.author,e.visit,column[4],strlen(e.text));
+        hear(e.text,0,1,report);
+        speak(&t,first_seed+p.turn-1,report,0,ask ? &p : NULL);
+        p.call = NULL;
+        if (keep) {
+            p.note[p.next] = e;
+            p.next ^= 1;
+        }
+        puts(t.text);
+        fflush(stdout);
+    }
+    if (mute && !applied) die("muted event never eligible on an ask");
+}
+
+static void check_episodes(void) {
+    /* A tiny island with a different joint. No whole proposed turn
+     * exists anywhere. Each byte here is its own acquired unit. */
+    char *answers[] = {"Water turns clear.", "Water turns dark.", "Sky turns blue.",
+                       "Sky grows dark.", "The sun was gold.", "The moon was red.",
+                       "Water grows cold.", "Water grows warm."};
+    uint8_t pool[BASE_UNITS];
+    uint32_t widths[BASE_UNITS], tape[8][32];
+    size_t offsets[BASE_UNITS];
+    for (uint32_t i = 0; i < BASE_UNITS; i++) {
+        widths[i] = 1;
+        offsets[i] = pool[i] = (uint8_t)i;
+    }
+    exp_lenv = widths;
+    exp_pool = pool;
+    exp_off = offsets;
+    bytes = 0;
+    for (size_t i = 0; i < 8; i++) {
+        size_t n = strlen(answers[i]);
+        for (size_t j = 0; j < n; j++) tape[i][j] = (unsigned char)answers[i][j];
+        train[i] = (Pair){.q="What color?",.a=answers[i],.tape=tape[i],.n=n};
+        bytes += n;
+    }
+    nt = 6;
+    memset(head,0,sizeof head);
+    index_replies();
+    Probe p = {.turn=11,.call="What color, WATER?"};
+    p.note[0] = (Episode){.id=7,.turn=1,.text="The water was blue."};
+    p.note[1] = (Episode){.id=20,.turn=2,.text="The cloud was gray."};
+    Turn base = {.text="Water turns clear."}, t;
+    size_t source = 0;
+    if (!episode_replay(&t,&base,&p,&source,0) || strcmp(t.text,"Water turns blue."))
+        die("lost the learned joint");
+    p.mute = 7;
+    if (episode_replay(&t,&base,&p,&source,0)) die("read a muted note");
+    p.mute = 20;
+    if (!episode_replay(&t,&base,&p,&source,0)) die("muted the other note");
+    p.mute = 0;
+    p.turn--;
+    if (episode_replay(&t,&base,&p,&source,0)) die("read a recent note");
+    p.turn++;
+    p.call = "Water and cloud?";
+    if (episode_replay(&t,&base,&p,&source,0)) die("chose between two subjects");
+    p.call = "Water blue?";
+    if (episode_replay(&t,&base,&p,&source,0)) die("read a detail from the call");
+    p.call = "Waterfall?";
+    if (episode_replay(&t,&base,&p,&source,0)) die("accepted a partial cue");
+    p.call = "Water pressure?";
+    if (episode_replay(&t,&base,&p,&source,0)) die("ignored a competing subject");
+    p.call = "Water?";
+    strcpy(base.text,"Rain falls.");
+    if (episode_replay(&t,&base,&p,&source,0)) die("replaced the standing voice");
+    strcpy(base.text,"Water turns clear.");
+    const char *bad[] = {"The water was blue?", "The water. Was blue.",
+                         "The water was not blue.", "No water was blue.",
+                         "The water, not blue.", "The water was blue and gray.",
+                         "The water was clear.", "The water was bluer."};
+    for (size_t i = 0; i < sizeof bad/sizeof *bad; i++) {
+        strcpy(p.note[0].text,bad[i]);
+        if (episode_replay(&t,&base,&p,&source,0)) die("accepted a broken contrast or copy");
+    }
+    strcpy(p.note[0].text,"No water was blue.");
+    strcpy(p.note[1].text,"No cloud was gray.");
+    if (episode_replay(&t,&base,&p,&source,0)) die("lost a shared modifier");
+    strcpy(p.note[0].text,"Water not blue.");
+    strcpy(p.note[1].text,"Cloud not gray.");
+    if (episode_replay(&t,&base,&p,&source,0)) die("lost a shared middle");
+    strcpy(p.note[0].text,"Water turns blue.");
+    strcpy(p.note[1].text,"Cloud turns gray.");
+    if (!episode_replay(&t,&base,&p,&source,0) || strcmp(t.text,"Water turns blue."))
+        die("lost the short frame");
+    NextWord joint;
+    nt = 8;
+    if (joint_word("Water ",6,&joint)) die("broke a joint tie by row order");
+    nt = 6;
+    train[1] = train[0];
+    if (joint_word("Water ",6,&joint)) die("counted duplicate evidence");
+    Fragment f = {0};
+    if (!next_fragment("Élan edge",&f) || f.end != 5 ||
+        !next_fragment("Élan edge",&f) || f.start != 6 || f.end != 10)
+        die("lost UTF-8 byte provenance");
+    free(index8);
+    index8 = NULL;
+    memset(head,0,sizeof head);
+    exp_lenv = NULL; exp_pool = NULL; exp_off = NULL;
+    puts("23 episode checks passed");
+}
+
 int main(int argc, char **argv) {
     if (argc == 4 && !strcmp(argv[2], "--quotes")) {
         read_pairs(argv[1], 0, 1);
@@ -4934,10 +5389,13 @@ int main(int argc, char **argv) {
         check_confluence();
         check_return();
         check_bridge();
+        check_episodes();
         return 0;
     }
-    int court = 0, control = 0, fixed_price = 0;
+    int court = 0, control = 0, fixed_price = 0, episodes = 0, other = 0;
+    uint64_t mute = 0;
     const char *usage = "usage: leo --check | leo file.jsonl --quotes README.md | "
+                        "leo file.jsonl --episodes [--mute-event ID] [--seed N] [--trace] | "
                         "leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
@@ -4956,6 +5414,13 @@ int main(int argc, char **argv) {
                         "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
+        if (!strcmp(argv[i],"--episodes") && !episodes) { episodes = 1; continue; }
+        if (!strcmp(argv[i],"--mute-event") && !mute && i+1 < argc) {
+            mute = event_id(argv[++i]);
+            continue;
+        }
+        if (strcmp(argv[i],"--seed") && strcmp(argv[i],"--trace") &&
+            strcmp(argv[i],"--rounds")) other = 1;
         /* The old numbered controls predate the echo guard. */
         if (!strncmp(argv[i],"--0",3) && strlen(argv[i]) == 5 &&
             strcmp(argv[i],"--022") <= 0) cut_echo = 1;
@@ -5061,6 +5526,7 @@ int main(int argc, char **argv) {
     }
     if (original + hearing_only + no_replay > 1 || ((sequence || last_half) && !court) ||
         original + local_only + defer_all > 1) die(usage);
+    if ((episodes && (other || rounds != PROBE_PLAYS)) || (mute && !episodes)) die(usage);
     if ((fixed_carry && no_carry) || (no_said && exact_only)) die(usage);
     if (original || hearing_only) no_echo = 1;
     if (final_only && (no_echo || no_replay)) die(usage);
@@ -5109,6 +5575,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "rows=%zu training=%zu held=%zu excluded=%zu merges=%u units=%u\n",
             row, nt, nv, excluded, nmerges, nunits);
     if (court) evaluate();
+    else if (episodes) read_episodes(mute);
     else {
         char line[MAX_TURN+2];
         uint64_t seed = first_seed;
@@ -5120,7 +5587,7 @@ int main(int argc, char **argv) {
             turn++;
             hear(line, control, 1, trace ? turn : 0);
             Turn t;
-            speak(&t, seed++, trace ? turn : 0, control);
+            speak(&t, seed++, trace ? turn : 0, control, NULL);
             puts(t.text);
             fflush(stdout);
         }
