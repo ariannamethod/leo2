@@ -314,6 +314,47 @@ An independent trace harness replayed 2,626 questions through the
 unmodified C functions. All 360 trial insertions reconstruct byte
 for byte from their standing leader and traced answer intervals.
 
+### After the freeze · keep Night ending intact
+
+The second commit adds one veto to the new read. If the next
+word after the follower is the learned resumption, leave the whole
+leader alone. Here the resumption is *is*. A word like *ending*
+can now keep its place even if *Ending is* never opens an answer.
+The 028 control bypasses the veto.
+
+> **night?**
+>
+> Night ending is the emotion of survival — the relief of the first hominids watching the predators of darkness retreat, the gratitude of having made it through to another dawn.
+
+Seed 19 again. The reader loses *quiet*. Count that as abstention.
+The ratings above belong to the frozen trial.
+
+Rerun every branch that made an insertion or gained one with a
+record-only swap. Across 233 histories, 453 of 454 branches match
+in every recorded field. The one difference is the night above.
+All fifteen frozen CLI comparisons match the trial on the final
+binary. Add the night and all sixteen reproduce 028 with the old
+read selected. Replayed all six quotes, the strict build and 345
+checks, plus eight transcripts and the checks under ASan and UBSan.
+
+Before opening the additional eight pairs E, fix the revised source
+(SHA-256
+`3b27ba37476cf7c68eb5373c8a55f11038c05792f620a2fcee301a76ad0ccf62`)
+and the new panel
+(`e9de79509020a00a54d832d4c98c038e64a5e8250b922c3bbb2830c778a05563`).
+Two assignments, seeds 17 and 37, both relations, six questions and
+four controls per prefix. Use clock for the neutral subject. All
+640 branches agree across the two builds. For *is*, 14/192 change
+against the ordinary answer, up from zero in 028. For *was*, both
+reads change 12/192. Zero changes on 256 controls. No reader scores
+on E.
+
+Next I want the direct question. Can the same 64 plays keep a
+sentence about the right subject available when the visitor asks
+for its property? Track the 328 missing openings, the 23 displaced
+leaders and the 33 vetoes separately. Keep the wrong subject in
+view and repeat the test at ×1 with the full price of the parent.
+
 ## 028 · A deep river dreams of the sea · 26 December 2026
 
 > The river was deep.

@@ -5242,6 +5242,10 @@ static int episode_infix(Turn *t, const Turn *base, const Probe *p, int attempt,
     int eligible = !compound && learn_infix(v,n,e->text,relation,pair,alt) &&
                    parallel_heads(v,n,pair,s,after);
     Piece part = {0};
+    /* The learned exit one word later can close a longer subject
+     * even when the intervening word never opens an answer. */
+    if (!read_028 && eligible && adjacent(s,after,&next) &&
+        same_fragment(s,next,train[pair->row].a,pair->exit)) eligible = 0;
     int mode = eligible ? placement(s,at,e->text,link.detail,pair,&part,v,n) : 0;
     free(v);
     if (!mode) return 0;
