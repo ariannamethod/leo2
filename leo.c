@@ -39,6 +39,7 @@ static int v013, no_endings, no_prefix, no_contrast;
 static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
 static int no_reprise, no_cadence, whole_credit, no_return_credit;
 static int cut_echo, restore_price, no_bridge;
+static int short_read, no_episode_credit;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -4794,10 +4795,10 @@ static int joint_word(const char *s, size_t lead_len, NextWord *out) {
 }
 
 /* Open a boundary merge only where the observed unit crosses the cut. */
-static int tape_fragment(Draft *d, const Pair *p, size_t begin, size_t end, int *split) {
+static int unit_fragment(Draft *d, const uint32_t *units, size_t n, size_t begin, size_t end, int *split) {
     size_t pos = 0;
-    for (size_t j = 0; j < p->n; j++) {
-        uint32_t u = p->tape[j];
+    for (size_t j = 0; j < n; j++) {
+        uint32_t u = units[j];
         size_t width = exp_lenv[u];
         if (pos+width > begin) {
             if (pos < begin || pos+width > end) *split = 1;
@@ -4808,6 +4809,10 @@ static int tape_fragment(Draft *d, const Pair *p, size_t begin, size_t end, int 
         if (pos >= end) return 1;
     }
     return 0;
+}
+
+static int tape_fragment(Draft *d, const Pair *p, size_t begin, size_t end, int *split) {
+    return unit_fragment(d,p->tape,p->n,begin,end,split);
 }
 
 /* A rare new run in the question can take the subject elsewhere.
@@ -4905,6 +4910,294 @@ static int episode_replay(Turn *t, const Turn *base, const Probe *p,
     return 1;
 }
 
+/* Look for the same interruption in two different answers:
+ * X [link relation value] Y alongside an acquired start X Y.
+ * Both X and value must vary. No connector or relation is supplied
+ * by the caller. The two notes can only select a learned relation. */
+typedef struct {
+    size_t row;
+    Fragment head, link, relation, value, exit;
+} Infix;
+
+static int adjacent(const char *s, Fragment prev, Fragment *next) {
+    *next = prev;
+    return s[prev.end] == ' ' && next_fragment(s,next) && next->start == prev.end+1;
+}
+
+/* Only acquired sentence starts may vouch for an interruption.
+ * Group by complete folded head, so repeated rows never add support. */
+typedef struct {
+    const char *s;
+    Fragment head, next;
+} StartPair;
+
+static int by_head(const void *left, const void *right) {
+    const StartPair *a = left, *b = right;
+    size_t na = a->head.end-a->head.start, nb = b->head.end-b->head.start;
+    if (na != nb) return na < nb ? -1 : 1;
+    for (size_t i = 0; i < na; i++) {
+        int d = (int)fold(a->s[a->head.start+i]) - (int)fold(b->s[b->head.start+i]);
+        if (d) return d;
+    }
+    return 0;
+}
+
+static size_t gather_starts(StartPair **result) {
+    size_t cap = 0, n = 0;
+    for (size_t i = 0; i < nt; i++)
+        for (size_t j = 0; j < train[i].n; j = after_sentence(train+i,j)) cap++;
+    StartPair *v = alloc(cap,sizeof *v);
+    for (size_t i = 0; i < nt; i++) {
+        const Pair *p = train+i;
+        size_t pos = 0;
+        for (size_t j = 0; j < p->n;) {
+            const char *a = p->a+pos;
+            while (spacing(*a)) a++;
+            Fragment x = {0}, y;
+            if (next_fragment(a,&x) && !x.start && adjacent(a,x,&y)) {
+                if (x.end < ORDER) {
+                    x = y;
+                    if (!adjacent(a,x,&y)) y.end = 0;
+                }
+                if (x.end-x.start >= ORDER && y.end) v[n++] = (StartPair){a,x,y};
+            }
+            size_t k = after_sentence(p,j);
+            while (j < k) pos += exp_lenv[p->tape[j++]];
+        }
+    }
+    qsort(v,n,sizeof *v,by_head);
+    *result = v;
+    return n;
+}
+
+static int has_start(const StartPair *v, size_t n, const char *s, Fragment head_word,
+                     const char *a, Fragment y, int bare) {
+    StartPair key = {.s=s,.head=head_word};
+    const StartPair *p = bsearch(&key,v,n,sizeof *v,by_head);
+    if (!p) return 0;
+    while (p > v && !by_head(p-1,&key)) p--;
+    for (; p < v+n && !by_head(p,&key); p++)
+        if ((!bare || !p->head.start) && same_fragment(p->s,p->next,a,y)) return 1;
+    return 0;
+}
+
+static int same_infix(const Infix *a, const Infix *b) {
+    const char *s = train[a->row].a, *r = train[b->row].a;
+    return same_fragment(s,a->link,r,b->link) && same_fragment(s,a->exit,r,b->exit);
+}
+
+static int learn_infix(const StartPair *v, size_t nv_start, const char *note,
+                       Fragment relation, Infix out[2]) {
+    Infix seen[MAX_STEPS];
+    /* Stop on very common relations. Bound both search and memory. */
+    size_t n = 0;
+    int found = 0;
+    for (size_t i = 0; i < nt; i++) {
+        const char *a = train[i].a;
+        Infix w = {.row=i};
+        while (next_fragment(a,&w.head)) {
+            if (w.head.end-w.head.start < ORDER || !adjacent(a,w.head,&w.link) ||
+                !adjacent(a,w.link,&w.relation) || !same_fragment(a,w.relation,note,relation) ||
+                !adjacent(a,w.relation,&w.value) || !adjacent(a,w.value,&w.exit) ||
+                a[w.exit.end] != ' ' || lower_byte(a[w.link.start]) != (unsigned char)a[w.link.start] ||
+                lower_byte(a[w.exit.start]) != (unsigned char)a[w.exit.start] ||
+                !has_start(v,nv_start,a,w.head,a,w.exit,1)) continue;
+            size_t k = 0;
+            while (k < n && (seen[k].head.start != w.head.start ||
+                            strcmp(a,train[seen[k].row].a))) k++;
+            if (k < n) continue;
+            if (n == MAX_STEPS) return 0;
+            seen[n++] = w;
+        }
+    }
+    for (size_t i = 0; i < n; i++) {
+        const Infix *a = seen+i;
+        const char *s = train[a->row].a;
+        for (size_t j = 0; j < i; j++) {
+            const Infix *b = seen+j;
+            const char *r = train[b->row].a;
+            if (a->row == b->row || !same_infix(a,b) || same_fragment(s,a->head,r,b->head) ||
+                same_fragment(s,a->value,r,b->value) || !strcmp(s,r)) continue;
+            if (found && !same_infix(out,a)) return 0;
+            int order = strcmp(s,r);
+            const Infix *one = order < 0 ? a : b, *two = order < 0 ? b : a;
+            int cmp = found ? strcmp(train[one->row].a,train[out->row].a) : -1;
+            if (cmp < 0 || (!cmp && strcmp(train[two->row].a,train[out[1].row].a) < 0)) {
+                out[0] = *one;
+                out[1] = *two;
+            }
+            found = 1;
+        }
+    }
+    return found;
+}
+
+/* Keep two distinct long words of Leo's own, beyond either note
+ * and the question. Neither detail may already occupy the path. */
+static int episode_room(const char *s, const Probe *p, Link link) {
+    Fragment first = {0}, w = {0}, other[4];
+    const char *note = p->note[1-link.slot].text;
+    size_t n = statement(note,other);
+    if (!n || contains_fragment(s,note,other[n-1]) ||
+        contains_fragment(s,p->note[link.slot].text,link.detail)) return 0;
+    while (next_fragment(s,&w)) {
+        if (w.end-w.start < ORDER || contains_fragment(p->call,s,w) ||
+            contains_fragment(p->note[0].text,s,w) || contains_fragment(p->note[1].text,s,w)) continue;
+        if (!first.end) first = w;
+        else if (!same_fragment(s,w,s,first)) return 1;
+    }
+    return 0;
+}
+
+/* The same substitutions must also have independent evidence on
+ * the right. Reuse the head comparison on the following words.
+ * Only words directly following one of these three runs enter. */
+static size_t followers(StartPair **result, const Infix *w, const char *s, Fragment after) {
+    const char *r = train[w->row].a;
+    size_t n = 0;
+    StartPair *v = NULL;
+    for (int pass = 0; pass < 2; pass++) {
+        if (pass) v = alloc(n,sizeof *v);
+        n = 0;
+        for (size_t i = 0; i < nt; i++) {
+            const char *a = train[i].a;
+            Fragment x = {0}, y;
+            while (next_fragment(a,&x)) {
+                if ((same_fragment(a,x,r,w->exit) || same_fragment(a,x,r,w->relation) ||
+                     same_fragment(a,x,s,after)) && adjacent(a,x,&y) && y.end-y.start >= ORDER) {
+                    if (pass) v[n] = (StartPair){a,y,x};
+                    n++;
+                }
+            }
+        }
+    }
+    qsort(v,n,sizeof *v,by_head);
+    *result = v;
+    return n;
+}
+
+/* Test the two substitutions independently. The shared relation and
+ * the actual continuation must each alternate with the learned exit
+ * after two different heads. Otherwise inserting a property can turn
+ * the object of an action into a modifier, or split a compound. */
+static int parallel_heads(const StartPair *v, size_t n, const Infix *w,
+                          const char *s, Fragment after) {
+    const char *a = train[w->row].a;
+    int relations = 0, returns = 0;
+    for (size_t i = 0; i < n;) {
+        int exit_seen = 0, rel = 0, resume = 0;
+        size_t j = i;
+        do {
+            const StartPair *p = v+j;
+            exit_seen |= same_fragment(p->s,p->next,a,w->exit);
+            rel |= same_fragment(p->s,p->next,a,w->relation);
+            resume |= same_fragment(p->s,p->next,s,after);
+        } while (++j < n && !by_head(v+i,v+j));
+        if (exit_seen) {
+            relations += rel;
+            returns += resume;
+            if (relations >= 2 && returns >= 2) return 1;
+        }
+        i = j;
+    }
+    return 0;
+}
+
+/* Find the heard detail on a tape, complete with its trailing space.
+ * Both placements require contact with the learned exit. For a
+ * direct placement also require first-word + detail + head, with
+ * that head independently able to take the same exit. */
+static int placement(const char *s, size_t at, const char *note, Fragment detail,
+                     const Infix *pair, Piece *part, const StartPair *v, size_t n) {
+    int direct = 0, contact = 0;
+    const char *r = train[pair->row].a;
+    Fragment first = {0};
+    next_fragment(s,&first);
+    for (size_t i = 0; i < nt; i++) {
+        const char *a = train[i].a;
+        Fragment prev = {0}, w = {0};
+        while (next_fragment(a,&w)) {
+            Fragment left = prev;
+            prev = w;
+            if (!same_fragment(a,w,note,detail)) continue;
+            size_t k = 0;
+            while (k < w.end-w.start &&
+                   (unsigned char)a[w.start+k] == lower_byte(note[detail.start+k])) k++;
+            if (k != w.end-w.start) continue;
+            int linked = left.end+1 == w.start && a[left.end] == ' ';
+            if (linked && same_fragment(a,left,r,pair->exit)) contact = 1;
+            Fragment right;
+            if (!adjacent(a,w,&right)) continue;
+            int fits = at && linked && same_fragment(a,left,s,first) &&
+                       has_start(v,n,a,right,r,pair->exit,0);
+            if (fits > direct || (fits == direct && (!part->end ||
+                strcmp(a,train[part->row].a) < 0))) {
+                *part = (Piece){i,w.start,w.end+1};
+                direct = fits;
+            }
+        }
+    }
+    if (!contact || !part->end) return 0;
+    return direct ? 1 : 2;
+}
+
+static int episode_infix(Turn *t, const Turn *base, const Probe *p, int attempt, size_t report) {
+    Link link = {0};
+    if (!episode_link(p,&link)) return 0;
+    const Episode *e = p->note+link.slot;
+    const char *s = base->text;
+    size_t len = episode_lead(s,e->text,link.cue);
+    if (!len || !sole_subject(p->call,e,link.cue) || !episode_room(s,p,link)) return 0;
+    size_t at = len-1-(link.cue.end-link.cue.start);
+    Fragment relation, after = {.end=len};
+    if (at > ORDER || !next_fragment(s,&after) || after.start != len ||
+        !adjacent(e->text,link.cue,&relation)) return 0;
+    Infix pair[2] = {0};
+    StartPair *v;
+    size_t n = gather_starts(&v);
+    int eligible = learn_infix(v,n,e->text,relation,pair) && parallel_heads(v,n,pair,s,after);
+    Piece part = {0};
+    int mode = eligible ? placement(s,at,e->text,link.detail,pair,&part,v,n) : 0;
+    free(v);
+    if (!mode) return 0;
+    n = followers(&v,pair,s,after);
+    eligible = parallel_heads(v,n,pair,s,after);
+    free(v);
+    if (!eligible) return 0;
+    /* A leader may begin in a unit that contains the previous space. */
+    size_t total = 0, size = strlen(s);
+    for (size_t i = 0; i < base->n; i++) total += exp_lenv[base->unit[i]];
+    if (total < size) return 0;
+    size_t pad = total-size, cut = mode == 1 ? at : len;
+    Draft d = {0};
+    int split = 0;
+    size_t begin = pair->link.start, end = pair->value.start;
+    if (!unit_fragment(&d,base->unit,base->n,pad,pad+cut,&split) ||
+        (mode == 2 && !tape_fragment(&d,train+pair->row,begin,end,&split)) ||
+        !tape_fragment(&d,train+part.row,part.begin,part.end,&split) ||
+        !unit_fragment(&d,base->unit,base->n,pad+cut,total,&split)) return 0;
+    t->n = d.n;
+    t->cut = t->skipped = t->dropped = 0;
+    t->exchanged = 0;
+    t->unfolded = split;
+    memcpy(t->unit,d.unit,d.n*sizeof *d.unit);
+    size_t width = (mode == 2 ? end-begin : 0) + part.end-part.begin;
+    if (!render(t,0) || strlen(t->text) != size+width ||
+        memcmp(t->text,s,cut) || strcmp(t->text+cut+width,s+cut)) return 0;
+    int exact;
+    runs(t->text,&exact);
+    if (exact) return 0;
+    if (report)
+        fprintf(stderr,"episode infix turn=%zu event=%llu gap=%zu base=%d cut=%zu "
+                "cue=%zu..%zu detail=%zu..%zu support=%zu,%zu link=%zu:%zu..%zu value=%zu:%zu..%zu\n",
+                report,(unsigned long long)e->id,p->turn-e->turn-1,attempt,cut,
+                link.cue.start,link.cue.end,link.detail.start,link.detail.end,
+                train[pair[0].row].source,train[pair[1].row].source,
+                train[pair->row].source,begin,mode == 2 ? end : begin,
+                train[part.row].source,part.begin,part.end);
+    return 1;
+}
+
 /* Replay a successful opening, then let the mouth roll again. Duplicate
  * outcomes have one vote, however often chance brings them back. The tape
  * receives no generated text. All trial memory expires at the next turn. */
@@ -4978,7 +5271,9 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
         size_t returning = lo, location = 0;
         enum Projection carried = NO_PROJECTION;
         int episode = probe && replay && k+1 == rounds && attempt &&
-                      episode_replay(&t,winner,probe,&lo,trace_row);
+                      (short_read ? episode_replay(&t,winner,probe,&lo,trace_row) :
+                       episode_infix(&t,winner,probe,attempt,trace_row));
+        if (episode && !short_read) lo = source;
         if (!episode && replay && k+1 == rounds && !(no_reprise && no_cadence) &&
             !linked_cues && !dialogue[control].recalled)
             carried = return_replay(&t,&dialogue[control],&returning,&echo,&location,
@@ -5011,6 +5306,12 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
                 else if (t.skipped || closing || dialogue[control].recalled) end = landing(&t);
             }
             t.reward *= run_credit(spans, exact);
+            /* Do not turn a copied leader into a full-price path by insertion. */
+            if (episode && !short_read) {
+                int old_exact;
+                runs(winner->text,&old_exact);
+                if (old_exact) t.reward *= run_credit(1,1);
+            }
             double prior = t.reward;
             /* A completed path can earn up to tenfold credit. In the
              * final-only control, replay sees exactly the 003 scores.
@@ -5024,7 +5325,9 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
             t.reward *= end;
             /* A second exit uses the ordinary joint-credit ceiling
              * once. A fresh-voice window and a returned one never stack. */
-            if (episode || (cadence && !no_follow_credit)) t.reward *= 10;
+            if (episode) {
+                if (!no_episode_credit) t.reward *= 10;
+            } else if (cadence && !no_follow_credit) t.reward *= 10;
             else if (dialogue[control].followed && !no_follow_credit)
                 t.reward *= follow_credit(t.text);
             /* The same ceiling as follow_credit, once per complete play. */
@@ -5048,7 +5351,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
         }
         if (t.reward > winner->reward) {
             source = lo;
-            winner_offset = episode ? 0 : (carried ? location : start_at[lo]);
+            winner_offset = episode ? (short_read ? 0 : winner_offset) : (carried ? location : start_at[lo]);
             attempt = k+1;
             replayed = replay;
             keep_play(winner,&t);
@@ -5271,6 +5574,92 @@ static void read_episodes(uint64_t mute) {
     if (mute && !applied) die("muted event never eligible on an ask");
 }
 
+/* Change both the borrowed construction and the vocabulary. Every
+ * unit here is one byte. The real replay also crosses merge cuts. */
+static void test_path(Turn *t, const char *text) {
+    t->n = strlen(text);
+    if (t->n > MAX_STEPS) die("bad test path");
+    for (size_t i = 0; i < t->n; i++) t->unit[i] = (unsigned char)text[i];
+    if (!render(t,1)) die("bad test rendering");
+}
+
+static void check_infix(void) {
+    char *answers[] = {
+        "Grass which seemed bright looks golden.", "Stone which seemed heavy looks dark.",
+        "Grass looks bright today.", "Stone looks heavy today.",
+        "The grass seemed bright.", "The stone seemed heavy.",
+        "Water looks blue here.", "The blue stone shines.", "Snow looks gray today.",
+        "Sheep manure feeds grass.", "Horse manure feeds plants.",
+        "The wolves howl loudly.", "The stone avoids rain.", "The grass avoids snow."
+    };
+    enum { count = sizeof answers/sizeof *answers };
+    uint8_t pool[BASE_UNITS];
+    uint32_t widths[BASE_UNITS], tape[count][MAX_STEPS];
+    size_t offsets[BASE_UNITS];
+    for (uint32_t i = 0; i < BASE_UNITS; i++) {
+        widths[i] = 1;
+        offsets[i] = pool[i] = (uint8_t)i;
+    }
+    exp_lenv = widths; exp_pool = pool; exp_off = offsets;
+    nt = count;
+    bytes = 0;
+    for (size_t i = 0; i < nt; i++) {
+        size_t n = strlen(answers[i]);
+        if (n > MAX_STEPS) die("bad infix test tape");
+        for (size_t j = 0; j < n; j++) tape[i][j] = (unsigned char)answers[i][j];
+        train[i] = (Pair){.q="Color?",.a=answers[i],.tape=tape[i],.n=n};
+        bytes += n;
+    }
+    memset(head,0,sizeof head);
+    index_replies();
+    Turn base, t;
+    Probe p = {.turn=11,.call="Water?"};
+    p.note[0] = (Episode){.id=1,.turn=1,.text="The water seemed blue."};
+    p.note[1] = (Episode){.id=3,.turn=2,.text="The cloud seemed gray."};
+    uint64_t before = rng_state;
+    test_path(&base," Water looks very calm today.");
+    if (!episode_infix(&t,&base,&p,8,0) ||
+        strcmp(t.text,"Water which seemed blue looks very calm today.")) die("lost inserted span");
+    if (strcmp(base.text,"Water looks very calm today.") || rng_state != before)
+        die("insertion changed the standing voice or draw");
+    p.mute = 1;
+    if (episode_infix(&t,&base,&p,8,0)) die("insertion read muted event");
+    p.mute = 3;
+    if (!episode_infix(&t,&base,&p,8,0)) die("lost insertion on unrelated mute");
+    p.mute = 0;
+    p.call = "Is water gray?";
+    if (episode_infix(&t,&base,&p,8,0)) die("accepted supplied rival detail");
+    p.call = "Water?";
+    test_path(&base,"The water looks very calm today.");
+    if (!episode_infix(&t,&base,&p,8,0) ||
+        strcmp(t.text,"The blue water looks very calm today.")) die("lost direct insertion");
+    test_path(&base,"Water looks gray today.");
+    if (episode_infix(&t,&base,&p,8,0)) die("contradictory insertion");
+    test_path(&base,"Water looks.");
+    if (episode_infix(&t,&base,&p,8,0)) die("discarded continuation");
+    test_path(&base,"Water looks very calm today.");
+    Pair saved = train[1];
+    train[1] = train[0];
+    if (episode_infix(&t,&base,&p,8,0)) die("accepted duplicate infix");
+    train[1] = saved;
+    saved = train[8];
+    train[8] = train[0];
+    train[0] = saved;
+    if (!episode_infix(&t,&base,&p,8,0) ||
+        strcmp(t.text,"Water which seemed blue looks very calm today.")) die("infix order");
+    test_path(&base,"Water manure feeds healthy plants.");
+    if (episode_infix(&t,&base,&p,8,0)) die("split compound without support");
+    test_path(&base,"The water looks very calm today.");
+    strcpy(p.note[0].text,"The water avoids wolves.");
+    strcpy(p.note[1].text,"The cloud avoids rain.");
+    if (episode_infix(&t,&base,&p,8,0)) die("promoted an object to a modifier");
+    free(index8);
+    index8 = NULL;
+    memset(head,0,sizeof head);
+    exp_lenv = NULL; exp_pool = NULL; exp_off = NULL;
+    puts("12 infix checks passed");
+}
+
 static void check_episodes(void) {
     /* A tiny island with a different joint. No whole proposed turn
      * exists anywhere. Each byte here is its own acquired unit. */
@@ -5390,12 +5779,13 @@ int main(int argc, char **argv) {
         check_return();
         check_bridge();
         check_episodes();
+        check_infix();
         return 0;
     }
     int court = 0, control = 0, fixed_price = 0, episodes = 0, other = 0;
     uint64_t mute = 0;
     const char *usage = "usage: leo --check | leo file.jsonl --quotes README.md | "
-                        "leo file.jsonl --episodes [--mute-event ID] [--seed N] [--trace] | "
+                        "leo file.jsonl --episodes [--027] [--no-episode-credit] [--mute-event ID] [--seed N] [--trace] | "
                         "leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
@@ -5414,6 +5804,11 @@ int main(int argc, char **argv) {
                         "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
+        if (!strcmp(argv[i],"--027") && !short_read) { short_read = 1; continue; }
+        if (!strcmp(argv[i],"--no-episode-credit") && !no_episode_credit) {
+            no_episode_credit = 1;
+            continue;
+        }
         if (!strcmp(argv[i],"--episodes") && !episodes) { episodes = 1; continue; }
         if (!strcmp(argv[i],"--mute-event") && !mute && i+1 < argc) {
             mute = event_id(argv[++i]);
@@ -5526,7 +5921,8 @@ int main(int argc, char **argv) {
     }
     if (original + hearing_only + no_replay > 1 || ((sequence || last_half) && !court) ||
         original + local_only + defer_all > 1) die(usage);
-    if ((episodes && (other || rounds != PROBE_PLAYS)) || (mute && !episodes)) die(usage);
+    if ((episodes && (other || rounds != PROBE_PLAYS)) ||
+        ((mute || short_read || no_episode_credit) && !episodes)) die(usage);
     if ((fixed_carry && no_carry) || (no_said && exact_only)) die(usage);
     if (original || hearing_only) no_echo = 1;
     if (final_only && (no_echo || no_replay)) die(usage);
