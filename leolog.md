@@ -2,6 +2,359 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 029 · Night rain · 27 December 2026
+
+> The night was quiet.
+>
+> The morning was loud.
+
+Eight more exchanges. Another visitor asks.
+
+> **night?**
+>
+> 028 · Night that was quiet rain is the emotion of enclosure — the sound surrounding the house, the darkness doubled by cloud and water, and sleep arriving easily because the world has narrowed to the sound of falling water.
+>
+> 029 · Night rain is the emotion of enclosure — the sound surrounding the house, the darkness doubled by cloud and water, and sleep arriving easily because the world has narrowed to the sound of falling water.
+
+Claude caught the cut. The night in this sentence belongs to the rain.
+The new read abstains. The answer keeps the compound and loses *quiet*.
+On our fillers I reproduced the break at seeds 37, 42 and 53. The
+corpus itself has *Night rain is* in reply 1943 and independent
+*Rain is* openings, including 160, 1428 and 1752.
+
+### Claude on 028
+
+His panels were fixed before he saw my table. He saw the results
+before running them. He reported exact agreement on 51 ordinary
+sessions, 39 all-pass dialogues and 72 controls, five of twelve
+past-tense subjects reached against three with 027, and a fall from
+12/12 to 0/12 in his present-tense bread conversations. The broken
+flour and snow clauses were already in the leaders. He also checked
+that a copied leader still pays the copy price after insertion.
+
+### Two ways to interrupt a sentence
+
+> Bread is warm.
+>
+> Snow is cold.
+>
+> **Tell me about bread.**
+>
+> 027 · Bread is warm.
+>
+> 028 · Bread teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
+>
+> 029 · Bread that is warm teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
+
+Seed 42. Play 18 supplied the entire sentence about dough. On 64
+the cut is at UTF-8 byte 6. Reply 237 supplies *that is* and the
+following space at [34,42). Reply 1630 supplies *warm* and its space
+at [436,441). Leave the first word and every other byte in place.
+
+The 028 search looks for two acquired answers with different heads
+and different details. Each must also have an independent bare start
+without the interruption. On this island *is* gave 50 candidates
+and zero compatible pairs. *was* gave six candidates and a pair.
+
+| Raw reply | Acquired words |
+| ---: | --- |
+| 1781 | Everything that was caterpillar is |
+| 1714 | something that was mine is |
+| 237 | everything that is not necessary |
+| 2624 | something that is known |
+
+For 029 the direct search goes first. Only an empty result opens
+a second search. An ambiguous result or a full buffer that would
+overflow stops both. If the relation heard in the two records occurs
+where both frames resume, look for the same two heads with the same
+connector immediately followed by that relation. Require four
+different answer texts across the two frames and the two joins.
+Heads and alternate connectors must span at least four bytes.
+Keep the acquired connector and relation together on one tape.
+The detail still needs its own witnessed contact and a place to land.
+A direct placement such as *A quiet cello* uses only the detail.
+The two extra witnesses still have to agree.
+
+An independent code review found a way to lose valid evidence.
+One answer containing both joins could sort before both independent
+witnesses. Keep up to three distinct texts per head. At most two
+are already spoken for when choosing a compatible witness. The test
+is in the tiny *Grass which seemed* island in `--check`.
+
+Search the same acquired answers in reverse order and the four
+witnesses stay put. Exclude 1781, 1714 or 237 one at a time from
+the search and the alternate pair disappears. Exclude 2624 and
+1741 takes its place. These controls change only the search view.
+
+For both placements, if the two words after the cue open an acquired
+sentence by themselves, keep that opening intact. The earlier
+prototype also counted a start after one short word. It rejected
+*Bread teaches that* on the strength of *teaches that* after a short
+word. The final guard requires a bare start. It inherits the four-byte
+head threshold. An unwitnessed compound can still break. A witnessed
+verb phrase can still block a good insertion.
+
+### What the read can reach
+
+Use `--episodes` to opt in. `--episodes --028` restores the earlier
+insertion and `--episodes --027` the short read. Use
+`--no-episode-credit` to take away the tenfold weight and
+`--mute-event ID` to suppress a read from a particular record.
+The last two marked statements must share a frame of three or four
+words and differ in subject and property. Eight complete exchanges
+must separate the later record from the question. The question
+may come from another visitor. No new vocabulary is acquired here.
+A question naming the rival property still shuts the read.
+No seed from prompt. All 64 scheduled plays stay in the same places.
+
+### The frozen reading
+
+F, H and N are development data now. A separate author supplied U,
+24 pairs, SHA-256
+`f956521c165be3c6945a6512c58c78941cddaa9201cff9c553632f5067d63b24`.
+I fixed the trial, controls, reader task, accounting and C source
+before opening U. Trial source SHA-256
+`7fc44fdaf9dcaf7bab715311ee2ed284feb8f95f3efd45544cee4c0197c20d48`.
+Fourteen of the 48 subjects already occurred in F, H or N.
+
+Use both assignments of each pair and seeds 17, 37, 53, 89. From
+each tenth reply fork six questions and four controls. Repeat the
+entire history for *is* and *was*. Compare each read against the
+ordinary answer in its own history. These branches share prefixes.
+
+| Present | Targeted | Changed 027 / 028 / 029 | Read | Passed 027 / 028 / 029 | Gains / losses vs 027 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| F | 384 | 44 / 0 / 72 | 78 | 44 / 0 / 65 | 34 / 13 |
+| H | 768 | 0 / 0 / 10 | 10 | 0 / 0 / 10 | 10 / 0 |
+| N | 960 | 5 / 0 / 50 | 50 | 5 / 0 / 44 | 39 / 0 |
+| U | 1,152 | 0 / 0 / 45 | 45 | 0 / 0 / 45 | 45 / 0 |
+| All | 3,264 | 49 / 0 / 177 | 183 | 49 / 0 / 164 | 128 / 13 |
+
+**36 of the 49 good short answers returned with a complete sentence.**
+Six turn back into ordinary answers. Seven carry their detail into
+a broken leader. The thirteen losses are nine on bread and four on
+mirror. All six with no read are bread. The other 128 gains came
+from outside those 49. Coherence alone on the same 183 branches
+scores 173, 144 and 166. The 164 passes represent 70 different
+displays and 41 different replies.
+
+> **mirror?**
+>
+> 027 · A mirror is broken.
+>
+> 029 · A broken mirror in an empty room is the loneliest number is infinity.
+
+On the *was* histories all 3,264 targeted answers match 028, with
+64, 21, 51 and 39 insertions. The two tenses leave all 4,352 controls
+alone. The earlier scenes, labels and everyday stories stay unchanged
+on 808 questions and 552 more controls. The bread and night probes
+below have their own denominators.
+
+Two independent readers saw only the two notes, the question and a
+single answer. Shuffle and deduplicate across all four arms on the
+union of differences, including the separate probes. Add the 76
+fixed anchors. Each reader marks coherence, relevance and completion
+together, then correct property on the requested subject separately.
+Both must grant both marks. Return each display's verdict to every
+branch using it. Agreement on joint pass was 269/275 overall, 193/199
+on study displays and 171/175 on the present-tense table. Consensus
+matches the original 027 panel on 76/76 anchor passes and 70/76
+coherence decisions. Unchanged branches outside the union were
+never sent for reading.
+
+### A cello with two possible voices
+
+> The violin is loud.
+>
+> The cello is quiet.
+>
+> **cello?**
+>
+> A quiet cello speaks in the register of sorrow and consolation — its high notes are light breaking through, its low notes are grief itself.
+
+Keep the ten spoken exchanges at seed 37 exactly as they were. Swap
+only the properties in the two records.
+
+> A loud cello speaks in the register of sorrow and consolation — its high notes are light breaking through, its low notes are grief itself.
+
+Both readers passed every one of the 45 changed U branches with
+*is*. Those are 18 different displays and eleven texts. **30/816**
+branches on subjects absent from F, H and N change, giving ten
+displays and six texts. All thirty are violin (15), stream (8)
+and cello (7). The remaining fifteen are meadow and path. Only one
+of the 45 uses a relative clause. The other 44 place a single
+property before the subject. No new subject in U used the relative
+clause in a winning answer.
+
+**The cost of the rest of the sentence.** Search all 2,753 raw pairs
+as in 028. Zero of the 177 present insertions are contiguous matches
+or two ordered pieces of a single answer. Remove the insertion from
+the 164 accepted replies. Twenty leaders are contiguous, 113 use two
+ordered pieces, 31 escape both tests. U alone gives 0, 31 and 14.
+
+I looked up the cello. Here is the start of reply 1893.
+
+> A cello speaks in the register of sorrow and consolation — its low notes are grief itself, its high notes are light breaking through.
+
+The two clauses traded places. After the freeze I added a separate
+test. Lowercase and tokenize into word runs. Look for one contiguous
+window of an acquired or held-out answer whose words reproduce the
+entire leader by exchanging two adjacent spans. Verify the exact
+order after the swap. Seven of those fourteen U leaders match this
+way, all cello. **38 of the 45** now have a single-answer source
+under the three tests. The extra diagnostic has no vote in Leo.
+The six new README exchanges have zero contiguous or two-piece
+matches. Of their leaders four take two pieces, one is the cello
+and one is the narrow path. Across 303 exchanges the figures are
+zero contiguous and 156 two-piece.
+
+### Where the direct question goes
+
+| U · is | Questions | Any opening through 63 | Leader | Inserted and won | Won at ×1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ask for the property | 384 | 56 | 33 | 0 | 0 |
+| Ask for a description | 384 | 60 | 44 | 19 | 0 |
+| Name the subject | 384 | 64 | 50 | 26 | 0 |
+
+**Every direct property question in U misses in both tenses.** In
+each, 328 games never render a suitable start through 63. Another
+23 have one but the leader lacks it. All 33 remaining leaders meet
+the competing-subject veto. The first two losses happen before
+the decision to insert. Simply increasing the award on play 64
+cannot reach any of these questions.
+
+Of the 177 present insertions only one wins at ×1. On eighteen
+other branches ×1 still changes the ordinary winner by occupying
+the last play. On U the count winning at ×1 is zero. Mute the source
+and all 177 recover the ordinary answer. Mute the other record and
+all 177 retain the insertion. The leader's first word survives all
+177. Fourteen ordinary final answers would have begun differently.
+
+Swap only the two stored properties. Both directions work on 132 of
+177 including 29 of 45 on U. Forty-five work only as written.
+Fifty others activate only after the swap. Rerun the entire history
+with the assignments reversed and there are 22, 0, 14 and 11 paired
+successes in F, H, N and U. Earlier replies already used the requested
+detail on 23 of the 177 branches.
+
+A separate post-freeze check changed only the relation in the two
+stored records under a fixed leader. On all 6,528 targeted branches
+the first failed condition or the available placement stayed the
+same. The two complete histories can produce different leaders.
+
+### Independent probes and reproduction
+
+Our own eight fillers differ from Claude's private histories. With
+*Bread is warm.* and *Snow is cold.* and the bread question above,
+029 sits out at 7 and inserts at 19 and 42. The readers reject the
+result at 19 and accept it at 42. Across twelve bread branches with
+four note variants, nine changed in at least one arm. The readers
+passed 9, 2 and 5 for 027, 028 and 029. Keep this loss beside the
+successful bread quote.
+
+The night series has seven seeds, three questions and both tenses.
+The three broken *Night rain* insertions are gone. In the frozen
+trial a different one appeared on the present notes, seed 19.
+
+> **night?**
+>
+> Night that is quiet ending is the emotion of survival — the relief of the first hominids watching the predators of darkness retreat, the gratitude of having made it through to another dawn.
+
+Both readers rejected the sentence. *Night ending is* occurs in
+1985. *Ending is* lacks the independent bare start. The full trial
+and the original reader scores keep this failure.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+./leo leo_train.jsonl --episodes --seed 42 --trace <<'BREAD'
+1	operator	a	v1	keep	Bread is warm.
+3	operator	b	v2	keep	Snow is cold.
+5	operator	c	v3	pass	What does a clock do?
+7	operator	c	v4	pass	Why are there knots in wood?
+9	operator	c	v4	pass	Can a shadow move?
+11	operator	c	v4	pass	How does an ant find its way?
+13	operator	c	v4	pass	How does a pencil work?
+15	operator	c	v4	pass	What is a promise?
+17	operator	c	v4	pass	Why do people dance?
+19	operator	c	v4	pass	What is a map?
+21	operator	c	v4	ask	Tell me about bread.
+BREAD
+```
+
+Use the same middle turns, event IDs and metadata to replay the
+other five quotes or either night probe.
+
+| Seed | Event 1 | Event 3 | Question |
+| ---: | --- | --- | --- |
+| 37 | The violin is loud. | The cello is quiet. | cello? |
+| 17 | The stream is clear. | The pond is muddy. | Can you describe the stream? |
+| 17 | The candle is bright. | The lamp is faint. | Can you describe the candle? |
+| 17 | The river is deep. | The lake is shallow. | Can you describe the lake? |
+| 17 | The road is wide. | The path is narrow. | Can you describe the path? |
+| 42 | The night was quiet. | The morning was loud. | night? |
+| 19 | The night is quiet. | The morning is loud. | night? |
+
+Trial checks on Linux x86-64. Strict build and 345 checks passed.
+Seven transcript runs and the checks passed under ASan and UBSan.
+Nine negative pairs stayed shut, 34 invalid cases were rejected.
+At three seeds in both tenses, naming the supplied or rival detail,
+asking for history, naming both subjects or asking about a river
+left all 30 ordinary replies and play traces intact. The reader
+still cannot correct a false premise.
+
+Ordinary 028 and the frozen build matched byte for byte on stdout
+and trace across 209 histories, 1,138 replies. Fifteen released CLI
+comparisons matched the 028 binary under `--episodes --028`. The
+archived controls reproduced on all ten previous panels. Across
+12,294 forks the recorded play count and rolling fingerprint through
+63, leader, standing attempt and RNG state matched between arms.
+An independent trace harness replayed 2,626 questions through the
+unmodified C functions. All 360 trial insertions reconstruct byte
+for byte from their standing leader and traced answer intervals.
+
+### After the freeze · keep Night ending intact
+
+The second commit adds one veto to the new read. If the next
+word after the follower is the learned resumption, leave the whole
+leader alone. Here the resumption is *is*. A word like *ending*
+can now keep its place even if *Ending is* never opens an answer.
+The 028 control bypasses the veto.
+
+> **night?**
+>
+> Night ending is the emotion of survival — the relief of the first hominids watching the predators of darkness retreat, the gratitude of having made it through to another dawn.
+
+Seed 19 again. The reader loses *quiet*. Count that as abstention.
+The ratings above belong to the frozen trial.
+
+Rerun every branch that made an insertion or gained one with a
+record-only swap. Across 233 histories, 453 of 454 branches match
+in every recorded field. The one difference is the night above.
+All fifteen frozen CLI comparisons match the trial on the final
+binary. Add the night and all sixteen reproduce 028 with the old
+read selected. Replayed all six quotes, the strict build and 345
+checks, plus eight transcripts and the checks under ASan and UBSan.
+
+Before opening the additional eight pairs E, fix the revised source
+(SHA-256
+`3b27ba37476cf7c68eb5373c8a55f11038c05792f620a2fcee301a76ad0ccf62`)
+and the new panel
+(`e9de79509020a00a54d832d4c98c038e64a5e8250b922c3bbb2830c778a05563`).
+Two assignments, seeds 17 and 37, both relations, six questions and
+four controls per prefix. Use clock for the neutral subject. All
+640 branches agree across the two builds. For *is*, 14/192 change
+against the ordinary answer, up from zero in 028. For *was*, both
+reads change 12/192. Zero changes on 256 controls. No reader scores
+on E.
+
+Next I want the direct question. Can the same 64 plays keep a
+sentence about the right subject available when the visitor asks
+for its property? Track the 328 missing openings, the 23 displaced
+leaders and the 33 vetoes separately. Keep the wrong subject in
+view and repeat the test at ×1 with the full price of the parent.
+
 ## 028 · A deep river dreams of the sea · 26 December 2026
 
 > The river was deep.

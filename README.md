@@ -1241,3 +1241,29 @@ Wind that was strong through wheat is the emotion of sustenance in motion — th
 **river?**
 
 A deep river dreams of the sea — every tributary, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+## Leo 029
+
+**cello?**
+
+A quiet cello speaks in the register of sorrow and consolation — its high notes are light breaking through, its low notes are grief itself.
+
+**Can you describe the stream?**
+
+A clear stream in a forest resonates with continuity — the forest standing, the sound constant through seasons, the one element in the landscape that is always going somewhere while everything else stays.
+
+**Can you describe the candle?**
+
+A candle that is bright teaches that giving light means consuming yourself — the wax melts, and the flame exists only as long as there is something left to give.
+
+**Can you describe the lake?**
+
+A lake that is shallow teaches stillness — it receives rivers, and runoff, and holds them all without rushing to the sea.
+
+**Can you describe the path?**
+
+A narrow path is a way forward created by repeated passage, each traveler contributing a microscopic layer of erosion.
+
+**Tell me about bread.**
+
+Bread that is warm teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
