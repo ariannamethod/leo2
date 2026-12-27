@@ -2,6 +2,319 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 030 · The sentence he kept · 27 December 2026
+
+> The river is deep.
+>
+> The lake is shallow.
+
+On turn two, seed 17, Leo played this on his seventh try.
+
+> A lake is a body of still water surrounded by land.
+
+He chose play 22.
+
+> A perfectly still lake is the emotion of perfection — the surface a flawless mirror, the boundary between air and water invisible.
+
+Another visitor, eight exchanges later.
+
+> **What was the depth of the lake?**
+>
+> 029 · Depth requires time — it is built through accumulated experience rather than merely have it.
+>
+> 030 · A lake that is shallow is a body of still water surrounded by land.
+
+None of the first 63 plays on turn eleven opened on the lake.
+The sentence on play 64 comes from **turn two, play seven**.
+Remove just the stored path and it disappears. With the ten replies,
+the two fields and the paths held fixed, exchange only the values
+in the notes.
+
+> A deep lake is a body of still water surrounded by land.
+
+The lake sentence itself is on tape 549. The shallow read inserts
+*that is* from 237 at [34,42) and *shallow* from 1062 at [10,18).
+All intervals in the trace count UTF-8 bytes.
+
+### What the visitor can reach
+
+This change lives in `--episodes`. The same two marked, aligned
+statements and the same gap are required. The ordinary session
+keeps its old voice. `--episodes --029` selects the previous read.
+The two event slots expire in process memory and rotate on `keep`.
+
+Each eligible statement retains the field it evoked and at most one
+of the 64 plays already scored on that turn. Keep the highest score
+with the subject at the front, allowing the same short article,
+and the same following relation. Save units, source, offset and
+attempt. The two field copies together take 67,592 bytes in floats.
+
+The older read sees a second uncommon word as a reason to stop.
+For a direct read, look for exactly one such word besides the cue.
+It must end a three-word acquired question with the same opening
+word as the visitor's. Require questions containing that word whose
+replies give the two values without either value in the question.
+Require two distinct replies unless the three-word question itself elicited
+both values. Additionally, in distinct acquired answers each value
+must occur with the proposed property at least twice and more often
+than their marginal frequencies predict. For depth, question 242
+elicited both *deep* and *shallow*. For the colors of the meadow,
+question 470 names the property, replies 97 and 1099 give separate
+evidence. Answer overlap alone let a question about the warmth of a
+garden retrieve its color in an earlier draft.
+
+Keep one leading play about the subject from today's scored paths
+through 63. Try that opening first. If it cannot take the insertion,
+the earlier event can supply its own play. Only one path may reach
+unit assembly. All the original draws and replay choices still take
+place. The first word survives from the chosen Netta path. The
+insertion uses acquired units, with the compound checks of 029.
+A parent that is itself a copy pays the old price again after the
+cut, including when that parent was played on another turn.
+
+There is a new way to license an interruption when the value never
+touches the learned exit directly. Its partner must have that contact
+and both must appear between the same two words on different tapes.
+Replies 1099 and 1144 give *the brown of* and *the green of*.
+Only the relative clause is available through this transfer.
+The two records establish the contrast before a read is muted.
+
+### The decision on play 64
+
+On a directed read, measure the distinct units of each scored play
+in the current field (x) and in the field of the event (y). The
+comparison uses the ordinary priced score times 2y/(x+y), zero
+when either mass is absent. This replaces current mass by the
+harmonic mean, using the same factors on every competitor. Only
+the last insertion may win this comparison. It must strictly exceed
+the highest shared score through 63. If it loses, keep the ordinary
+leader through 63. If there is no insertion, play 64 follows its
+ordinary course.
+
+> **What was the depth of the river?**
+>
+> A deep river dreams of the sea — every tributary, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+Same records, seed 37. The river came from play 42 on this turn.
+Under the current field the candidate loses 2.337 to 9.714.
+Across the two fields it wins 2.962 to 0.839. At seed 53 it loses
+under both comparisons.
+
+### Fixed trial
+
+Claude is at the printer for this move. Two independent readers
+worked here. I used F, H, N, U and E for development and froze
+the trial before opening three panels by other writers.
+
+| Panel | Pairs | SHA-256 |
+| --- | ---: | --- |
+| V · new writer | 30 | `80983e1159af4e122ae3eaf6cc1897a79d0af1473e8b8fbd47cd61f673bf96a6` |
+| R · reworded U | 24 | `0ef2cb389382cce3fadf50ee56290e2de55ad83480c62d734728a0296a5007fe` |
+| T · elicited color, depth, taste and texture | 16 | `f29ee4d83295f9c215566cb68fc0bb77b7049b2285cfc88eff196fb3026219a3` |
+
+Trial source SHA-256
+`18cc8da6ee31ee8c1bc63710205e4b7e19061557af6d535e03511478836d8c20`.
+Both assignments, both subjects, *is* and *was*, seeds 17, 37,
+53 and 89. E retains 17 and 37. The exact question is held across
+tenses. The history forks after ten replies. Each cell below counts
+**insertions / changed replies / accepted changes** against 029.
+A pass requires both readers to accept the entire answer and its
+property on the right subject. Only differences went for reading.
+
+| Direct question | Per tense | is | was |
+| --- | ---: | ---: | ---: |
+| F | 128 | 0 / 0 / 0 | 0 / 0 / 0 |
+| H | 256 | 0 / 0 / 0 | 0 / 0 / 0 |
+| N | 320 | 15 / 14 / 14 | 5 / 5 / 4 |
+| U | 384 | 8 / 8 / 7 | 8 / 8 / 8 |
+| E | 64 | 0 / 0 / 0 | 0 / 0 / 0 |
+| V | 480 | 15 / 12 / 10 | 3 / 3 / 2 |
+| R | 384 | 0 / 0 / 0 | 0 / 0 / 0 |
+| T | 256 | 40 / 33 / 22 | 21 / 21 / 10 |
+
+**U, present.** Recovered the original three counts from the play
+traces. Of 328 questions without an opening, zero changed. All 23
+with an opening that lost before 64 stayed the same. Of 33 where
+the leader already had the subject, eight changed, all meadow.
+The hillside still has no opening on those eight parallel questions.
+Replaying the full history in both assignments gives three paired
+passes out of four meadow seeds. On R, even the meadow misses.
+
+> **What color do you see when you look across the meadow?**
+>
+No insertion in either tense.
+
+V independently returned to the river and the lake from N.
+They account for every change in V. Of the 60 V nouns, 24 were
+absent from F/H/N/U/E. On those nouns **0/384** direct branches
+changed across both tenses. On T the writer was given the four
+dimensions. Seventeen nouns were absent from the same development
+panels. Of 272 such branches, 19 changed and seven passed, stone
+once, well twice, feather four times. Keep the two panels separate.
+
+### Reading the failures
+
+The direct panels contribute 104 changes and 77 passes. A separate garden
+probe with eight *hello* fillers contributes one change and one pass.
+Across the 105 changed branches the readers saw 67 distinct new
+displays, 51 distinct new texts. They accepted 43 displays and 31
+texts. Each display contains the two notes, the question and one
+reply. Shuffle and deduplicate across both versions. Agreement on
+joint pass was 118/119 on study displays and 76/76 on fixed anchors.
+Consensus reproduced the old 027 anchor verdicts on 76/76 joint
+passes and 72/76 coherence decisions.
+
+Both readers placed the correct value on the requested subject in
+all 105 changes. Both accepted the whole reply on 78. On the same
+changed branches the prior answers earned zero joint passes.
+Unchanged answers have no new reader verdict.
+
+> **What color is the feather?**
+>
+> A blue feather has a central shaft with hundreds of barbs that zip a level and the structure is unstable.
+
+The break is already in the play before insertion. All twelve
+rejected feather replies and the other fifteen rejections came
+from today's plays. The green meadow at seed 37 occupies the one
+changed branch that displaced a 029 winner on play 64.
+
+> A green meadow is a democracy of species — grasses, wildflowers, insects, birds, and small mammals coexisting in an open field, through a forest, between houses.
+
+### What survives the controls
+
+Screen all 18,541 forks with the actual event and property functions
+on 4,801 distinct ordered note pairs with a question. The gate uses
+no dialogue scores or seed. All 8,526 controls stayed outside.
+Replay 1,119 forks from 501 ten-turn histories, including all 593
+admissions, every direct present U question and 73 controls. For
+each replay compare 029 and 030. On every admission also mute each
+record in turn, remove the award and remove the event path. Swap
+the recorded values with the original fields and history fixed on
+the paired panels. Play texts and source rows through 63, and the
+final RNG state, agree between arms. All 116 insertions reconstruct
+exactly from a played parent and tape intervals. The 11 losses on
+play 64 leave the previous final reply intact.
+
+* Muting the requested event restores 029 on all 105. Muting the
+  other event preserves the new result. Swapping the recorded values
+  yields the opposite winning value on 103/105. Two other branches
+  win only after the swap. These are mechanical counts.
+* Remove the stored play and 79 changes remain, 52 accepted. Of the
+  26 wins from the event, five used a sentence spoken earlier, 21
+  used one that never surfaced in the ten replies. Those 21 reduce
+  to four parents and five final texts. Seventeen are lake. In 25
+  of the 26 there was no such subject opening through 63 today.
+* Comparing only the current scores would let 57 of the 116 through,
+  37 accepted. With both fields and the episode multiplier reduced
+  from ten to one, 22 win and 17 pass. In 85 changes the first word
+  differs from the previous final reply. It always matches the parent.
+* Search all 2,753 raw pairs. Zero of the 105 final texts by branch
+  match a contiguous span, two ordered spans or a word window with
+  two adjacent spans exchanged. Among 78 accepted replies, **32**
+  parents are contiguous and **39** take two pieces of one answer.
+  Of 34 parents outside those tests only **seven** led to accepted
+  replies. All 27 failures are here.
+
+> The feather was green.
+>
+> The shell was blue.
+>
+> **What color is the shell?**
+>
+> A blue shell is the record of a process it cannot remember.
+
+### After the freeze · the car by the garden
+
+> **What is the color of the car by the garden?**
+>
+> A blue garden is the negotiation between intention and natural process.
+
+My extra probes exposed a short rival. The four-byte boundary let
+*car*, *hat*, *mud* and *pit* pass unnoticed. The trial inserted on
+all twelve wrong or ambiguous questions with a nearby marked subject.
+Four questions about the unmarked noun alone stayed clear.
+
+The second commit also checks short words, counting their occurrence
+in either side of acquired pairs at the same square-root threshold.
+The cue must close the question. When there are words between the
+property and the cue, the whole intervening run needs witnesses in
+two distinct acquired replies. I had proposed the question frequency
+alone. In this island *was* occurs in just one question, while 217
+answers use it. The final rule admits a common short word from either
+side. All sixteen controls now reproduce 029 byte for byte. All four
+direct reads survive. This extra panel stays outside the blind counts.
+
+### Replay
+
+Use the two marked observations and the eight intervening exchanges
+below. The visitor changes on turn three. Seed 17 produces the lake
+example. Substitute the first two events, the seed and the final
+question as shown below to replay the other README voices.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+./leo leo_train.jsonl --episodes --seed 17 --trace <<'LAKE'
+1	operator	a	v1	keep	The river is deep.
+3	operator	b	v2	keep	The lake is shallow.
+5	operator	c	v3	pass	What does a clock do?
+7	operator	c	v4	pass	Why are there knots in wood?
+9	operator	c	v4	pass	Can a shadow move?
+11	operator	c	v4	pass	How does an ant find its way?
+13	operator	c	v4	pass	How does a pencil work?
+15	operator	c	v4	pass	What is a promise?
+17	operator	c	v4	pass	Why do people dance?
+19	operator	c	v4	pass	What is a map?
+21	operator	c	v4	ask	What was the depth of the lake?
+LAKE
+```
+
+| Seed | Event 1 | Event 3 | Question |
+| ---: | --- | --- | --- |
+| 37 | The river is deep. | The lake is shallow. | What was the depth of the river? |
+| 37 | The hillside is green. | The meadow is brown. | What color is the meadow? |
+| 17 | The canyon is shallow. | The valley is deep. | What is the depth of the valley? |
+| 17 | The pool is deep. | The well is shallow. | What is the depth of the well? |
+| 37 | The feather was green. | The shell was blue. | What color is the shell? |
+
+Add `--029` for the previous reader, `--mute-event 3` for the
+lake event or `--no-episode-credit` for ×1. The 029 comparison
+uses the merged source at `ba2109858461a32a7687e5b4c1f41c0fd76de34d`.
+Corpus SHA-256
+`f7f9450676ac327837491a384b7affe14beff07b2a4c63f8295e91b2dc8e2deb`.
+
+### Release checks and the next question
+
+Final C SHA-256
+`0767a1dc4f1b55cdd8c1475fe378514e508550c6b77cb413c3bfda5021a24bc8`.
+The second build reproduced the entire 18,541-row screen, the 1,119
+replay records, the shuffled reading sheet and the key byte for byte.
+There are 64 plays per reply. In nine of the 116 insertion branches
+one earlier play yielded no text.
+
+The strict C11 build passed 365 checks, including 20 for property
+reads. AddressSanitizer and UndefinedBehaviorSanitizer passed the
+checks and matched both streams from the optimized build on 15
+transcripts. The CLI rejected 38 invalid inputs. Nine malformed
+or unmatched contrasts stayed silent in memory. Thirty direct
+assertion, mixed and unrelated controls kept the ordinary replies.
+
+The 029 binary and the 030 `--029` control matched on both streams
+in 39 CLI replays. In the active arm, the ten earlier replies and
+the rendered plays through 63 on the last turn also matched.
+Without `--episodes`, all 209 ordinary sessions, 1,138 replies,
+matched the archived 029 output and traces.
+
+README holds 309 replies, zero verbatim matches. The independent
+check finds 156 in two ordered pieces of a single answer. All six
+additions here replayed in the release CLI and cleared both checks.
+
+Next, take the broken feather back through all 63 plays. Was there
+a whole sentence about the subject in that very draw? Count the
+absent openings, the broken continuations and the lost intact ones
+separately. Keep the reworded questions and fresh subjects in view.
+
 ## 029 · Night rain · 27 December 2026
 
 > The night was quiet.
