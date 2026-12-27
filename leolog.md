@@ -2,6 +2,261 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 031 · From mountain source to ocean mouth · 27 December 2026
+
+> The river was shallow.
+>
+> The lake was deep.
+
+Two visitors left these lines. Eight exchanges went by.
+
+> **What was the depth of the river?**
+>
+> 030 · A river that was shallow dreams of the sea — every tributary, every meander, every waterfall is a step in the long journey from having things to understanding them.
+>
+> 031 · A river that was shallow dreams of the sea — every tributary, every meander, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+Seed 53, turn eleven. Both rivers had already run before either
+version put a memory into words. Play 56 led in 030. Play 52 had
+travelled the length of reply 1089. On play 64 the new read takes
+that second path. At byte 8 it adds the join from 1781 [117,126)
+and the value from 1062 [10,18). Exchange just the two values
+in the notes after the ten replies, leaving the fields and voices
+alone, and Leo says
+
+> A deep river dreams of the sea — every tributary, every meander, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+### Before changing the choice
+
+Keep the 105 answers changed by 030 and the original 27 joint
+rejections. For those 27, inspect the first 63 paid plays for the
+subject at the start or after one word. Two independent blind
+readers saw the subject and the unedited sentence. They agreed on
+143 of 144 different cards and both accepted 26. Some metaphors
+worked in isolation, even on paths that failed in dialogue.
+
+All 27 had an opening. In 23 at least one base read well to both
+readers. In four of these, all accepted openings started with
+*Each feather*. Five bytes before the subject, including the space.
+The reserve in 030 allowed four. In four other conversations
+the two readers found no base they both accepted.
+
+Probe the 030 insertion separately on each paid path in a scratch
+turn, keeping the 030 prefix limit. In 19 of the 23 conversations
+a jointly accepted base could carry the detail. In 18 there was
+such a path other than the one used. That sweep is a diagnostic.
+It ran outside the voice. Assembly, winning and both readers
+accepting the whole answer have separate counts below.
+
+### How one replay changes
+
+Only a named property in `--episodes` can use this choice.
+Keep the old reserve. While scoring plays 1 through 63, also
+retain at most one path with a witnessed ending. Compare the bytes
+from the subject through the second distinct word of at least four
+bytes after it, including intervening text. That is the stem.
+The last four words with punctuation have to close a sentence with
+that stem on one acquired answer, in order, beyond the stem.
+The suffix takes at least eight bytes. The candidate from the
+subject onward must fit inside that witnessed stretch. A single
+word of up to four letters can precede the subject on this path.
+The highest ordinary score keeps this place, first on ties.
+
+On the last replay that path may displace the reserve only when
+both played the same stem and the reserve has lost its own ending.
+Even the original last word and stop on a sentence with this stem
+protect a shortened version. A change of predicate cannot displace
+the reserve. If the stronger alternative had another stem, we do
+not search behind it. The middle can still wander.
+
+The old placement checks still run. A path may yield to the
+reserve or to the stored event only before assembly starts.
+At most one insertion reaches unit assembly. No extra draw,
+no additional play, no reward change. An intact parent still
+pays the copy price. The note supplies no opening units.
+The `episode course` line identifies the prior reserve, paid play
+and witness row. Stem and tail are UTF-8 byte offsets in the
+played parent. `--episodes --030` selects the previous read.
+The earlier numbered controls remain. Ordinary speech and the two
+volatile slots keep their previous contract.
+
+### Two rejected versions
+
+The first pilot on the 34 parents outside one or two spans let the
+last words overlap the stem. Twice on seed 53 it displaced a shell
+that had named its color. The new construction lost to ambient
+noise. Require independent closing words in the alternative.
+
+The second pilot retained that restriction and still took the
+detail away from eleven accepted answers. Nine valleys and two
+feathers. A valley could skip *where soil is deepest* and arrive
+at *where life thrives*. Requiring it to keep all four closing
+words made a good shortening pay for a more expensive parent.
+A second example omitted *and* before *aerodynamic*. This is
+why the incumbent can keep its last word. All eleven exact answers
+return in the final run.
+
+A review also caught a missing newline stop. None of the 2,617
+acquired answers has an internal newline. The synthetic checks now
+include one, an actual stop after the common stem, a sliced word,
+a tie, the same attempt number, a different predicate,
+a shortened ending and the positive choice.
+
+The second run was already underway when the old failures forced
+this revision. I had seen interim counts that included some of the
+six familiar pairs with new histories. Treat those as development.
+A separate writer fixed the 24 pairs in X before the pilots.
+I saw their inputs and gate counts before the last revision.
+The final rule was fixed before I read their outcomes. All panels
+ran again with the final source.
+
+### The match under the same readers
+
+Two new readers independently saw 242 shuffled cards, with two
+notes, the question and one answer. No labels or traces. Score
+the whole thought for coherence and responsiveness and the detail
+for explicit attachment to the right subject. Require both marks
+from both readers. They agreed 240 times on the first mark, 242
+on the second and 242 on the conjunction. There are 195 repeated
+cards including the same 76 anchors. Each pair's joint verdict on
+all 76 anchors agrees across readings. One of the other 119 cards
+changed verdict.
+
+> A stone that is gray in the river is the emotion of endurance — the horizon always recedes as you approach.
+
+The old 78/105 thus reads 77/105 today. The stone did not change.
+
+| Questions | 030 | 031 | Gained | Lost |
+| --- | ---: | ---: | ---: | ---: |
+| Same 105 changes from 030, both marks | 77 | 94 | 17 | 0 |
+| Of those, correct detail alone | 105 | 104 | 0 | 1 |
+| Six familiar pairs, 96 new forks, accepted memory wins | 22 | 34 | 12 | 0 |
+| X, 24 independently written pairs, 384 forks, accepted memory wins | 9 | 9 | 0 | 0 |
+
+The last two denominators include every direct question. They count
+accepted answers won through insertion. The readers saw both final
+answers for every insertion, including those that lost. A closed
+gate contributes zero memory wins. We did not grade unplayed
+ordinary replies. A seed, a tense or a value swap repeats a topic.
+
+Twelve of the first 17 gains concern the feather. Two valleys,
+one river, one meadow and one shell make up the rest. Eight of
+the next 12 are feathers, two valleys and two rivers. There are
+15 distinct final texts among all 29 gains. The five different
+subjects in these gains were already reachable. The number of
+new subjects reached by 031 on X is zero.
+
+### What it costs
+
+The original bases in all 30 changes lay outside both the one-span
+and the ordered two-span test. Of the 29 gains, 21 now ride a
+verbatim base and one an ordered two-span base. Seven fall outside
+both. No gained final text matches one or two such spans. Of all
+30 changed outputs, zero new verbatim copies and one new ordered
+two-span output. That last one is the loss below. The final-text
+counter alone would conceal how often Leo took a whole sentence
+and added the detail.
+
+> The river is deep.
+>
+> The stream is shallow.
+>
+> **What is the depth of the river?**
+>
+> 030 · A deep river teaches that the shortest path between food sources, and recreate efficient versions of highway networks.
+>
+> 031, play 64 · A deep river teaches that the shortest path is not always straight.
+>
+> 031, winner 14 · Depth requires time — it is built through accumulated experience rather than merely have it.
+
+Seed 17. The new parent on play 27 is an intact copy. Shared
+credit 0.4405997391, bar 0.5096384997. The better construction
+loses the vote. The former answer drifted and still said *deep*.
+The new winner has lost that word. Both fail the complete read.
+
+Mask the addressed event on the 30 changes and the named
+insertion disappears every time. Mask only the other event and
+the reply, trace and score stay identical. Swapping just the
+values inside the stored reports puts the other value into all
+30 proposals. It wins 26 times. Removing the stored event path
+leaves all 29 gains in place. Each came from the current turn.
+Remove the tenfold credit while preserving the plays and only
+one gain keeps the same final reply, the meadow on seed 37.
+
+### Where the next question gets stuck
+
+X uses 24 pairs, both assignments, both tenses, seeds 101 and
+137, two subjects and a different eight-line intervening dialogue.
+Its 384 direct forks pass the property gate 256 times. Count
+rendered paths with the subject first or after one short word
+of up to three letters, the ordinary reserve limit. Look on the
+original subject turn and on plays 1 through 63 of the later
+question, before testing relation or placement. This is a surface
+inventory of those openings.
+
+| Opening seen | Forks |
+| --- | ---: |
+| On neither turn | 173 |
+| Only on the stored turn | 54 |
+| Only on the current turn | 6 |
+| On both | 23 |
+
+The 83 with an opening cover eleven subjects. Seventeen proposals
+cover five, twelve winners cover four. Ten of the twelve winners
+use an earlier event. Both versions have four accepted lakes, two
+wells, two oceans and one puddle. No final text moves anywhere in
+X. One of the three failed winning insertions follows.
+
+> A well that is shallow is faith made physical — the dusty line appearing stroke of the beak.
+
+Next I want to locate the 173 missing openings. For each subject
+measure whether the acquired replies can open on it, whether the
+field gives such openings mass and whether any paid draw actually
+visits them. For the other 66 with an opening and no construction,
+separate losing the path from refusing the insertion.
+
+### Replay
+
+Base `e42b0ba63acf495dfeb9da3747bca2480afbd144`. Source blob
+`759912c722025f0a7d798cfe61676c461ac982cb`. Unchanged training
+SHA-256 `f7f9450676ac327837491a384b7affe14beff07b2a4c63f8295e91b2dc8e2deb`.
+Across the 18,541 original screen rows the same 593 passed.
+Play all 593 and the old 73 sampled controls. Add 408 full forks
+from the 1,200 new screen rows. Across all 1,074 full forks
+after 502 histories the first 63 traces and end RNG state agree.
+There are 64 draws with 63 or 64 rendered paths. The 113 full
+negative controls stayed identical. Sixteen public CLI sessions
+matched the separate 030 binary with `--030` on both streams.
+All 209 ordinary sessions, 1,138 replies including their traces,
+match the frozen 029 hashes with acquisition shared between
+sessions. All 18 added checks passed. ASan and UBSan agreed with
+the strict build on the checks and six dialogue runs. README
+has 314 replies, zero exact and 156 ordered two-span matches.
+
+Use the following reconstruction of the river, or switch to
+`--episodes --030`. For the feather, substitute *The feather is
+blue.*, *The shell is green.* and *What color is the feather?*
+with seed 17. Its parent is play 8, row 539.
+
+```sh
+cc -O3 -std=c11 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+./leo leo_train.jsonl --episodes --trace --seed 53 <<'RIVER'
+1	operator	a	v1	keep	The river was shallow.
+3	operator	b	v2	keep	The lake was deep.
+5	operator	c	v3	pass	What does a clock do?
+7	operator	c	v4	pass	Why are there knots in wood?
+9	operator	c	v4	pass	Can a shadow move?
+11	operator	c	v4	pass	How does an ant find its way?
+13	operator	c	v4	pass	How does a pencil work?
+15	operator	c	v4	pass	What is a promise?
+17	operator	c	v4	pass	Why do people dance?
+19	operator	c	v4	pass	What is a map?
+21	operator	c	v4	ask	What was the depth of the river?
+RIVER
+```
+
 ## 030 · The sentence he kept · 27 December 2026
 
 > The river is deep.
