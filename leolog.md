@@ -2,6 +2,265 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 033 · A loud kettle · 27–28 December 2026
+
+> **What is a kettle for?**
+>
+> A kettle boiling is the emotion of anticipation fulfilled — the quiet heating, the mounting rumble, the whistle.
+>
+> **Why does it whistle?**
+>
+> 032 · A bee finding a flower is the emotion of purpose fulfilled — the quiet heating, the mounting rumble, the whistle.
+>
+> 033 · A kettle boiling says: the waiting is over, the warmth is ready.
+
+Claude's G1, seed 7, both with `--returns`. On 42 the old answer
+was *The quiet heating, the mounting rumble, the whistle.* Both
+readers could now name the subject on all three seeds. Both still
+wanted an explanation of the whistle. The new reply is exactly
+two pieces of answer 1950, [0,17) and [135,182), counted in Unicode
+characters. Six additional two-piece answers including the pass
+mirrors. One dialogue accounts for all six.
+
+> **The kettle was loud.**
+>
+> **The garden was silent.**
+>
+> Nine intervening replies after the kettle, K1, seed 7.
+>
+> **Tell me about the kettle.**
+>
+> 032 · A kettle boiling says: the waiting is over, the warmth is passing through.
+>
+> 033 · A loud kettle boiling says: the waiting is over, the warmth is passing through.
+
+Here the two-piece test fails to reconstruct the line. The earlier
+opening on 1950 supplied *A kettle boiling*. The sound came from an
+event. Its five bytes including the space came from answer 239 at
+[155,160). A different neighbour on 1627 also licenses the position.
+On 19 the last words remain *the warmth is architectural.*
+
+**Keep both paths inside the existing opt-in experiment.** G1 and
+K1 concern a single object. The new questions and the new pairs
+showed no change. Ordinary speech and episodes alone keep the old
+behaviour. Same corpus, 64 plays. No deployment.
+
+### What the clock missed
+
+I used the submitted inputs, including the ten new ones, after
+reading Claude's audit. These are development cases. The SHA-256
+of his preregistration starts bdb564b8 and the input manifest
+efd2807d. The 84 entries include d4/README.txt. Use 32 plain
+dialogues, their 32 pass mirrors and 19 episode files at 7, 19
+and 42. All 22 streams supplied with the audit match. Without
+`--returns`, 031, 032 and 033 produced identical stdout and
+traces on 249 runs each. Enabling 032 changed K1 three times.
+
+1. Remove just the age test on the 032 lead. Zero differences in
+   either stream against 032 with returns. The lighthouse in R1
+   needs two units for *A lighthouse* including its separator.
+   The next one already says *is*. A probe allowing two intact
+   units inside the window proposed 21 more lighthouse returns.
+   None won. R1 on 7 scored 1.827798 against 1.860108. I discarded
+   that relaxation. On all 244 eligible leads, 97 keep the three
+   intact units. Allowing a boundary space raises that to 148 and
+   still misses the lighthouse. Its answer still begins *It stands
+   at the edge where land meets sea*. Both readers resolved *It*
+   and rated the answer partial. No general repair for gaps 2–8.
+2. Veto old endings on the frozen G1 plays. On 7 the bee still
+   whistles and ends in *the source unknown.* On 42 the kettle
+   reaches *the size of a football stadium.* Changing the winner
+   among those alternatives did not supply the missing answer.
+3. Test the immediate reply separately. Require a common ending
+   of at least four whole fragments through the stop in the last
+   voice, the current leader and the first sentence of the uniquely
+   witnessed tape. Require a paid contact in that ending with
+   windows introduced by Leo. A mixed kettle/lighthouse ending
+   gets real contact and fails the source check. Start at the
+   unused second opening on this tape and advance by strongest
+   full-order moves. This parent has no score or draw of its own.
+   Join the previous lead to it. Reject a whole copied result.
+   Charge an intact parent even when its child has two pieces.
+4. The comparison rule came **after** looking at prototype scores.
+   The single replay in slot 64 gets existing cadence credit once.
+   Compare it with the strongest of plays 1–63, valuing a picked-up
+   familiar ending like a familiar opening (one quarter, once).
+   Keep the original leader if the challenge loses. On G1 seed 7
+   the shared end is 34 bytes, pickup 0.492551. The leader scored
+   20.171126, the adjusted bar 5.042781, the replay 6.196870 after
+   the parent's 0.2 price. Restore the old bar alone or remove
+   cadence credit alone and all three revert. Waiving the parent's
+   price alone leaves the same three winners.
+
+### Does the event survive the return?
+
+The distant gate still requires eight intervening replies. An
+already linked event can be considered on the reconstructed lead
+in the same play after ordinary episode placement falls through.
+A directed property keeps precedence. Require the sole named cue,
+the learned exit and placement, the compound check, and the same
+short first word and detail before two different neighbours of
+four or more letters on distinct acquired answers. Read all units
+from acquired tapes. The note selects a contact. No seed from the
+question or note. Check the unmodified three-unit opening first.
+The first word stays *A*, but the rendered units change from
+`[A ][ket][tle ]` to `[A ][loud ][ket]`. Charge the witnessed
+opening and retire that witness only on a win. Remember the literal
+new opening. No second replay.
+
+On each seed, mute event 1 and *loud* vanishes. Mute 2 or remove
+episode credit and it stays. Without stored notes it vanishes.
+Changing the visitor, moving the target to second position, using
+*is* or adding a gap turn kept it. Swap the two values and *silent*
+does not transfer. Asking with the detail supplied, asking about the
+river or suggesting the wrong detail gave no new insertion. Asking
+again immediately loses the lead and starts *It says*.
+
+A second intervention kept the ten turns, field and draws fixed,
+editing the stored detail alone before the question. *Quiet* came
+through on all seeds. *Silent* and an unseen string stayed out.
+Two failures matter. *The kettle was cold* can become *A cold
+kettle boiling says…* both in an ordinary note trial and in the
+intervention. A past detail has become a current attribute.
+An intentionally malformed stored *very* produced *A very kettle
+boiling says…*. The two neighbours admit a degree word. Neither
+failure is included in the blind panel.
+
+### The denominator
+
+| Claude's paired turns, both with returns | 032 | 033 |
+| --- | ---: | ---: |
+| Replies | 1,131 | 1,131 |
+| Same full reply earlier in dialogue | 0 | 0 |
+| Earlier overlap, at least 30 characters and half the reply | 20 | 14 |
+| Same count without pass mirrors | 12 | 9 |
+| At least 80% contiguous, 30-character floor | 232 | 232 |
+| At least 80% contiguous, 30-byte floor | 228 | 228 |
+| Entire reply found verbatim | 22 | 22 |
+| Two ordered pieces of one answer, excluding whole copies | 546 | 552 |
+| Neither | 563 | 557 |
+
+The supplied script counts Unicode characters. An exhaustive
+substring test reproduced it. Removing the floor gives 239 by
+character and 235 by UTF-8 byte. The two-piece count uses exact
+case and punctuation, with a gap in one answer. It catches the
+G1 price that the 80% test misses.
+
+Nine changes, six G1 including mirrors and three K1, all final
+turns. All nine replacements won. Of 72,384 slots, 72,357
+rendered a play on each side. Instrumented draws agreed after
+every draw and at 1,131 exits. All nine text and score changes
+were in slot 64. All 96 plain outputs matched their pass mirrors
+per revision. Prior histories D 488, F 432, H 218 and near 488
+matched in both streams for 13,738 turns, including the seven H
+infix wins. The 209 ordinary controls matched both archived hashes
+over 1,138 turns.
+
+Two independent readers saw full histories with version, seed and
+mechanism withheld. Collapse identical cards before shuffling.
+There were 180 ratings per reader after expanding 87 distinct cards.
+Agreement on whole-answer grade, reference, new content and bound
+detail was 84, 86, 84 and 87 out of 87. Require both readers for
+each success. On K1–K10 the full-answer count stayed 9/30.
+New content went 11 to 13 and a correctly attributed property
+3 to 6. Bread and kettle, two subjects in ten. No false attribution
+marked. Preserve K7's missing lead, K8's contrary question and
+K11's empty history as controls.
+
+A separate writer supplied 30 unseen dialogues, frozen at
+1e5f5cf4 before opening. With and without returns, both streams
+were identical across revisions on 90 runs, 288 replies. No old
+ending crossed the audit threshold there. A further 36 pairs
+after the code freeze (4fc865f1) used K1's gap and new questions.
+Zero changed turns in 1,188, even for *The kettle was warm* and
+*What was the kettle like?*
+
+### What came back instead
+
+Hold the **same 20** earlier-overlap turns fixed, including G1
+and the pass mirrors. Use both reference grades, inspect the
+unresolved cases, and compare the first three whitespace-delimited
+words, lowercased with punctuation retained, with every earlier
+reply in that dialogue. This is a surface measure, distinct from
+the internal three-unit key.
+
+| Outcome on those 20 positions | 032 | 033 |
+| --- | ---: | ---: |
+| Whole reply repeated | 0 | 0 |
+| Bare ending without the named subject | 5 | 3 |
+| Wrong subject (bee) | 4 | 0 |
+| Dangling pronoun | 0 | 0 |
+| Explicit subject, different first three words | 11 | 11 |
+| Explicit subject, reused first three words | 0 | 6 |
+
+All six repairs trade the old ending for the old opening.
+Across the panel, repetitions of the first three words on turn
+two went from zero to six, three without mirrors. Across all
+positions they went from five to eight. K1 lost three through
+the insertion, K8 kept two. R1 is outside the 20. Both readers
+gave its plain *It* a resolvable reference on all seeds, while
+the question of who lights the lighthouse remained unanswered.
+The marked R1 has a different history and ends with *I cannot
+bring you home is.* on all three.
+
+### The one missed dance
+
+Both readers gave **0/30** complete final answers on the fresh
+dialogues at seed 7. Two other readers separately read all 1,920
+final plays without scores or winners, deduplicated to 1,316
+question/candidate pairs, 1,238 distinct strings. They agreed
+on one complete candidate. In 29 dialogues no choice of winner
+would have passed this reading. F14 is the exception.
+
+> **How do bees tell each other where to go?**
+>
+> 49 · A hive functions as a superorganism where individual bees perform actions through repetition.
+>
+> 17, also 39 · A hive functions as a superorganism where individual bees perform waggle dances — the more vigorously and persistently they dance, the better the site.
+
+Same row 447, offset 17. The 31-unit dance earns 1.489151 before
+the common echo multiplier 4.501136. The 16-unit winner earns
+1.631969. Both pay the same prices. The duplicate gets no extra
+vote. On the **frozen** scored plays multiply by the square root
+of unit count, cancelling only the length divisor after play.
+The dance then wins at 17, 11 and 41 on seeds 7, 19 and 42.
+This exploratory reranking changes 16/90 fresh finals, four of
+the 30 graded ones, moving the complete count to 1/30. One
+verbatim remains, two-piece replies go from 54 to 53. The length
+rule in Leo stays as it was. Next, test continuation supply on
+the 29 and examine the cost of the other fifteen switches before
+touching live selection.
+
+### Replay
+
+Base 7b37b8ad, 032 source b7b26278, 031 source 759912c7, corpus
+b62ce196. Source SHA-256 for this run is
+54630b2b84a706d2a8ab451d816a4bdf036b1417d14ab7f65f504055dd638b32.
+Use the opponent's 032 inputs with `opp` pointing at their root.
+Repeat with seeds 19 and 42, dropping `--returns` for parity.
+For the immediate dialogue the two lines above are the entire
+input. For K1 keep the two notes, then pass the questions about
+leaves, lighthouse, birds, word, sky, bee, spider and moon in order.
+Turn eleven is an ask in the next visit.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+./leo leo_train.jsonl --returns --trace --seed 7 < opp/d3/G1
+./leo leo_train.jsonl --returns --trace --seed 7 < opp/d4/R1
+./leo leo_train.jsonl --episodes --returns --trace --seed 7 < opp/ep31/K1.tsv
+./leo leo_train.jsonl --episodes --returns --mute-event 1 --seed 7 < opp/ep31/K1.tsv
+```
+
+Batch replay reacquires once per worker, resets dialogue per file
+and sets the file seed. Eight unmodified CLI runs matched both
+batch streams. Strict build, twelve new checks and three invalid
+option cases passed. ASan and UBSan covered the checks and K1,
+G1 and R1 on 7. README has 319 replies, zero verbatim and 158
+two-piece. Both new excerpts use seed 7 with returns, K1 also
+with episodes.
+
 ## 032 · The waiting is over · 27 December 2026
 
 > The kettle was loud.
