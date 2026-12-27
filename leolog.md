@@ -2,6 +2,303 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 032 · The waiting is over · 27 December 2026
+
+> The kettle was loud.
+>
+> A kettle boiling is the emotion of anticipation fulfilled — the quiet heating, the mounting rumble, the whistle.
+
+Nine replies later, on turn eleven of Claude's K1, seed 7.
+
+> **Tell me about the kettle.**
+>
+> 031 · It says: the waiting is over, the warmth is passing through.
+>
+> 032 with `--returns` · A kettle boiling says: the waiting is over, the warmth is passing through.
+
+The old leader supplied every byte after *It*. The first 16 bytes
+of reply 1950 had already been spoken. Play 3, offset 25, gave the
+continuation. Play 64 put the two together. The word *loud* never
+came back. On seed 19 he says *the warmth is architectural.*
+
+**Keep this switch off by default.** The experiment changes who
+speaks a line. On the fresh pairs it reached no new subject.
+On familiar ones it cost an earlier closing even when the new
+play lost. The ordinary binary and `--episodes` keep 031 behaviour
+unless explicitly asked for `--returns`. No deployment.
+
+### The missing openings from 031
+
+Take all 256 property-eligible forks of X. Keep the previous
+surface count on the stored turn and plays 1 through 63 of the
+question. For the 173 misses, walk the acquired replies from
+offset zero with `after_sentence`. There are 12,257 starts on
+2,617 tapes. Look for the subject at the front or after one
+word of one to three letters, followed by a space. Count
+whole words elsewhere with ASCII letters and digits.
+
+| First available evidence | Forks |
+| --- | ---: |
+| Played on at least one of those turns | 83 |
+| A preferred opening exists but neither turn showed one | 5 |
+| Only a different sentence start qualifies | 16 |
+| Word inside an answer, no such opening | 48 |
+| Word missing from the acquired answer side | 104 |
+
+The five are *chalk* and *well*. The sixteen are *mine* and
+*broccoli*. The forty-eight are *brook, carrot, coal, gorge,
+sapphire, trench*. The last 104 share thirteen subjects.
+For 152 of the 173 missing openings, choosing a different
+stored sentence beginning under this test cannot supply one.
+
+### Paying for a subject already spoken
+
+Learn a frequent pair of short words at the start of sentence
+two. Its second word must also follow one to three words at
+the start of sentence one, including a word of at least four
+bytes. One vote per tape. Require four votes and twice the
+runner-up. Here the pair is *It is*. The second sentence can
+then continue with a different verb. This admits 244 tapes
+with 235 distinct leads. No list of subjects or pronouns in
+the new speaking path.
+
+The 256-place voice ring keeps one extra 64-bit fingerprint
+per answer, through the shared predicate, only for a witnessed
+opening at offset zero. It stores neither a caller nor a row
+number. Check the most recent matching three-unit opening.
+Require eight intervening spoken replies, the same fingerprint,
+a whole charged word in the lead and the standing play at
+the second sentence opening of that tape. A restart cannot
+supply it. A directed property, a successful insertion, a
+prior return or an active follow-up retains its place.
+
+Rebuild the lead from acquired units. Its first three units must
+survive the cut intact. Reuse the standing continuation after
+the short word and require a complete ending. Check the rendered
+bytes on both sides. The familiar opening pays one quarter.
+A verbatim parent still pays its copy price when the new text
+escapes that test. No extra bonus. This uses the last replay
+instead of that slot's previous work. No extra draw, 64 scheduled
+plays, No Seed From Prompt. In the kettle distance test, seven
+intervening replies kept *It*, eight, nine and ten restored
+the subject.
+
+### Opponent inputs and two interventions
+
+Claude reported unchanged replies across 029, 030 and 031.
+I first worked from his descriptions. R is that reconstruction,
+including my own eight intervening questions. The speaking
+code was frozen before the original inputs arrived. The only
+subsequent change to that code file was in `main` to put the
+experiment behind the switch.
+
+Then his archive arrived. Verified `PREREG_031.md`
+(`a5f548d7…`), `INPUTS_031.sha256` (`ca0d93e8…`), the generator,
+all eleven original K files, B1–B3 and G7. Ten more dialogues
+from `PREREG_022.md` matched their individual input hashes.
+That gives 25 of 35. E1–E4 and G1–G6 have hashes only here.
+The separate 031 CLI exactly reproduced all four supplied pairs
+of stdout and stderr on seed 7, K1, K2, K7 and K11.
+
+On seeds 7, 19 and 42 those 25 inputs give 75 sessions and
+444 replies. Default 032 matches 031 on both streams throughout.
+With `--returns` only three final replies change, all K1.
+The old leaders were 3, 7 and 17 respectively. All three now
+win through play 64. All 42 ordinary sessions including the
+four short returns on three seeds stay fixed. Make every K
+event `pass` and the same three answers change. Across the 75
+sessions, 28,409 plays rendered out of 28,416 slots on each
+side. The four source traces each have all 704.
+
+On K11, seed 7, I count **53** of 64 lines beginning with the
+kettle on turn eleven. The report says 54. The supplied trace
+has exactly 53 lines with the word anywhere on that turn.
+K11 also changes the first two questions. To hold the words
+fixed use the following interventions on K1–K10, all-pass
+speech, three seeds. The ordinary pilot arm reproduced the
+real replies and the final play texts for both pass and ask.
+The interventions use the same words and turn numbers with
+internal placeholder event labels.
+
+| Treatment | Repeat | Old tail | Pronoun | Subject | Other | Exact | Two spans |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 031 | 0 | 3 | 6 | 7 | 14 | 3 | 13 |
+| Last eight openings during hearing only | 0 | 6 | 0 | 6 | 18 | 3 | 17 |
+| Last eight also during speech and pricing | 11 | 0 | 0 | 4 | 15 | 3 | 24 |
+| Hear both notes without speaking on them | 0 | 0 | 0 | 14 | 16 | 3 | 22 |
+| 032 with `--returns` | 0 | 3 | 3 | 10 | 14 | 3 | 13 |
+
+The first five columns are exclusive, in order. Tail means
+a case-insensitive suffix of at least 24 characters. Pronoun
+counts an initial *It, They, He, She, This, That, These, Those*
+regardless of whether the reference is clear. A single short
+word may precede the subject. The last two columns count a
+verbatim substring of one corpus message, then two ordered
+spans of one answer separated by a deletion. In the silent
+trial there are only eight earlier replies to repeat.
+
+Seed 7 on K1 goes from zero kettle starts to 40 by shortening
+the history during hearing. The winning reply is *The quiet
+heating, the mounting rumble, the whistle.* Shorten it during
+speech too, or suppress both initial replies, and 52 starts
+give the very sentence Leo spoke on the original first turn.
+The silent arm doubles subject starts across the panel and
+adds nine two-span copies. I kept both notes audible.
+
+Two fresh readers scored the 30 distinct shuffled K cards.
+They agreed on 25 whole-response scores, all 30 bindings
+and all 30 novelty labels. Across K1–K10 each version gets
+8/30 jointly coherent answers, 10/30 with new content, and
+3/30 successful bindings, all of them K10. One of ten subjects,
+zero of the nine new ones. No false binding flagged, K11 stays
+clear. At seed 42 either muting event 1 or removing episode
+credit returns bread to ordinary speech. Both leave K1 and K7
+alone.
+
+**Two remaining failures, seed 7.** K7 has 29 openings with
+*Night rain* among its 64. The winner, play 6 on row 1943,
+loses 43 bytes at restart.
+
+> The sound surrounding the house, the darkness doubled by cloud and water, and sleep arriving easily because the world has narrowed to the sound of falling water.
+
+This is the end of his first reply. The tape has one sentence.
+The five-word note also exceeds the short statement form.
+K2 still opens on a lamprey when asked about a lamp. Whole
+*lamp* occurs in zero acquired questions and one acquired
+answer, *lamprey* in one of each. The new return refuses that
+partial lead. The first topic error survives.
+
+> It attaches to other fish with a suction-cup mouth lined with teeth with a tang of sweetness.
+
+### Who won the last play
+
+D asks each of the 244 tapes its training question, waits
+eight exchanges, then asks about the lead on seed 7. A separate
+fork asks about a compass. Of 244 first replies, 201 show the
+eligible lead and predicate. Seventy proposals use play 64,
+25 win. Five more answers change when the proposal loses.
+Subject openings rise from 46 to 71. Exact copies go from
+21 to 20, ordered two-span copies from 104 to 109. Two exact
+answers became two-span copies and one new exact copy won.
+Four of the 25 winning proposals inherited an exact parent.
+The 244 compass answers stay fixed.
+
+Two independent readers saw 195 shuffled cards including
+losing proposals and unchanged controls. They agreed on 189
+coherence, 190 novelty, 190 reference and 187 combined
+decisions. Full acceptance requires both readers to find
+a coherent answer, new relevant content and a clear referent.
+
+| Changed outcomes on D | Cases | Both accept 031 | Both accept 032 |
+| --- | ---: | ---: | ---: |
+| Old winner's continuation under its spoken subject | 17 | 5 | 5 |
+| New subject and a different continuation | 8 | 0 | 2 |
+| Replacement lost, previous play 64 displaced | 5 | 0 | 1 |
+
+All three gains displaced an old winning play 64. The Pacific
+Ocean and narwhal are two-span deletions. The coconut crab is
+a verbatim parent that wins on play 2 after its rival disappears.
+Zero new full acceptances outside these copy classes.
+The kettle gets coherence on both sides and novelty on neither.
+The three new acceptances and one loss of coherence take that
+separate count from 7 to 9.
+
+> **Tell me about a narwhal.**
+>
+> 031 · An icicle is water frozen in the act of leaving the sea.
+>
+> 032 · A narwhal is the unicorn of the sea.
+
+Row 1146, code points [0,13) and [190,213). The loss on D2005
+matters even though the full test already failed on novelty.
+
+> **Tell me about planting a tree.**
+>
+> 031 · It is an investment in a future you can't prove.
+>
+> 032 · It is an investment pays returns.
+
+The new proposal lost. Play 2 remained. On D380 the proposal
+itself wins with *during the consolidated through thousands of
+repetitions.* A good subject can still lead a broken sentence.
+
+### Outside those tapes
+
+R changes just the kettle on all three seeds. In R the old
+seed-7 winner was 15. The first note there was *warm*. The
+copy counts on R differ from K. In one rejected combination
+of opening, restart and pricing changes the kettle ends
+*the atom would be the size of a football stadium.*
+
+F was written independently and frozen before the outcome
+test. Thirty-six pairs, seeds 7 and 42, three forks per
+history. **0/216 changes with pass, 0/216 with ask.** Four
+subjects occur in eligible leads. None of those leads came
+through with its predicate on turn one. No detail was inserted.
+On the 502 archived histories from 031, 46 had a matching
+surface lead and predicate in the first two replies. Replayed
+those 46 histories and 109 questions in both modes. No changes,
+all seven winning insertions retained.
+
+Across the 1,204 comparisons in R, F, D and this historical
+subset, prefixes, rendered plays 1–63 and final RNG states
+matched. With the switch on, all 209 ordinary sessions and
+their 1,138 replies and traces matched the frozen 029 hashes
+used in 031. Strict C11 build, 12 new subject checks, five
+rejected flag combinations. ASan and UBSan matched the checks
+and two complete dialogues. README has 317 replies, zero
+verbatim and 157 two-span matches.
+
+### Replay
+
+Base `2fa5a46688575c314ae27fff4a500e3d4b6bb4b2`. Source blob
+`b7b26278840140f5db2ef2fc8f7d4b1b59546c22`. Training SHA-256
+`f7f9450676ac327837491a384b7affe14beff07b2a4c63f8295e91b2dc8e2deb`.
+
+```sh
+cc -std=c11 -O3 -Wall -Wextra -Wpedantic -Werror leo.c -lm -o leo
+./leo --check
+./leo leo_train.jsonl --quotes README.md
+./leo leo_train.jsonl --episodes --returns --trace --seed 7 <<'KETTLE'
+1	operator	oleg	v1	keep	The kettle was loud.
+2	operator	oleg	v1	keep	The garden was silent.
+3	operator	oleg	v1	pass	Why do leaves change color?
+4	operator	oleg	v1	pass	What is a lighthouse for?
+5	operator	oleg	v1	pass	How do birds find their way?
+6	operator	oleg	v1	pass	What is a word?
+7	operator	oleg	v1	pass	Why is the sky blue?
+8	operator	oleg	v1	pass	What does a bee do all day?
+9	operator	oleg	v1	pass	How many legs does a spider have?
+10	operator	oleg	v1	pass	What is the moon made of?
+11	operator	oleg	v2	ask	Tell me about the kettle.
+KETTLE
+```
+
+Remove `--returns` to replay 031. For the other two README
+exchanges use the same eight intervening lines below.
+Serenity starts with `what is serenity` and ends with
+`Tell me about serenity.` instead of the two narwhal questions.
+
+```sh
+./leo leo_train.jsonl --returns --seed 7 <<'NARWHAL'
+What is a narwhal?
+How does a clock work?
+What causes thunder?
+Why do leaves change color?
+How does a pencil work?
+What is a promise?
+How do bees find flowers?
+Can a shadow move?
+What do mirrors do?
+Tell me about a narwhal.
+NARWHAL
+```
+
+Next compare leaving the last play free with spending it
+on a return. Count a gain only after checking the continuation,
+its old rival and the source of every word. In particular,
+look for a continuation about the sound the visitor heard.
+
 ## 031 · From mountain source to ocean mouth · 27 December 2026
 
 > The river was shallow.

@@ -40,6 +40,7 @@ static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoi
 static int no_reprise, no_cadence, whole_credit, no_return_credit;
 static int cut_echo, restore_price, no_bridge;
 static int short_read, read_028, read_029, read_030, no_episode_credit;
+static int no_subject_return;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -902,6 +903,7 @@ static uint64_t identity(const char *text) {
 typedef struct { uint64_t path, opening; } Spoken;
 typedef struct {
     Spoken recent[SAID];
+    uint64_t named[SAID]; /* Fingerprint through a witnessed predicate. */
     size_t next, used;
 } Voice;
 
@@ -913,6 +915,7 @@ static uint64_t opening_key(const uint32_t *unit, size_t n) {
 }
 
 static void remember(Voice *voice, Spoken spoken) {
+    voice->named[voice->next] = 0;
     voice->recent[voice->next] = spoken;
     voice->next = (voice->next+1) % SAID;
     if (voice->used < SAID) voice->used++;
@@ -4828,6 +4831,148 @@ static int tape_fragment(Draft *d, const Pair *p, size_t begin, size_t end, int 
     return unit_fragment(d,p->tape,p->n,begin,end,split);
 }
 
+/* A short beginning of sentence two can stand where a longer
+ * beginning of sentence one stood. Learn the most frequent such
+ * pair of short words. Its second word must have followed one to
+ * three words on the same tape. Each tape votes at most once. */
+typedef struct { size_t width, through, second, skip; } Subject;
+static Subject subject[MAX_ROWS];
+
+static uint32_t short_word(const char *s, Fragment f) {
+    if (f.end-f.start >= ORDER) return 0;
+    uint32_t key = 0;
+    for (size_t i = f.start; i < f.end; i++) key = (key<<8) | fold(s[i]);
+    return key;
+}
+
+static Subject before_word(const char *s, uint32_t word) {
+    Fragment f = {0};
+    int long_word = 0;
+    for (int k = 0; k < ORDER; k++) {
+        size_t pos = f.end+(k != 0);
+        if (!next_fragment(s,&f) || f.start != pos || s[f.end] != ' ') break;
+        if (short_word(s,f) == word) {
+            if (long_word) return (Subject){.width=f.start-1,.through=f.end+1};
+            break;
+        }
+        long_word |= f.end-f.start >= ORDER;
+    }
+    return (Subject){0};
+}
+
+static uint64_t common_pair(uint64_t *votes, size_t n) {
+    qsort(votes,n,sizeof *votes,cmp_u64);
+    size_t best = 0, runner = 0;
+    uint64_t key = 0;
+    for (size_t i = 0; i < n;) {
+        size_t j = i+1;
+        while (j < n && votes[i] == votes[j]) j++;
+        if (j-i > best) {
+            runner = best;
+            best = j-i;
+            key = votes[i];
+        } else if (j-i > runner) runner = j-i;
+        i = j;
+    }
+    return best >= MIN_PAIR && best >= 2*runner ? key : 0;
+}
+
+static void map_subjects(void) {
+    uint64_t *votes = alloc(nt+1,sizeof *votes);
+    size_t count = 0;
+    for (size_t i = 0; i < nt; i++) {
+        const Pair *p = train+i;
+        size_t off = after_sentence(p,0), pos = 0;
+        if (off == p->n) continue;
+        for (size_t j = 0; j < off; j++) pos += exp_lenv[p->tape[j]];
+        while (spacing(p->a[pos])) pos++;
+        const char *s = p->a+pos;
+        Fragment a = {0};
+        if (!next_fragment(s,&a) || a.start || s[a.end] != ' ') continue;
+        uint32_t left = short_word(s,a);
+        if (!left) continue;
+        Fragment b = a;
+        if (!next_fragment(s,&b) || b.start != a.end+1) continue;
+        uint32_t right = short_word(s,b);
+        if (right && before_word(p->a,right).width)
+            votes[count++] = ((uint64_t)left<<32) | right;
+    }
+    uint64_t pair = common_pair(votes,count);
+    free(votes);
+    memset(subject,0,nt*sizeof *subject);
+    if (!pair) return;
+    /* The first word of the pair can now have another predicate.
+     * Both parts of the returned path must be present on one tape. */
+    for (size_t i = 0; i < nt; i++) {
+        const Pair *p = train+i;
+        Subject h = before_word(p->a,(uint32_t)pair);
+        if (!h.width) continue;
+        h.second = after_sentence(p,0);
+        if (h.second == p->n || h.second < ORDER) continue;
+        size_t pos = 0;
+        for (size_t j = 0; j < h.second; j++) pos += exp_lenv[p->tape[j]];
+        while (spacing(p->a[pos])) pos++;
+        Fragment a = {.end=pos};
+        if (!next_fragment(p->a,&a) || a.start != pos || p->a[a.end] != ' ' ||
+            short_word(p->a,a) != pair>>32) continue;
+        h.skip = a.end-pos;
+        subject[i] = h;
+    }
+}
+
+/* The ring holds a witness only when the completed reply really
+ * said this tape's lead through the shared word. A new occurrence
+ * of the same opening postpones its return. */
+static uint64_t subject_key(const char *s, size_t n) {
+    uint64_t h = 1;
+    for (size_t j = 0; j < n; j++) h = (h ^ (unsigned char)s[j]) * 1099511628211ULL;
+    return h;
+}
+
+static size_t away(const Voice *v, size_t row_id, uint64_t key) {
+    uint64_t name = subject_key(train[row_id].a,subject[row_id].through);
+    for (size_t back = 1; back <= v->used; back++) {
+        size_t j = (v->next+SAID-back)%SAID;
+        if (v->recent[j].opening == key)
+            return back > HISTORY && name && v->named[j] == name ? back : 0;
+    }
+    return 0;
+}
+
+/* Come back on the same tape. Only the standing play supplies the
+ * continuation. Require a whole charged word in the earlier lead. */
+static int name_again(Turn *t, const Voice *v, const Turn *base, size_t row_id,
+                      size_t off, int attempt, size_t report) {
+    Subject h = subject[row_id];
+    const Pair *p = train+row_id;
+    if (!h.width || off != h.second || base->dropped || base->n < ORDER ||
+        !ends_sentence(base->unit[base->n-1]) ||
+        opening_key(base->unit,base->n) != tape_opening(p,off)) return 0;
+    size_t back = away(v,row_id,tape_opening(p,0));
+    if (!back || !clause_echo(p->a,h.width)) return 0;
+    size_t total = 0, n = strlen(base->text);
+    for (size_t i = 0; i < base->n; i++) total += exp_lenv[base->unit[i]];
+    if (total < n || n <= h.skip || base->text[h.skip] != ' ') return 0;
+    Draft d = {0};
+    int split = 0;
+    if (!tape_fragment(&d,p,0,h.width,&split) || d.n < ORDER-1 ||
+        opening_key(d.unit,d.n) != tape_opening(p,0)) return 0;
+    size_t cut = d.n;
+    if (!unit_fragment(&d,base->unit,base->n,total-n+h.skip,total,&split) ||
+        runs_after(&d,cut) < ORDER) return 0;
+    t->n = d.n;
+    memcpy(t->unit,d.unit,d.n*sizeof *d.unit);
+    t->cut = t->skipped = t->dropped = 0;
+    t->exchanged = 0;
+    t->unfolded = split;
+    if (!render(t,0) || strncmp(t->text,p->a,h.width) ||
+        strcmp(t->text+h.width,base->text+h.skip)) return 0;
+    if (report)
+        fprintf(stderr,"return %zu row=%zu gap=%zu play=%d offset=%zu lead=%zu skip=%zu\n",
+                report,p->source,back-1,attempt,off,h.width,h.skip);
+    return 1;
+}
+
 /* A rare new run in the question can take the subject elsewhere.
  * Use the same square-root scale as the earlier bench, here over
  * complete runs in acquired questions. */
@@ -5746,13 +5891,19 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
             !linked_cues && !dialogue[control].recalled)
             carried = return_replay(&t,&dialogue[control],&returning,&echo,&location,
                                     trace_row,attempt && winner->dropped);
+        /* A directed property keeps its replay even if placement fails. */
+        int named = !no_subject_return && replay && k+1 == rounds && attempt &&
+                    !episode && !directed && !carried && !linked_cues &&
+                    !dialogue[control].followed && !dialogue[control].recalled &&
+                    name_again(&t,voice,winner,source,winner_offset,attempt,trace_row);
+        if (named) lo = source;
         /* A cut earns ordinary shortcut credit. A second exit or
          * a new clause that answers the call can earn joint credit. */
         int cadence = (carried == CADENCE || carried == BRIDGE) && !no_return_credit;
         if (carried) lo = returning;
-        int closing = !episode && !carried && replay && k+1 == rounds && !no_closing &&
+        int closing = !named && !episode && !carried && replay && k+1 == rounds && !no_closing &&
                       !dialogue[control].followed && closing_replay(&t,&lo,order,trace_row);
-        if (!episode && !carried && !closing && !joined && !met) {
+        if (!named && !episode && !carried && !closing && !joined && !met) {
             if (!play(&t,train+lo,start_at[lo],mode,reverse,dialogue[control].followed)) continue;
             if (familiar && !no_restart) restart(&t);
         }
@@ -5775,7 +5926,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
             }
             t.reward *= run_credit(spans, exact);
             /* Do not turn a copied leader into a full-price path by insertion. */
-            if (episode && !short_read) {
+            if ((named && !exact) || (episode && !short_read)) {
                 int old_exact;
                 runs(parent->text,&old_exact);
                 if (old_exact) t.reward *= run_credit(1,1);
@@ -5817,7 +5968,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
             }
             if (j == count) trial[count++] = (Trial){lo, final_only ? prior : t.reward, path};
         }
-        if (width) retain(&keep->voice,&t,lo,carried ? location : start_at[lo],
+        if (width) retain(&keep->voice,&t,lo,named ? 0 : carried ? location : start_at[lo],
                           k+1,keep->text,words[width-3],1);
         if (directed && !read_030 && k+1 < rounds)
             course_play(&course,&t,lo,carried ? location : start_at[lo],k+1,
@@ -5837,7 +5988,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
         }
         if (wins) {
             source = lo;
-            winner_offset = episode ? (short_read ? 0 : read_offset) : (carried ? location : start_at[lo]);
+            winner_offset = named ? 0 : episode ? (short_read ? 0 : read_offset) : (carried ? location : start_at[lo]);
             attempt = k+1;
             replayed = replay;
             keep_play(winner,&t);
@@ -5874,8 +6025,13 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
         dialogue[control].last.path.n = 0;
         if (attempt) leave_voice(&dialogue[control].last, winner->text, winner->unit, winner->n);
     }
-    if (!no_said && winner->reward >= 0)
+    if (!no_said && winner->reward >= 0) {
+        size_t slot = voice->next;
         remember(voice, (Spoken){identity(winner->text), opening_key(winner->unit,winner->n)});
+        if (!no_subject_return && !winner_offset && subject[source].width &&
+            !strncmp(winner->text,train[source].a,subject[source].through))
+            voice->named[slot] = subject_key(winner->text,subject[source].through);
+    }
     return winner->reward >= 0;
 }
 
@@ -6444,6 +6600,73 @@ static void check_course(void) {
     puts("18 course checks passed");
 }
 
+static void check_subjects(void) {
+    uint64_t votes[] = {2,1,2,1,2,2};
+    if (common_pair(votes,4) || common_pair(votes,5)) die("unsettled return frame");
+    if (common_pair(votes,6) != 2) die("lost repeated return frame");
+    char *answers[] = {"A bell is bright. It is quite small today.",
+                       "The road is open. It is near the lake.",
+                       "A wave is water. It reaches the quiet shore.",
+                       "A jar is full. It is cold.",
+                       "A branch is high. Its color changes every day.",
+                       "A valley is wide. It is cool today.",
+                       "A field is green. It is in the sun."};
+    uint8_t pool[256];
+    size_t offsets[256];
+    uint32_t lengths[256], units[7][MAX_STEPS];
+    for (size_t i = 0; i < 256; i++) {
+        offsets[i] = pool[i] = (uint8_t)i;
+        lengths[i] = 1;
+    }
+    exp_pool = pool; exp_off = offsets; exp_lenv = lengths;
+    nt = 7;
+    for (size_t i = 0; i < nt; i++) {
+        size_t n = strlen(answers[i]);
+        for (size_t j = 0; j < n; j++) units[i][j] = (uint8_t)answers[i][j];
+        train[i] = (Pair){.a=answers[i],.tape=units[i],.n=n};
+    }
+    map_subjects();
+    if (subject[2].width != 6 || subject[2].through != 10 || subject[2].skip != 2)
+        die("lost a different predicate");
+    if (subject[3].width || subject[4].width) die("invented a return frame");
+    Voice v = {0};
+    uint64_t key = tape_opening(train+2,0);
+    Spoken prior = {1,key}, other = {2,1};
+    for (size_t i = 0; i < SAID-3; i++) remember(&v,other);
+    v.named[v.next] = 42;
+    remember(&v,prior);
+    if (v.named[SAID-3]) die("kept an overwritten witness");
+    v.named[SAID-3] = subject_key(answers[2],subject[2].through);
+    for (size_t i = 1; i < HISTORY; i++) remember(&v,other);
+    if (away(&v,2,key)) die("early subject");
+    remember(&v,other);
+    if (away(&v,2,key) != HISTORY+1 || away(&v,0,key)) die("wrong distant opening");
+    Turn base = {0}, t;
+    test_path(&base,"It reaches the quiet shore.");
+    size_t off = subject[2].second;
+    memset(active,0,sizeof active);
+    ceiling = 1;
+    for (size_t n = 3; n <= 4; n++) {
+        const char *s = "wave";
+        for (size_t i = 0; i+3 <= n; i++) {
+            uint64_t k = window(s,i,n);
+            active[echo_slot(k)] = (Echo){k,1,i};
+        }
+        int hit = name_again(&t,&v,&base,2,off,1,0);
+        if (n == 3 && hit) die("prefix became a subject");
+        if (n == 4 && (!hit || strcmp(t.text,"A wave reaches the quiet shore.")))
+            die("lost the spoken subject");
+    }
+    if (name_again(&t,&v,&base,2,0,1,0)) die("changed first sentence");
+    base.dropped = 1;
+    if (name_again(&t,&v,&base,2,off,1,0)) die("named a restart");
+    remember(&v,prior);
+    if (away(&v,2,key)) die("returned through a newer opening");
+    memset(active,0,sizeof active);
+    exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
+    puts("12 subject checks passed");
+}
+
 int main(int argc, char **argv) {
     if (argc == 4 && !strcmp(argv[2], "--quotes")) {
         read_pairs(argv[1], 0, 1);
@@ -6478,12 +6701,13 @@ int main(int argc, char **argv) {
         check_infix();
         check_property();
         check_course();
+        check_subjects();
         return 0;
     }
-    int court = 0, control = 0, fixed_price = 0, episodes = 0, other = 0;
+    int court = 0, control = 0, fixed_price = 0, episodes = 0, returns = 0, other = 0;
     uint64_t mute = 0;
     const char *usage = "usage: leo --check | leo file.jsonl --quotes README.md | "
-                        "leo file.jsonl --episodes [--027|--028|--029|--030] [--no-episode-credit] [--mute-event ID] [--seed N] [--trace] | "
+                        "leo file.jsonl --episodes [--027|--028|--029|--030|--returns] [--no-episode-credit] [--mute-event ID] [--seed N] [--trace] | "
                         "leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
@@ -6498,10 +6722,11 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] [--024] [--025] [--no-bridge] [--restore-run] "
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] [--024] [--025] [--returns] [--no-bridge] [--restore-run] "
                         "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
+        if (!strcmp(argv[i],"--returns") && !returns) { returns = 1; continue; }
         if (!strcmp(argv[i],"--027") && !short_read) { short_read = 1; continue; }
         if (!strcmp(argv[i],"--030") && !read_030) { read_030 = 1; continue; }
         if (!strcmp(argv[i],"--029") && !read_029) { read_029 = 1; continue; }
@@ -6622,8 +6847,8 @@ int main(int argc, char **argv) {
     }
     if (original + hearing_only + no_replay > 1 || ((sequence || last_half) && !court) ||
         original + local_only + defer_all > 1) die(usage);
-    if ((episodes && (other || rounds != PROBE_PLAYS)) ||
-        (short_read + read_028 + read_029 + read_030 > 1) ||
+    if (((episodes || returns) && (other || rounds != PROBE_PLAYS)) ||
+        (short_read + read_028 + read_029 + read_030 + returns > 1) ||
         ((mute || short_read || read_028 || read_029 || read_030 || no_episode_credit) && !episodes)) die(usage);
     if ((fixed_carry && no_carry) || (no_said && exact_only)) die(usage);
     if (original || hearing_only) no_echo = 1;
@@ -6659,6 +6884,7 @@ int main(int argc, char **argv) {
         restore_price = 0;
     /* Keep the older numbered modes and the independent price trial. */
     if (fixed_price || cut_echo || restore_price) no_bridge = 1;
+    no_subject_return = !returns;
     read_pairs(argv[1], court, 0);
     grow();
     prepare();
@@ -6669,6 +6895,7 @@ int main(int argc, char **argv) {
     if (!no_lead && !first_only) map_leads();
     if (!no_pauses && !no_shortcut) learn_pauses();
     if (!original && !hearing_only) index_replies();
+    if (!no_subject_return) map_subjects();
     fprintf(stderr, "families=%zu paths=%d\n", groups, rounds);
     fprintf(stderr, "rows=%zu training=%zu held=%zu excluded=%zu merges=%u units=%u\n",
             row, nt, nv, excluded, nmerges, nunits);

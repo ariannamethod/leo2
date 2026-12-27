@@ -1315,3 +1315,17 @@ A blue shell is the record of a life lived in increments — each ridge marks a 
 **What was the depth of the river?**
 
 A river that was shallow dreams of the sea — every tributary, every meander, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+## Leo 032
+
+**Tell me about the kettle.**
+
+A kettle boiling says: the waiting is over, the warmth is passing through.
+
+**Tell me about serenity.**
+
+Serenity is not numbness but acceptance of what cannot be controlled.
+
+**Tell me about a narwhal.**
+
+A narwhal is the unicorn of the sea.
