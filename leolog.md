@@ -175,6 +175,34 @@ after the code freeze (4fc865f1) used K1's gap and new questions.
 Zero changed turns in 1,188, even for *The kettle was warm* and
 *What was the kettle like?*
 
+### What came back instead
+
+Hold the **same 20** earlier-overlap turns fixed, including G1
+and the pass mirrors. Use both reference grades, inspect the
+unresolved cases, and compare the first three whitespace-delimited
+words, lowercased with punctuation retained, with every earlier
+reply in that dialogue. This is a surface measure, distinct from
+the internal three-unit key.
+
+| Outcome on those 20 positions | 032 | 033 |
+| --- | ---: | ---: |
+| Whole reply repeated | 0 | 0 |
+| Bare ending without the named subject | 5 | 3 |
+| Wrong subject (bee) | 4 | 0 |
+| Dangling pronoun | 0 | 0 |
+| Explicit subject, different first three words | 11 | 11 |
+| Explicit subject, reused first three words | 0 | 6 |
+
+All six repairs trade the old ending for the old opening.
+Across the panel, repetitions of the first three words on turn
+two went from zero to six, three without mirrors. Across all
+positions they went from five to eight. K1 lost three through
+the insertion, K8 kept two. R1 is outside the 20. Both readers
+gave its plain *It* a resolvable reference on all seeds, while
+the question of who lights the lighthouse remained unanswered.
+The marked R1 has a different history and ends with *I cannot
+bring you home is.* on all three.
+
 ### The one missed dance
 
 Both readers gave **0/30** complete final answers on the fresh
