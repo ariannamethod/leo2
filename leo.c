@@ -4953,20 +4953,55 @@ static int by_reply(const void *l, const void *r) {
     return cmp ? cmp : (i > j) - (i < j);
 }
 
+/* A short word can be a second subject too. The requested subject
+ * must close the question. Require two distinct acquired replies
+ * with the entire intervening run, including all the short words. */
+static int approach(const char *call, Fragment axis, Fragment cue) {
+    if (cue.start < axis.end) return 0;
+    Fragment w = axis;
+    if (!adjacent(call,w,&w)) return 0;
+    if (w.start == cue.start) return 1;
+    Fragment gap = w;
+    while (adjacent(call,w,&w) && w.start < cue.start) gap.end = w.end;
+    if (w.start != cue.start) return 0;
+    const char *first = NULL;
+    for (size_t i = 0; i < nt; i++) {
+        const char *a = train[i].a;
+        Fragment start = {0};
+        while (next_fragment(a,&start)) {
+            Fragment span = start;
+            while (span.end-span.start < gap.end-gap.start) {
+                Fragment next = {.end=span.end};
+                if (!next_fragment(a,&next) || next.start != span.end+1 || a[span.end]!=' ') break;
+                span.end = next.end;
+            }
+            if (!same_fragment(a,span,call,gap)) continue;
+            if (first && strcmp(first,a)) return 1;
+            first = a;
+            break;
+        }
+    }
+    return 0;
+}
+
 static int property_axis(const Probe *p, Link link, Axis *out) {
     const char *call = p->call, *s = p->note[link.slot].text;
     Fragment w = {0}, axis = {0}, detail[2], opening = {0};
     if (!next_fragment(call,&opening)) return 0;
+    Fragment cue = {0};
     while (next_fragment(call,&w)) {
-        if (w.end-w.start < ORDER || same_fragment(call,w,s,link.cue)) continue;
+        if (cue.end) return 0;
+        if (same_fragment(call,w,s,link.cue)) { cue = w; continue; }
         size_t n = 0;
         for (size_t i = 0; i < nt && n*n <= nt; i++)
-            n += contains_fragment(train[i].q,call,w);
+            n += contains_fragment(train[i].q,call,w) ||
+                 (w.end-w.start < ORDER && contains_fragment(train[i].a,call,w));
         if (n*n > nt) continue;
+        if (w.end-w.start < ORDER) return 0;
         if (axis.end || !n) return 0;
         axis = w;
     }
-    if (!axis.end) return 0;
+    if (!axis.end || !cue.end || !approach(call,axis,cue)) return 0;
     for (int j = 0; j < 2; j++) {
         Fragment words[4];
         size_t n = statement(p->note[j].text,words);
@@ -6158,7 +6193,7 @@ static void check_episodes(void) {
 static void check_property(void) {
     nt = 16;
     for (size_t i = 0; i < nt; i++)
-        train[i] = (Pair){.q="What else?", .a="A pause.", .source=i+1};
+        train[i] = (Pair){.q="What is the next?", .a="A pause.", .source=i+1};
     train[0].q = "What is tone?";
     train[0].a = "One tone is gray here.";
     train[1].q = "Which tone fits it?";
@@ -6167,7 +6202,8 @@ static void check_property(void) {
     train[3].a = "The tone of gray skies.";
     train[4].a = "The air is still.";
     train[5].a = "The sea is calm.";
-    train[6].a = "A second pause.";
+    train[6].a = "One is the second pause.";
+    train[7].a = "Two is the third pause.";
     Probe p = {.turn=11, .call="What tone is the lake?"};
     p.note[0] = (Episode){.id=1,.turn=1,.text="The lake is blue."};
     p.note[1] = (Episode){.id=3,.turn=2,.text="The tree is gray."};
@@ -6181,6 +6217,16 @@ static void check_property(void) {
     p.call = "See the tone of the lake.";
     if (property_axis(&p,link,&axis)) die("lost question opening");
     p.call = "What tone is the lake?";
+    p.call = "What tone is the cap in the lake?";
+    if (property_axis(&p,link,&axis)) die("missed short competing subject");
+    p.call = "What tone is the lake or the cap?";
+    if (property_axis(&p,link,&axis)) die("read beyond the subject");
+    p.call = "What tone the the lake?";
+    if (property_axis(&p,link,&axis)) die("credited unsupported approach");
+    p.call = "What tone is the lake?";
+    train[7].a = train[6].a;
+    if (property_axis(&p,link,&axis)) die("counted a duplicate approach");
+    train[7].a = "Two is the third pause.";
     train[1].q = "Which blue tone?";
     if (property_axis(&p,link,&axis)) die("credited a supplied value");
     train[1].q = "What else?";
@@ -6214,7 +6260,7 @@ static void check_property(void) {
     p.note[0].impression[3] = 6;
     if (shared_reward(&t,&p.note[0]) != 12) die("lost shared mass or counted twice");
     field[3] = field[4] = 0;
-    puts("16 property checks passed");
+    puts("20 property checks passed");
 }
 
 int main(int argc, char **argv) {

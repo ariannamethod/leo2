@@ -1267,3 +1267,29 @@ A narrow path is a way forward created by repeated passage, each traveler contri
 **Tell me about bread.**
 
 Bread that is warm teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
+
+## Leo 030
+
+**What was the depth of the lake?**
+
+A lake that is shallow is a body of still water surrounded by land.
+
+**What was the depth of the river?**
+
+A deep river dreams of the sea — every tributary, every waterfall is a step in the long journey from mountain source to ocean mouth.
+
+**What color is the meadow?**
+
+A meadow that is brown is defined by what it lacks: the canopy, the deep root competition of trees.
+
+**What is the depth of the valley?**
+
+A deep valley teaches humility — it is the low place where water collects, where life thrives.
+
+**What is the depth of the well?**
+
+A well that is shallow is faith made physical — trusting that depth will find what the surface hides.
+
+**What color is the shell?**
+
+A blue shell is the record of a process it cannot remember.
