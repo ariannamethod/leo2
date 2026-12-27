@@ -1329,3 +1329,13 @@ Serenity is not numbness but acceptance of what cannot be controlled.
 **Tell me about a narwhal.**
 
 A narwhal is the unicorn of the sea.
+
+## Leo 033
+
+**Tell me about the kettle.**
+
+A loud kettle boiling says: the waiting is over, the warmth is passing through.
+
+**Why does it whistle?**
+
+A kettle boiling says: the waiting is over, the warmth is ready.
