@@ -39,7 +39,7 @@ static int v013, no_endings, no_prefix, no_contrast;
 static int no_tail, no_entrance, no_closing, no_gather, no_pair_credit, no_rejoin;
 static int no_reprise, no_cadence, whole_credit, no_return_credit;
 static int cut_echo, restore_price, no_bridge;
-static int short_read, read_028, read_029, no_episode_credit;
+static int short_read, read_028, read_029, read_030, no_episode_credit;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -5413,7 +5413,7 @@ static int shared_slot(const Probe *p, Link link, const Infix *pair,
 }
 
 static int insert_detail(Turn *t, const Turn *base, const Probe *p, int attempt,
-                         size_t report, int *built) {
+                         size_t report, int *built, int extended) {
     Link link = {0};
     if (!episode_link(p,&link)) return 0;
     const Episode *e = p->note+link.slot;
@@ -5422,7 +5422,7 @@ static int insert_detail(Turn *t, const Turn *base, const Probe *p, int attempt,
     if (!len || (!built && !sole_subject(p->call,e,link.cue)) || !episode_room(s,p,link)) return 0;
     size_t at = len-1-(link.cue.end-link.cue.start);
     Fragment relation, after = {.end=len};
-    if (at > ORDER || !next_fragment(s,&after) || after.start != len ||
+    if (at > ORDER+(size_t)extended || !next_fragment(s,&after) || after.start != len ||
         !adjacent(e->text,link.cue,&relation)) return 0;
     Infix pair[2] = {0};
     StartPair *v;
@@ -5492,7 +5492,7 @@ static int insert_detail(Turn *t, const Turn *base, const Probe *p, int attempt,
 }
 
 static int episode_infix(Turn *t, const Turn *base, const Probe *p, int attempt, size_t report) {
-    return insert_detail(t,base,p,attempt,report,NULL);
+    return insert_detail(t,base,p,attempt,report,NULL,0);
 }
 
 /* At a marked event keep one played path with the same subject and
@@ -5514,6 +5514,96 @@ static void retain(Path *path, const Turn *t, size_t origin, size_t offset, int 
     path->offset = offset;
     path->attempt = attempt;
     path->reward = t->reward;
+}
+
+/* Preserve the subject and two distinct long words of the predicate.
+ * Compare the actual last four words, including their stop, with
+ * continuations of that same beginning in acquired replies. */
+typedef struct {
+    Path play;
+    size_t row, start, width, tail;
+} Course;
+
+static size_t predicate(const char *s, size_t len) {
+    Fragment first = {0}, w = {.end=len};
+    while (next_fragment(s,&w)) {
+        if (w.end-w.start < ORDER) continue;
+        if (!first.end) first = w;
+        else if (!same_fragment(s,w,s,first)) return w.end;
+    }
+    return 0;
+}
+
+/* Protect a shortened path if its last word still arrives at the
+ * same stop. To displace one, require ORDER whole closing words. */
+static size_t course_end(const char *s, size_t width, size_t *tail) {
+    Fragment f = {0};
+    size_t ring[ORDER] = {0}, count = 0;
+    while (next_fragment(s,&f)) ring[count++%ORDER] = f.start;
+    size_t n = strlen(s);
+    if (width < 8 || width >= n || !count) return 0;
+    for (size_t i=0; i<width; i++)
+        if (boundary((unsigned char)s[i])) return 0;
+    size_t at = ring[(count-1)%ORDER];
+    if (tail) {
+        if (count < ORDER) return 0;
+        at = ring[count%ORDER];
+        if (at < width || n-at < 8) return 0;
+    }
+    for (uint32_t j = head[fingerprint(s)]; j; j = index8[j].next) {
+        Occurrence o = index8[j];
+        const char *p = train[o.row].a + o.pos;
+        if (o.pos && !spacing(p[-1])) continue;
+        if (strncmp(p,s,width) || p[width] != s[width]) continue;
+        const char *q = p+width;
+        while (*q && !boundary((unsigned char)*q)) q++;
+        if (*q) q++;
+        size_t size = (size_t)(q-p);
+        if (size < n-at || (tail && size < n)) continue;
+        const char *end = q-(n-at);
+        if (end == p || !spacing(end[-1]) || memcmp(end,s+at,n-at)) continue;
+        if (tail) *tail = at;
+        return o.row+1;
+    }
+    return 0;
+}
+
+/* An alternative has to be a paid play of this turn. Remember the
+ * best one with a witnessed ending. Its lead can include one word
+ * of ORDER letters if the shorter opening also played the predicate. The
+ * ending must supply independent words beyond the shared predicate. */
+static void course_play(Course *c, const Turn *t, size_t origin, size_t offset,
+                        int attempt, const Episode *e, Fragment cue) {
+    if (c->play.n && t->reward <= c->play.reward) return;
+    size_t len = episode_lead(t->text,e->text,cue);
+    if (!len) return;
+    size_t at = len-1-(cue.end-cue.start);
+    if (at > ORDER+1) return;
+    size_t end = predicate(t->text,len), tail = 0;
+    if (!end) return;
+    size_t row = course_end(t->text+at,end-at,&tail);
+    if (!row) return;
+    c->row = row;
+    c->start = at;
+    c->width = end-at;
+    c->tail = tail;
+    c->play = (Path){.source=origin,.offset=offset,.attempt=attempt,.n=t->n,.reward=t->reward};
+    memcpy(c->play.unit,t->unit,t->n*sizeof *t->unit);
+}
+
+static int same_course(const Course *c, const Path *leader, const Episode *e, Fragment cue) {
+    if (!c->play.n || !leader->n || leader->attempt == c->play.attempt) return 0;
+    Turn a, b;
+    a.n = leader->n;
+    b.n = c->play.n;
+    memcpy(a.unit,leader->unit,a.n*sizeof *a.unit);
+    memcpy(b.unit,c->play.unit,b.n*sizeof *b.unit);
+    if (!render(&a,leader->offset) || !render(&b,c->play.offset)) return 0;
+    size_t len = episode_lead(a.text,e->text,cue);
+    if (!len) return 0;
+    size_t start = len-1-(cue.end-cue.start);
+    if (strncmp(a.text+start,b.text+c->start,c->width+1)) return 0;
+    return !course_end(a.text+start,c->width,NULL);
 }
 
 /* Compare the same path in both fields. Replace current mass by its
@@ -5560,6 +5650,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
     Axis axis = {0};
     Link link = {0};
     Path reserve = {0};
+    Course course = {0};
     Fragment words[4];
     int active = !read_029 && !read_028 && !short_read;
     size_t width = active && keep ? statement(keep->text,words) : 0;
@@ -5614,17 +5705,23 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
         if (probe && replay && k+1 == rounds && attempt) {
             if (directed) {
                 const Episode *e = &probe->note[link.slot];
-                const Path *paths[] = {&reserve,&e->voice};
+                int select = same_course(&course,&reserve,e,link.cue);
+                const Path *paths[] = {&course.play,&reserve,&e->voice};
                 /* One construction. An inadmissible prefix may yield to the
                  * earlier one only before any units are assembled. */
                 int built = 0;
-                for (int j = 0; j < 2 && !built; j++) {
+                for (int j = select ? 0 : 1; j < 3 && !built; j++) {
                     const Path *path = paths[j];
                     if (!path->n) continue;
                     saved.n = path->n;
                     memcpy(saved.unit,path->unit,path->n*sizeof *saved.unit);
                     if (render(&saved,path->offset) &&
-                        insert_detail(&t,&saved,probe,path->attempt,trace_row,&built)) {
+                        insert_detail(&t,&saved,probe,path->attempt,trace_row,&built,j==0)) {
+                        if (!j && trace_row)
+                            fprintf(stderr,"episode course turn=%zu prior=%d play=%d row=%zu "
+                                    "stem=%zu..%zu tail=%zu\n",trace_row,reserve.attempt,
+                                    path->attempt,train[course.row-1].source,course.start,
+                                    course.start+course.width,course.start+course.tail);
                         episode = 1;
                         parent = &saved;
                         lo = path->source;
@@ -5636,7 +5733,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
                                     axis.answer[0],axis.answer[1],
                                     axis.witness[0][0],axis.witness[0][1],
                                     axis.witness[1][0],axis.witness[1][1],
-                                    j ? e->turn : probe->turn,path->attempt);
+                                    j==2 ? e->turn : probe->turn,path->attempt);
                     }
                 }
             } else if (short_read) episode = episode_replay(&t,winner,probe,&lo,trace_row);
@@ -5722,6 +5819,9 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
         }
         if (width) retain(&keep->voice,&t,lo,carried ? location : start_at[lo],
                           k+1,keep->text,words[width-3],1);
+        if (directed && !read_030 && k+1 < rounds)
+            course_play(&course,&t,lo,carried ? location : start_at[lo],k+1,
+                        &probe->note[link.slot],link.cue);
         if (directed && k+1 < rounds)
             retain(&reserve,&t,lo,carried ? location : start_at[lo],
                    k+1,probe->note[link.slot].text,link.cue,0);
@@ -6263,6 +6363,87 @@ static void check_property(void) {
     puts("20 property checks passed");
 }
 
+static void check_course(void) {
+    const char *s = "lake holds light across a broad and quiet shore.";
+    size_t cut = predicate(s,5), tail = 0;
+    if (cut != strlen("lake holds light")) die("lost predicate");
+    if (predicate("lake holds a HOLDS.",5)) die("repeated predicate");
+    nt = 5;
+    train[0].a = "A lake holds light across a broad and quiet shore.";
+    train[1].a = "A pond holds light near water. The broad and quiet shore.";
+    train[2].a = "An awakefield holds light across a broad and quiet shore.";
+    train[3].a = "A moon holds light across a seabroad and quiet shore.";
+    train[4].a = "A rain holds light near water\nThe broad and quiet shore.";
+    infix_test_index();
+    if (course_end(s,cut,&tail)!=1 || strcmp(s+tail,"broad and quiet shore."))
+        die("lost same-sentence ending");
+    if (course_end("pond holds light and broad and quiet shore.",cut,&tail))
+        die("crossed a stop");
+    if (course_end("rain holds light and broad and quiet shore.",cut,&tail))
+        die("crossed a newline");
+    if (course_end("lake holds light across a broad and quiet shore!",cut,&tail))
+        die("ignored stop");
+    if (course_end("lake holds light across a broad and quiet roof.",cut,&tail))
+        die("credited a foreign ending");
+    if (course_end("field holds light across a broad and quiet shore.",cut+1,&tail))
+        die("started inside a word");
+    if (course_end("moon holds light across a broad and quiet shore.",cut,&tail))
+        die("ended inside a word");
+    if (course_end("lake.",cut,&tail)) die("short course");
+    Episode e = {.text="The lake is blue."};
+    Fragment cue = {4,8};
+    Course c = {0};
+    Turn t = {.n=2,.unit={3,4},.reward=1};
+    snprintf(t.text,sizeof t.text,"Every %s",s);
+    course_play(&c,&t,1,2,3,&e,cue);
+    if (c.play.n) die("long lead");
+    snprintf(t.text,sizeof t.text,"Each %s",s);
+    course_play(&c,&t,3,4,5,&e,cue);
+    if (c.play.n!=2 || c.play.source!=3 || c.play.offset!=4 ||
+        c.play.attempt!=5 || c.start!=5 || c.width!=cut || c.row!=1)
+        die("lost paid play");
+    course_play(&c,&t,4,5,6,&e,cue);
+    if (c.play.attempt!=5) die("changed tie");
+    uint8_t pool[BASE_UNITS];
+    uint32_t widths[BASE_UNITS];
+    size_t offsets[BASE_UNITS];
+    for (uint32_t i=0; i<BASE_UNITS; i++) {
+        widths[i] = 1;
+        offsets[i] = pool[i] = (uint8_t)i;
+    }
+    exp_lenv = widths; exp_pool = pool; exp_off = offsets;
+    test_path(&t,"Each lake holds light across a broad and quiet shore.");
+    t.reward = 3;
+    course_play(&c,&t,0,1,8,&e,cue);
+    Path lead = {0};
+    test_path(&t,"A lake holds light at the end of a road.");
+    retain(&lead,&t,0,1,9,e.text,cue,0);
+    if (!same_course(&c,&lead,&e,cue)) die("lost shared course");
+    lead.attempt = c.play.attempt;
+    if (same_course(&c,&lead,&e,cue)) die("same play twice");
+    test_path(&t,"A lake holds light along the shore.");
+    lead.n = 0;
+    retain(&lead,&t,0,1,9,e.text,cue,0);
+    if (same_course(&c,&lead,&e,cue)) die("lost shorter ending");
+    test_path(&t,"A lake holds still at the end of a road.");
+    lead.n = 0;
+    retain(&lead,&t,0,1,9,e.text,cue,0);
+    if (same_course(&c,&lead,&e,cue)) die("mixed predicates");
+    exp_lenv = NULL; exp_pool = NULL; exp_off = NULL;
+    train[0].a = "A lake holds light and still water.";
+    strcpy(t.text,train[0].a);
+    t.reward = 4;
+    /* Rebuild after replacing the reply. Here the final four words
+     * include the end of the predicate, which must not vote twice. */
+    infix_test_index();
+    course_play(&c,&t,5,6,7,&e,cue);
+    if (c.play.attempt!=8) die("counted an overlapping ending");
+    free(index8);
+    index8 = NULL;
+    memset(head,0,sizeof head);
+    puts("18 course checks passed");
+}
+
 int main(int argc, char **argv) {
     if (argc == 4 && !strcmp(argv[2], "--quotes")) {
         read_pairs(argv[1], 0, 1);
@@ -6296,12 +6477,13 @@ int main(int argc, char **argv) {
         check_episodes();
         check_infix();
         check_property();
+        check_course();
         return 0;
     }
     int court = 0, control = 0, fixed_price = 0, episodes = 0, other = 0;
     uint64_t mute = 0;
     const char *usage = "usage: leo --check | leo file.jsonl --quotes README.md | "
-                        "leo file.jsonl --episodes [--027|--028|--029] [--no-episode-credit] [--mute-event ID] [--seed N] [--trace] | "
+                        "leo file.jsonl --episodes [--027|--028|--029|--030] [--no-episode-credit] [--mute-event ID] [--seed N] [--trace] | "
                         "leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
@@ -6321,6 +6503,7 @@ int main(int argc, char **argv) {
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i],"--027") && !short_read) { short_read = 1; continue; }
+        if (!strcmp(argv[i],"--030") && !read_030) { read_030 = 1; continue; }
         if (!strcmp(argv[i],"--029") && !read_029) { read_029 = 1; continue; }
         if (!strcmp(argv[i],"--028") && !read_028) { read_028 = 1; continue; }
         if (!strcmp(argv[i],"--no-episode-credit") && !no_episode_credit) {
@@ -6440,8 +6623,8 @@ int main(int argc, char **argv) {
     if (original + hearing_only + no_replay > 1 || ((sequence || last_half) && !court) ||
         original + local_only + defer_all > 1) die(usage);
     if ((episodes && (other || rounds != PROBE_PLAYS)) ||
-        (short_read + read_028 + read_029 > 1) ||
-        ((mute || short_read || read_028 || read_029 || no_episode_credit) && !episodes)) die(usage);
+        (short_read + read_028 + read_029 + read_030 > 1) ||
+        ((mute || short_read || read_028 || read_029 || read_030 || no_episode_credit) && !episodes)) die(usage);
     if ((fixed_carry && no_carry) || (no_said && exact_only)) die(usage);
     if (original || hearing_only) no_echo = 1;
     if (final_only && (no_echo || no_replay)) die(usage);

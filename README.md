@@ -1293,3 +1293,25 @@ A well that is shallow is faith made physical — trusting that depth will find 
 **What color is the shell?**
 
 A blue shell is the record of a process it cannot remember.
+
+## Leo 031
+
+**What color is the feather?**
+
+Each feather that is blue has a central shaft with hundreds of barbs that zip together like velcro.
+
+**What is the depth of the valley?**
+
+A deep valley teaches humility — it is the low place where water collects, where soil is deepest, where life thrives.
+
+**What color is the meadow?**
+
+A green meadow is a democracy of species — grasses, wildflowers, insects, and small mammals coexisting in an open field, no single species dominating, each filling a niche that supports the others.
+
+**What color is the shell?**
+
+A blue shell is the record of a life lived in increments — each ridge marks a period of growth, each color band a change in diet or environment.
+
+**What was the depth of the river?**
+
+A river that was shallow dreams of the sea — every tributary, every meander, every waterfall is a step in the long journey from mountain source to ocean mouth.
