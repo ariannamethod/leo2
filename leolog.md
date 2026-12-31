@@ -4,6 +4,111 @@ Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
 ## 035 · The second opening · 31 December 2026
 
+**Withdraw the immediate replay from 033. Reject the paired-opening
+experiment.** This change keeps variant C from the protocol below.
+The distant subject and its event survive. G1 loses the kettle.
+The program gains no new switch.
+
+### The comparison I changed in 033
+
+> **What is a kettle for?**
+>
+> A kettle boiling is the emotion of anticipation fulfilled — the quiet heating, the mounting rumble, the whistle.
+>
+> **Why does it whistle?**
+>
+> A bee finding a flower is the emotion of purpose fulfilled — the quiet heating, the mounting rumble, the whistle.
+
+G1, seed 7, `--returns`, both turns reproduced in README. Same
+second reply on 19. On 42 the reply is *The quiet heating, the
+mounting rumble, the whistle.* The old immediate replay named the
+kettle. It never explained the whistle.
+
+On seed 7 the old 64th play scored 6.196870151. The standing winner
+had 20.17112563. Only that challenger got to compete against a
+lower bar of 5.042781408. I fitted the comparison after seeing
+the example. B restores the original comparison with a one-line
+change. The old bar in B's trace has no effect. C also removes the
+construction of this immediate challenger and returns the last
+draw to the existing paths. The older directed episode comparison
+and copy-price rules stay in place.
+
+| Comparison | Runs | Turns | Changed replies | Changed trace files |
+| --- | ---: | ---: | ---: | ---: |
+| A to C, returns off | 447 | 2,607 | 0 | 0 |
+| A to B, returns on | 447 | 2,607 | 6 | 6 |
+| A to C, returns on | 447 | 2,607 | 6 | 6 |
+| B to C, returns on | 447 | 2,607 | 0 | 6 |
+
+All six are G1 on three seeds, plain and pass mirrors. Six
+two-piece copies disappear. Against the archived 032 with returns,
+C differs only at K1 on three seeds. K1 keeps *loud* at turn 11.
+Mute event 1 and it disappears. Mute event 2 and the answer stays
+unchanged. N04 still names the kettle but misses *warm*. The
+README check covers 321 replies, zero whole matches and 159
+two-piece matches. The first reply above consists of sections
+[0,77) and [96,131) of answer 1950, in Unicode characters.
+
+### Paired starts failed the transfer test
+
+[Protocol](https://github.com/ariannamethod/leo2/commit/394c416117054c4ccf583cc7dded6725e677ffe0)
+and [source hashes](https://github.com/ariannamethod/leo2/commit/c8f33f5f11efd5abb70758867087f2dd7adb170f)
+precede opening the new file. The 2,245 paired starts gave the
+largest excess to *it* (+440), followed by *not* (+64) and *you*
+(+49). These balances come from the tapes. A raw-text recount
+reproduced the hearing fractions and bin counts on 144 second calls.
+
+Two blind model readers saw all 124 distinct dialogue cards in
+different orders. On these cards they agreed on topic 120 times,
+answer 124 and coherence 116. Both had to accept each dimension.
+The counts below include repeated cards at their original seeds.
+
+| Second replies | C | T | Gained | Lost |
+| --- | ---: | ---: | ---: | ---: |
+| Follow-up topic / 96 | 9 | 18 | 12 | 3 |
+| Coherent language / 96 | 73 | 74 | 9 | 8 |
+| Full answers / 96 | 3 | 0 | 0 | 3 |
+| Full answers on switches / 48 | 3 | 2 | 0 | 1 |
+
+No pair gained a full answer. One lost and fifteen tied. T changed
+47 of 96 follow-ups and 12 of 48 switches. Across all 144 second
+replies whole matches fell from 15 to 11 and two-piece copies
+rose from 91 to 99. On 09C, seeds 7 and 42, a question about a
+plastic comb attracting paper brought bread back from the first
+call.
+
+### The same sun
+
+> **How does snow form up in the clouds?**
+>
+> **What causes fog to settle in valleys?**
+
+These are alternative first questions. Both get the same follow-up.
+
+> **What happens to it when the sun comes out?**
+>
+> The sun says "remember what you were" and the ice melts back into water, which is what makes it summer.
+
+C gave that same answer under both histories on all three seeds.
+The readers accepted it for snow alone. T lost it from the entire
+set of plays for snow. Under the two histories on seed 7, T gave
+these replies in order.
+
+> A cloud is a visible mass of tiny water droplets or ice crystals suspended — and now the pieces come back.
+>
+> The valley has just woken up and it wraps itself around everything.
+
+In the follow-ups, slots containing the literal target rose from
+57 to 358 out of 6,144 attempts per arm. C rendered 6,142 plays
+and T rendered 6,144. The missing C plays were 06A/19 slot 46
+and 06B/19 slot 42. Three subjects account for 321 of T's 358
+mentions. Eleven of 32 subjects never occur as whole words in
+the acquired replies. Across the 48 pair-seed comparisons, identical
+winners fell from 37 to 20. Both arms scored zero pairs with
+full answers to both histories on the same seed.
+The next test can ask whether the property requested by the second
+call survives a change of subject in the same pair.
+
 ### 035 · Fixed before the first run · 31 December 2026
 
 Base `7a0a07fc28505571b33601d9e3077f6a1089f79a`. In 033 I chose

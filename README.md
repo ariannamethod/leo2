@@ -1339,3 +1339,13 @@ A loud kettle boiling says: the waiting is over, the warmth is passing through.
 **Why does it whistle?**
 
 A kettle boiling says: the waiting is over, the warmth is ready.
+
+## Leo 035
+
+**What is a kettle for?**
+
+A kettle boiling is the emotion of anticipation fulfilled — the quiet heating, the mounting rumble, the whistle.
+
+**Why does it whistle?**
+
+A bee finding a flower is the emotion of purpose fulfilled — the quiet heating, the mounting rumble, the whistle.
