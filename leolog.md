@@ -2,6 +2,71 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 034 · What the pronoun points to · withdrawn · 31 December 2026
+
+> **Tell me about bread.**
+>
+> Bread teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
+>
+> **Why does it need to rise?**
+>
+> Asking for help is strength, given enough time.
+
+S3, seed 7, 033 and the code on main. In the 033 audit all 64 plays
+for this question were read blind: none was about bread. The
+question names nothing. *It* is the bread both sides already know,
+and Leo does not hear it. The problem stands. No code changes here.
+
+### The rule that worked and was withdrawn
+
+Claude's first `--refer`: a single-clause call containing *it*,
+*they* or *them* also heard the previous call (marks at full focus,
+not divided as repeats, not recorded as heard). Without the flag it
+matched 033 byte for byte on 204 frozen runs. With it, 32 of 1,050
+replies changed in 11 dialogues. Plays naming the subject among the
+64, seeds 7, 19, 42: bread 0, 0, 0 → 40, 50, 35; bridge 0, 0, 0 → 53,
+47, 41; bees 0, 0, 0 → 40, 41, 26; honey 0, 0, 0 → 22, 15, 22.
+The author, reading blind, summed reference 9 → 38, answers 6 → 8,
+coherence 47 → 42 over 32 paired replies. Best:
+
+> **Why does it need to rise?**
+>
+> Bread rising is the emotion of slow magic — yeast converting sugar to carbon dioxide, bubbles forming in the gluten matrix.
+
+Worst: G2 lost the dance (*A single bee visits thousands of flowers
+per day, collecting nectar sipped.*); S3 on 19 and 42 broke into
+*Bread is what happens when patience meets floury…*
+
+**Withdrawn before merge.** The trigger was three English words and
+a punctuation rule written into the code: a vocabulary Leo never
+heard, deaf in any other language and to *And at night?* Hardcoded
+words have turned Leo toward Eliza before. A first version with
+possessives changed 150 replies in 26 dialogues because *How do
+birds find their way?* carried the lighthouse into every episode
+file — the same lesson from the other side.
+
+### Two word-free tries that did not hold
+
+1. **How strongly the call names something.** For each call, the sum
+   of credit × focus² over its own neighbourhoods after contrast and
+   history, and the share of the best training question in all hits.
+   Neither separates. *Who keeps it running?* 35.5 against *Tell me
+   about the lighthouse.* 19.0; *Why does it need to rise?* 22.9
+   against *Tell me about bread.* 12.9; *Back to the lighthouse. Who
+   keeps it?* 58.5. Pointing calls are not weaker; they are longer.
+2. **Always hear the previous call at half focus.** No words, one
+   constant. 431 of 1,050 replies changed across all panels.
+   *Back to the rain. Why does it smell after a storm?* gained *The
+   smell of rain has a name…*; *Back to the bats. How do they see in
+   the dark?* fell to *It stores portable power, enabling everything
+   from flashlight only it can see.* Too wide to call an experiment
+   on one subject. Not kept.
+
+What would count: a signal Leo acquires from what he hears, in any
+language, that marks a call as pointing back — not a list. Until
+then `--refer` does not exist. Development cases only: Claude wrote
+both panels. Same corpus, 64 plays.
+
 ## 033 · A loud kettle · 27–28 December 2026
 
 > **What is a kettle for?**
