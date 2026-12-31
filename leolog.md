@@ -2,6 +2,57 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 035 · The second opening · 31 December 2026
+
+### 035 · Fixed before the first run · 31 December 2026
+
+Base `7a0a07fc28505571b33601d9e3077f6a1089f79a`. In 033 I chose
+the lower bar after seeing the scores. I recorded that order in
+the journal and omitted it from the summary for the merge. The
+three seeds for G1 measure one development example.
+
+* A is the base. B restores the ordinary comparison alone. C
+  withdraws the whole immediate replay including its special bar.
+  Keep the distant subject and the separate event placement.
+  Compare A/B/C with `--returns` on the 83 dialogues from 032,
+  30 questions and 36 note sessions from 033. All are development
+  data. Compare A/C with the flag off, including the episode files.
+  Require byte equality of both streams with the flag off, the
+  same distant K1 placement with it on, and loss of the special
+  G1 win. Retire that immediate path even if G1 sounds worse.
+* T tests one hypothesis against C in ordinary dialogue.
+  For each acquired reply with two sentence starts take the first
+  complete fragment at each of the first two starts. Count one
+  vote for the second and subtract one for the first. Divide the
+  largest positive balance in the incoming call by the largest
+  positive balance on the island. Zero on no evidence. Only in
+  the training-question hit sum, give that fraction of normal
+  credit to missing hearing bins shared by the preceding call
+  and the preceding voice. Current marks take precedence. No
+  history writes for borrowed evidence. No changes to draws per
+  turn, score formula, opening rules or winner comparison.
+* A separate writer supplied 16 pairs with a common second
+  question and different first subjects, plus 16 explicit
+  switches. File SHA-256
+  `3352a36eb17c9bbaabd7e9f6b05597ee08f52f7f39ed5edb5469600779ba9c1b`.
+  Open it only after fixing the sources. Use seeds 7, 19, 42
+  throughout, 64 plays. Two independent readers get shuffled
+  second replies with their histories, including unchanged
+  replies. Reuse a rating only for identical cards. Score topic,
+  actual answer to the specific question, and coherent language
+  separately, each binary. Count a full answer only when both
+  give all three. Report gains and losses, disagreement, full
+  corpus substrings and two-piece copies. In the 64 plays count
+  literal whole-word mentions of own versus opposite subject as
+  a separate supply measure. Keep pairs as the unit of transfer.
+* Keep T as an opt-in only if more pairs gain than lose full
+  answers (sum over both histories and all seeds per pair),
+  full answers increase in total and in at least two pairs,
+  topic improves in total, coherent count does not fall, and
+  switches stay byte-identical in stdout. No increase in full
+  or two-piece copy counts on the panel. Otherwise ship C only.
+  No second setting or reuse of this panel as unseen.
+
 ## 034 · What the pronoun points to · withdrawn · 31 December 2026
 
 > **Tell me about bread.**
