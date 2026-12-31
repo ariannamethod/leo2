@@ -921,8 +921,6 @@ static void remember(Voice *voice, Spoken spoken) {
     if (voice->used < SAID) voice->used++;
 }
 
-static const double familiar_price = 0.25;
-
 /* Charge each kind of return once. A frequently needed opening can still
  * win without accumulating an exponential penalty over a conversation. */
 static double return_credit(const Voice *voice, Spoken candidate) {
@@ -932,7 +930,7 @@ static double return_credit(const Voice *voice, Spoken candidate) {
         familiar |= voice->recent[i].opening == candidate.opening;
     }
     double price = quarter_return ? 0.25 : 1.0/64;
-    return (same ? price : 1) * (familiar && !exact_only ? familiar_price : 1);
+    return (same ? price : 1) * (familiar && !exact_only ? 0.25 : 1);
 }
 
 /* One draw ticket per tape. Pick an unspent opening before hearing the
@@ -1254,10 +1252,11 @@ static void leave_voice(Utterance *last, const char *text, const uint32_t *unit,
  * the weaker of the two limits both. Pay only the strongest pair.
  * Start each run at a folded space so shared endings cannot wake it.
  * The rarity floor is the one used when a later sentence earns a lead. */
-static double pickup_from(const Utterance *last, size_t start) {
+static double hear_voice(const Utterance *last, double mass, double *pool) {
+    if (!last->path.n || !mass) return 0;
     double prior = 0, best = 0;
     int anchored = 0;
-    for (size_t i = start; i+3 <= last->path.len; i++) {
+    for (size_t i = 0; i+3 <= last->path.len; i++) {
         uint64_t key = window(last->text,i,last->path.len);
         double v = introduced(last,i) ? active[echo_slot(key)].strength / ceiling : 0;
         if (!v) {
@@ -1270,13 +1269,7 @@ static double pickup_from(const Utterance *last, size_t start) {
         best = fmax(best, fmin(prior,v));
         prior = v;
     }
-    return best < 0.125 ? 0 : best;
-}
-
-static double hear_voice(const Utterance *last, double mass, double *pool) {
-    if (!last->path.n || !mass) return 0;
-    double best = pickup_from(last,0);
-    if (!best) return 0;
+    if (best < 0.125) return 0;
     double hit = 2 * mass * best;
     double vote = hit*hit / sqrt((double)last->path.n);
     for (size_t i = 0; i < last->path.n; i++) pool[last->path.unit[i]] += vote;
@@ -2696,7 +2689,7 @@ static void shortcut(Turn *t) {
     }
 }
 
-static int surface(Turn *t, size_t start) {
+static int render(Turn *t, size_t start) {
     size_t len = 0;
     for (size_t i = 0; i < t->n; i++) {
         uint32_t u = t->unit[i];
@@ -2713,11 +2706,7 @@ static int surface(Turn *t, size_t start) {
         if (pad == len) return 0;
         if (pad) memmove(t->text,t->text+pad,len-pad+1);
     }
-    return utf8((unsigned char *)t->text);
-}
-
-static int render(Turn *t, size_t start) {
-    if (!surface(t,start)) return 0;
+    if (!utf8((unsigned char *)t->text)) return 0;
     t->reward = reward(t->unit, t->n);
     return 1;
 }
@@ -4952,79 +4941,11 @@ static size_t subject_age(const Voice *v, size_t row_id, uint64_t key) {
 
 typedef struct { size_t row, begin, end; } Piece;
 
-/* A question picked up something Leo introduced. Its standing reply
- * ends in the same words, possibly under a different subject. Require
- * whole words, an intact stop and a charged run in that ending. */
-static size_t shared_end(const char *a, const char *b, size_t j) {
-    size_t len = strlen(a), i = len;
-    if (!i || !j || a[i-1] != b[j-1] || !strchr(".!?\n",a[i-1])) return 0;
-    while (i && j && lower_byte(a[i-1]) == lower_byte(b[j-1])) {
-        i--;
-        j--;
-    }
-    while (i < len && ((i && fold(a[i-1]) != ' ') || (j && fold(b[j-1]) != ' '))) {
-        i++;
-        j++;
-    }
-    Fragment f = {.end=i};
-    for (int k = 0; k < ORDER; k++) if (!next_fragment(a,&f)) return 0;
-    return clause_echo(a+i,len-i) ? len-i : 0;
-}
-
-/* The last voice supplies a unique tape. Take its unspent second
- * opening and advance by full-order support. Keep this parent unscored
- * so only the final composition enters play. */
-static int next_voice(Turn *parent, const Dialogue *ear, const Turn *base,
-                      size_t *row_id, double *echo, size_t report) {
-    const Utterance *u = &ear->last;
-    if (!ear->pickup || !u->path.n) return 0;
-    size_t repeated = shared_end(u->text,base->text,strlen(base->text));
-    if (!repeated) return 0;
-    Return b = {0};
-    if (!find_return(&b,&u->path) || b.first) return 0;
-    Subject h = subject[b.row];
-    const Pair *p = train+b.row;
-    size_t off = h.second;
-    if (!h.width || h.through > b.width || p->n-off < ORDER ||
-        subject_age(&ear->said,b.row,tape_opening(p,0)) != 1 || spent(p,off,&ear->said)) return 0;
-    /* A generated ending can come from another tape. Require the
-     * picked-up words in all three endings, through the same stop. */
-    size_t end = 0;
-    for (size_t i = 0; i < off; i++) end += exp_lenv[p->tape[i]];
-    while (end && spacing(p->a[end-1])) end--;
-    size_t original_end = shared_end(u->text,p->a,end);
-    if (original_end < repeated) repeated = original_end;
-    if (!repeated) return 0;
-    double pickup = pickup_from(u,u->path.len-repeated);
-    if (!pickup) return 0;
-    for (size_t i = 0; i < ORDER-1; i++) {
-        parent->unit[i] = p->tape[off+i];
-        if (ends_sentence(parent->unit[i])) return 0;
-    }
-    parent->n = ORDER-1;
-    parent->dropped = 0;
-    while (parent->n < MAX_STEPS) {
-        uint32_t v = strongest_move(support_collect(parent->unit,parent->n,ORDER));
-        if (v == EOS) return 0;
-        parent->unit[parent->n++] = v;
-        if (ends_sentence(v)) break;
-    }
-    if (!ends_sentence(parent->unit[parent->n-1]) || !surface(parent,off) ||
-        shared_end(u->text,parent->text,strlen(parent->text))) return 0;
-    *row_id = b.row;
-    *echo = pickup;
-    if (report)
-        fprintf(stderr,"next %zu row=%zu offset=%zu repeated=%zu pickup=%.6f\n",
-                report,p->source,off,repeated,pickup);
-    return 1;
-}
-
 /* Defined with the episode placement rules below. */
 static size_t return_slot(const Probe *, const char *, size_t, Piece *, size_t *, Link *);
 
-/* Come back on the same tape. A charged word in the earlier lead
- * licenses the distant return. The immediate one already has contact
- * with a specific ending. Both keep the same three-unit lead check. */
+/* Come back on the same tape. A charged word in the earlier
+ * lead licenses a distant return after the hearing window. */
 static int name_again(Turn *t, const Voice *v, const Turn *base, size_t row_id,
                       size_t off, int attempt, size_t report, const Probe *probe, int *episode) {
     Subject h = subject[row_id];
@@ -5033,9 +4954,7 @@ static int name_again(Turn *t, const Voice *v, const Turn *base, size_t row_id,
         !ends_sentence(base->unit[base->n-1]) ||
         opening_key(base->unit,base->n) != tape_opening(p,off)) return 0;
     size_t back = subject_age(v,row_id,tape_opening(p,0));
-    if (attempt) {
-        if (back <= HISTORY || !clause_echo(p->a,h.width)) return 0;
-    } else if (back != 1) return 0;
+    if (back <= HISTORY || !clause_echo(p->a,h.width)) return 0;
     size_t total = 0, n = strlen(base->text);
     for (size_t i = 0; i < base->n; i++) total += exp_lenv[base->unit[i]];
     if (total < n || n <= h.skip || base->text[h.skip] != ' ') return 0;
@@ -5072,7 +4991,7 @@ static int name_again(Turn *t, const Voice *v, const Turn *base, size_t row_id,
     if (!render(t,0) || strlen(t->text) != h.width+add+n-h.skip ||
         memcmp(t->text,p->a,at) || memcmp(t->text+at+add,p->a+at,h.width-at) ||
         strcmp(t->text+h.width+add,base->text+h.skip)) return 0;
-    if ((at || !attempt) && stretch(t->text,strlen(t->text)) == strlen(t->text)) return 0;
+    if (at && stretch(t->text,strlen(t->text)) == strlen(t->text)) return 0;
     if (at) {
         if (memcmp(t->text+at,train[value.row].a+value.begin,add)) return 0;
         *episode = 1;
@@ -5081,7 +5000,7 @@ static int name_again(Turn *t, const Voice *v, const Turn *base, size_t row_id,
                     report,(unsigned long long)probe->note[link.slot].id,at,train[value.row].source,
                     value.begin,value.end,train[other].source);
     }
-    if (report && attempt)
+    if (report)
         fprintf(stderr,"return %zu row=%zu gap=%zu play=%d offset=%zu lead=%zu skip=%zu\n",
                 report,p->source,back-1,attempt,off,h.width,h.skip);
     return 1;
@@ -5970,7 +5889,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
                    property_axis(probe,link,&axis);
     if (width)
         for (size_t u = 0; u <= EOS; u++) keep->impression[u] = (float)field[u];
-    double bar = -1, tail_bar = -1;
+    double bar = -1;
     size_t consumed = 0;
     static Trial trial[4096];
     size_t count = 0;
@@ -6065,16 +5984,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
                         !dialogue[control].followed && !dialogue[control].recalled;
         int named = available && name_again(&t,voice,winner,source,winner_offset,
                                             attempt,trace_row,probe,&episode);
-        int next = 0;
         if (named) lo = source;
-        else if (available && next_voice(&saved,&dialogue[control],winner,&returning,&echo,trace_row) &&
-                 name_again(&t,voice,&saved,returning,subject[returning].second,0,
-                            trace_row,NULL,NULL)) {
-            parent = &saved;
-            echo = fmax(echo,resound(t.text));
-            next = 1;
-            carried = CADENCE;
-        }
         /* A cut earns ordinary shortcut credit. A second exit or
          * a new clause that answers the call can earn joint credit. */
         int cadence = (carried == CADENCE || carried == BRIDGE) && !no_return_credit;
@@ -6104,7 +6014,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
             }
             t.reward *= run_credit(spans, exact);
             /* Do not turn a copied leader into a full-price path by insertion. */
-            int inherit = named || next ? !exact : episode && !short_read;
+            int inherit = named ? !exact : episode && !short_read;
             if (inherit) {
                 int old_exact;
                 runs(parent->text,&old_exact);
@@ -6157,22 +6067,7 @@ static int speak(Turn *winner, uint64_t seed, size_t trace_row, int control, Pro
         if (directed && k+1 < rounds)
             retain(&reserve,&t,lo,carried ? location : start_at[lo],
                    k+1,probe->note[link.slot].text,link.cue,0);
-        /* Keep the first 63 draws and their ordinary leader. A fresh
-         * continuation must beat every earlier score with a familiar
-         * ending charged like a familiar opening, at most once. */
-        const Dialogue *ear = dialogue+control;
-        if (!no_subject_return && k+1 < rounds && ear->pickup && t.reward > tail_bar) {
-            double value = t.reward;
-            size_t tail = shared_end(ear->last.text,t.text,strlen(t.text));
-            if (tail && pickup_from(&ear->last,ear->last.path.len-tail) &&
-                return_credit(voice,(Spoken){identity(t.text),opening_key(t.unit,t.n)}) == 1)
-                value *= familiar_price;
-            tail_bar = fmax(tail_bar,value);
-        }
-        int wins = t.reward > (next ? tail_bar : winner->reward);
-        if (next && trace_row)
-            fprintf(stderr,"tail %zu prior=%d score=%.10g leader=%.10g bar=%.10g\n",
-                    trace_row,attempt,t.reward,winner->reward,tail_bar);
+        int wins = t.reward > winner->reward;
         if (directed && (k+1 < rounds || episode)) {
             double score = shared_reward(&t,&probe->note[link.slot]);
             if (episode) {
@@ -6881,25 +6776,18 @@ static void check_subjects(void) {
             die("lost the spoken subject");
     }
     if (name_again(&t,&v,&base,2,0,1,0,NULL,NULL)) die("changed first sentence");
-    if (name_again(&t,&v,&base,2,off,0,0,NULL,NULL)) die("distant immediate return");
-    const char *ending = "The wave turns and falls.";
-    const char *prior_end = "Watch the wave turns and falls.";
-    if (shared_end(prior_end,ending,strlen(ending)) != strlen(ending)) die("lost full ending");
-    if (shared_end(prior_end,"The wave turns and falls!",strlen(ending))) die("changed stop");
-    if (shared_end("The wave turns and falls",ending,strlen(ending)-1)) die("missing stop");
-    if (shared_end(prior_end,"A new wave turns and falls.",strlen("A new wave turns and falls.")) == 0)
-        die("lost four-word ending");
-    if (shared_end(prior_end,"A new microwave turns and falls.",strlen("A new microwave turns and falls.")))
-        die("split a tail word");
-    if (shared_end(prior_end,"",0)) die("empty ending");
     base.dropped = 1;
     if (name_again(&t,&v,&base,2,off,1,0,NULL,NULL)) die("named a restart");
     remember(&v,prior);
     if (subject_age(&v,2,key)) die("returned through a newer opening");
+    v.named[(v.next+SAID-1)%SAID] = subject_key(answers[2],subject[2].through);
+    base.dropped = 0;
+    if (subject_age(&v,2,key) != 1 || name_again(&t,&v,&base,2,off,1,0,NULL,NULL))
+        die("returned on the very next turn");
     memset(active,0,sizeof active);
     exp_pool = NULL; exp_off = NULL; exp_lenv = NULL;
     puts("12 subject checks passed");
-    puts("12 continuation and modifier checks passed");
+    puts("6 modifier and immediate exclusion checks passed");
 }
 
 int main(int argc, char **argv) {
