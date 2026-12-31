@@ -1339,17 +1339,3 @@ A loud kettle boiling says: the waiting is over, the warmth is passing through.
 **Why does it whistle?**
 
 A kettle boiling says: the waiting is over, the warmth is ready.
-
-## Leo 034
-
-**Why does it need to rise?**
-
-Bread rising is the emotion of slow magic — yeast converting sugar to carbon dioxide, bubbles forming in the gluten matrix.
-
-**How long can it be?**
-
-A footbridge is intimate — designed for the pace of walking, connecting two banks at the scale of a human step.
-
-**Why does it sound like that?**
-
-Each drop has a slightly different angle.
