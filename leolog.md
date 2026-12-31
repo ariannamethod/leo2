@@ -2,6 +2,119 @@
 
 Read the [Arianna Method Manifesto](ARIANNA_METHOD_MANIFESTO.md) first.
 
+## 034 · What the pronoun points to · 31 December 2026
+
+> **Tell me about bread.**
+>
+> Bread teaches that transformation requires patience — grain must be crushed, dough must be kneaded, heat must be applied.
+>
+> **Why does it need to rise?**
+>
+> 033 · Asking for help is strength, given enough time.
+>
+> 034 · Bread rising is the emotion of slow magic — yeast converting sugar to carbon dioxide, bubbles forming in the gluten matrix.
+
+S3, seed 7, plain speech, `--refer`. Claude's turn. In the 033 audit
+all 64 plays for this question were read blind: none was about
+bread. The question names nothing. *It* is the bread both sides
+already know, and Leo did not hear it.
+
+**`--refer`, opt-in.** A call that points back with *it*, *they* or
+*them*, in a single clause, also hears the previous call. Its
+neighbourhoods join the marks with full focus. They are not divided
+as repeats by the heard history and are not recorded in it as heard
+now. Possessives stay out: in *How do birds find their way?* the
+owner is named. A call with a second clause has named its own
+subject (*Back to the clock. Does it still tick?*), and the previous
+call may be about bees, so it carries nothing. The carried call only
+hears. Every unit still comes from an acquired tape. No seed from
+prompt. `--check` adds 23 refer checks.
+
+### Same voice without the flag
+
+Claude's frozen panels of 031–033: 13 + 4 + 7 + 8 + 12 plain
+dialogues and 24 episode files, seeds 7, 19, 42. Without `--refer`,
+034 matches 033 byte for byte in stdout and stderr on all 204 runs.
+With `--returns` alone, the same on all 204.
+
+### What the flag changes
+
+32 of 1,050 replies in 11 dialogues; 30 on the pointing call, 2 on
+the next question of S7. With `--returns --refer` against
+`--returns`: 31 replies in 10 dialogues. No episode file and no
+return that names its subject changed (B1–B3, E4, G7, R1–R6, K1–K11).
+
+Plays among the 64 that name the subject, seeds 7, 19, 42:
+
+| Call | 033 | 034 `--refer` |
+| --- | --- | --- |
+| A1 *Why does it sound like that?* (rain) | 1, 4, 3 | 34, 21, 27 |
+| A2 *What does it remind you of?* (colour) | 1, 2, 5 | 30, 42, 22 |
+| G2 *Why do they dance?* (bees) | 0, 0, 0 | 40, 41, 26 |
+| S3 *Why does it need to rise?* (bread) | 0, 0, 0 | 40, 50, 35 |
+| S11 *How long can it be?* (bridge) | 0, 0, 0 | 53, 47, 41 |
+| S12 *Does it ever go bad?* (honey) | 0, 0, 0 | 22, 15, 22 |
+| A3 moon, G4 cats, S1 lighthouse, S2 harbor, S7 fire | | no change |
+
+The word count misses a tape that continues without its subject:
+S1 answers from the lighthouse tape with *It stands at the edge*.
+S2 never heard a harbor (*Carbon is…* on turn 1). The corpus has
+no answer about trees surviving fire.
+
+One reader, the author, read the 64 changed cards shuffled without
+versions, with the whole conversation before each reply. Weak
+evidence; Astra's audit decides.
+
+| 32 paired replies, sums | 033 | 034 `--refer` |
+| --- | ---: | ---: |
+| Coherence (0–2) | 47 | 42 |
+| Clear reference (0–2) | 9 | 38 |
+| New thought (0–1) | 20 | 27 |
+| Answers the question (0–2) | 6 | 8 |
+
+Leo now stays with the subject. He still rarely answers the question.
+
+> **Tell me about trees.** … **How old can they get?**
+>
+> 033 · The surface of the sun is about five thousand years old.
+>
+> 034 · The oldest known tree is a bristlecone pine in California, over five thousand years ago and was kept secret for millennia.
+
+S7, seed 19. The reverse happens on 42: 033 had the bristlecone,
+034 says *An old tree resonates with persistence — its bark bears the
+scars of lightning and drought, its roots have outlasted empires.*
+
+### Losses, verbatim
+
+> **Tell me about bees.** … **Why do they dance?**
+>
+> 033 · Dance is the place where movement becomes communication — where the way you hold your arms, the moment of stillness says something that words cannot.
+>
+> 034 · A single bee visits thousands of flowers per day, collecting nectar sipped.
+
+G2, seed 7, and the same on 19. The bee came back and the dance left.
+On 42: *A sandpiper dances — the more vigorously and persistently they
+dance, the better the site.* S3 on seeds 19 and 42 breaks:
+*Bread is what happens when patience meets floury and absolutely
+certain that you need another serving.* S11 on 7 and 19 still answers
+*Longing is the ache of the gap…*; on 42 it reaches *A footbridge is
+intimate — designed for the pace of walking, connecting two banks at
+the scale of a human step.* The length is still unanswered.
+
+### Discarded first
+
+1. Every pronoun, possessives included, any number of clauses:
+   150 of 1,050 replies in 26 dialogues. *How do birds find their
+   way?* carried the lighthouse into every episode file. Withdrawn.
+2. Possessives removed, clauses still free: returns that name
+   their subject would carry the previous topic (*Back to the
+   lighthouse. Who lights it now?* after the birds). The one-clause
+   rule closes that before any run.
+
+All inputs are development cases: Claude wrote both panels and read
+these replies while building the rule. No deployment. Same corpus,
+64 plays.
+
 ## 033 · A loud kettle · 27–28 December 2026
 
 > **What is a kettle for?**

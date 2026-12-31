@@ -41,6 +41,8 @@ static int no_reprise, no_cadence, whole_credit, no_return_credit;
 static int cut_echo, restore_price, no_bridge;
 static int short_read, read_028, read_029, read_030, no_episode_credit;
 static int no_subject_return;
+/* --refer: a call that points back with a pronoun also hears the previous call. */
+static int refer;
 static int no_recall, no_archive, no_detour, no_confluence;
 static size_t lone_exits, deferred;
 static uint64_t first_seed = 7;
@@ -2156,6 +2158,40 @@ static void recall(const Dialogue *ear, double mass, double *pool, Recall *regio
                    size_t trace_row);
 static void place_recall(const Recall *region, size_t trace_row);
 
+/* The previous call of each dialogue, kept only for --refer. */
+static char prior_call[2][MAX_TURN+2];
+
+/* Does the call point back with a third-person pronoun? Whole words only.
+ * The pronoun names nothing itself, so its subject must already have been heard.
+ * Possessives stay out: in "How do birds find their way?" the owner is named. */
+static int refers(const char *q) {
+    static const char *word[] = {"it","they","them"};
+    for (const char *s = q; *s; ) {
+        while (*s && !(((unsigned char)*s|32) >= 'a' && ((unsigned char)*s|32) <= 'z')) s++;
+        const char *b = s;
+        while (((unsigned char)*s|32) >= 'a' && ((unsigned char)*s|32) <= 'z') s++;
+        size_t n = (size_t)(s - b);
+        for (size_t w = 0; w < sizeof word / sizeof *word; w++) {
+            size_t j = 0;
+            if (n != strlen(word[w])) continue;
+            while (j < n && (((unsigned char)b[j])|32) == (unsigned char)word[w][j]) j++;
+            if (j == n) return 1;
+        }
+    }
+    return 0;
+}
+
+/* One clause only. A call that first names something ("Back to the clock.
+ * Does it still tick?", "And the rain, why does it fall?") has already said
+ * what the pronoun means, and the previous call may be about something else. */
+static int one_clause(const char *q) {
+    size_t n = strlen(q);
+    while (n && (q[n-1] == ' ' || q[n-1] == '.' || q[n-1] == '?' || q[n-1] == '!')) n--;
+    for (size_t i = 0; i < n; i++)
+        if (strchr(".!?,;:", q[i])) return 0;
+    return 1;
+}
+
 static void hear(const char *q, int control, int continuous, size_t trace_row) {
     static double fresh[EOS], focus[BINS];
     Dialogue *ear = &dialogue[control];
@@ -2170,6 +2206,23 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
         if (!marks[h]) mass_now += credit[control][h];
         marks[h] = 1;
         focus[h] = 1;
+    }
+    /* A pronoun names nothing. Hear the previous call again beside it, so
+     * the subject both sides already know can still choose the tapes.
+     * Carried neighbourhoods are heard, never spoken: no seed from prompt. */
+    static uint8_t carried[BINS];
+    memset(carried, 0, sizeof carried);
+    const char *before = continuous && refer && prior_call[control][0] && refers(q) && one_clause(q)
+                         ? prior_call[control] : NULL;
+    if (before) {
+        for (const char *s = before; *s; s++) {
+            unsigned h = gram(s);
+            if (marks[h]) continue;
+            mass_now += credit[control][h];
+            marks[h] = carried[h] = 1;
+            focus[h] = 1;
+        }
+        if (trace_row) fprintf(stderr, "refer %zu carried=\"%s\"\n", trace_row, before);
     }
     /* Listen for contrast. Shared evidence in two nearly identical calls
      * has little power to tell those calls apart. Compare with lived
@@ -2193,8 +2246,8 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
                 unsigned count = 0;
                 for (unsigned j = 0; j < HISTORY && marks[h]; j++)
                     if ((ear->past[h] & (1u<<j)) && ear->identity[j] != id) count++;
-                if (count) focus[h] /= heard_divisor(count, df[h], nt);
-                ear->past[h] = (uint8_t)((ear->past[h]<<1) | marks[h]);
+                if (count && !carried[h]) focus[h] /= heard_divisor(count, df[h], nt);
+                ear->past[h] = (uint8_t)((ear->past[h]<<1) | (marks[h] && !carried[h]));
             }
             memmove(ear->identity+1, ear->identity, (HISTORY-1)*sizeof id);
             ear->identity[0] = id;
@@ -2267,6 +2320,10 @@ static void hear(const char *q, int control, int continuous, size_t trace_row) {
     if (reconsider)
         for (size_t i = 0; i < nt; i++)
             start_at[i] = revisit(train+i, start_at[i]);
+    if (refer) {
+        if (continuous) snprintf(prior_call[control], sizeof prior_call[control], "%s", q);
+        else prior_call[control][0] = 0;
+    }
 }
 
 /* A forced exit drops X from X A B and borrows Y from A B Y.
@@ -6823,6 +6880,23 @@ static void check_course(void) {
     puts("18 course checks passed");
 }
 
+/* --refer hears the previous call only for a one-clause call that points back. */
+static void check_refer(void) {
+    const char *yes[] = {"Why does it whistle?","Do they purr when they are sad?",
+                         "How long can it be?","Can the trees survive it?","Why do I love THEM"};
+    const char *no[]  = {"Back to the clock. Does it still tick?","And the rain, why does it fall?",
+                         "Remember my tree? What will it need?","And the candle again: what happens when it burns down?",
+                         "What is a kettle for?","Is Italy far?","Kites fly.",
+                         "How do birds find their way?","Its shell is hard."};
+    for (size_t i = 0; i < 5; i++)
+        if (!refers(yes[i]) || !one_clause(yes[i])) die("missed a pointing call");
+    for (size_t i = 0; i < 4; i++)
+        if (!refers(no[i]) || one_clause(no[i])) die("carried across a named subject");
+    for (size_t i = 4; i < 9; i++)
+        if (refers(no[i])) die("heard a pronoun that points nowhere back");
+    puts("23 refer checks passed");
+}
+
 static void check_subjects(void) {
     uint64_t votes[] = {2,1,2,1,2,2};
     if (common_pair(votes,4) || common_pair(votes,5)) die("unsettled return frame");
@@ -6937,12 +7011,13 @@ int main(int argc, char **argv) {
         check_property();
         check_course();
         check_subjects();
+        check_refer();
         return 0;
     }
     int court = 0, control = 0, fixed_price = 0, episodes = 0, returns = 0, other = 0;
     uint64_t mute = 0;
     const char *usage = "usage: leo --check | leo file.jsonl --quotes README.md | "
-                        "leo file.jsonl --episodes [--027|--028|--029|--030|--returns] [--no-episode-credit] [--mute-event ID] [--seed N] [--trace] | "
+                        "leo file.jsonl --episodes [--027|--028|--029|--030|--returns] [--refer] [--no-episode-credit] [--mute-event ID] [--seed N] [--trace] | "
                         "leo file.jsonl [--court|--families|--fresh|--raw|--fences|--shuffled] "
                         "[--original|--hearing-only|--no-replay] [--rounds 1..4096] "
                         "[--seed 0..4294967295] [--sequence] [--no-heard] "
@@ -6957,11 +7032,12 @@ int main(int argc, char **argv) {
                         "[--011] [--no-pickup] [--no-restart] [--no-reverse] [--quarter-return] "
                         "[--012] [--no-joint] [--no-neighbor] [--no-follow-credit] "
                         "[--013] [--no-endings] [--no-prefix] [--no-contrast] "
-                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] [--024] [--025] [--returns] [--no-bridge] [--restore-run] "
+                        "[--014] [--no-tail] [--no-entrance] [--015] [--016] [--no-pair-credit] [--017] [--018] [--019] [--020] [--021] [--022] [--023] [--024] [--025] [--returns] [--refer] [--no-bridge] [--restore-run] "
                         "[--whole-credit] [--no-return-credit] [--no-reprise] [--no-cadence] [--cut-echo]";
     if (argc < 2) die(usage);
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i],"--returns") && !returns) { returns = 1; continue; }
+        if (!strcmp(argv[i],"--refer") && !refer) { refer = 1; continue; }
         if (!strcmp(argv[i],"--027") && !short_read) { short_read = 1; continue; }
         if (!strcmp(argv[i],"--030") && !read_030) { read_030 = 1; continue; }
         if (!strcmp(argv[i],"--029") && !read_029) { read_029 = 1; continue; }
